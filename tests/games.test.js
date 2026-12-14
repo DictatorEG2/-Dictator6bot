@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {newGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
+import {newGame,activateGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
 import {chooseComputerActions} from "../src/computer.js";
 import {normalizeArabic} from "../src/normalize.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
@@ -185,7 +185,7 @@ test("Snakes and Ladders renders a 100-square board with an integrated dice cont
 
 
 test("accepted player challenges start Snakes and Ladders and Ludo immediately",()=>{
- for(const type of ["snakes","ludo"]){const s=newGame(type,a,b);s.started=true;const action=type==="snakes"?"roll":"roll";const original=Math.random;Math.random=()=>0.999;try{const r=applyMove(s,"1",action);assert.ok(r.state.lastRoll||r.state.dice!==null);assert.notEqual(r.state.started,false);}finally{Math.random=original;}}
+ for(const type of ["snakes","ludo"]){const s=activateGame(newGame(type,a,b));assert.equal(s.started,true);const original=Math.random;Math.random=()=>0.999;try{const r=applyMove(s,"1","roll");assert.ok(r.state.lastRoll||r.state.dice!==null);}finally{Math.random=original;}}
 });
 test("Ludo board shows colored pieces and actual newline-separated player status",()=>{const s=newGame("ludo",a,b);s.tokens[0][0]=0;s.tokens[1][1]=0;const v=renderGame(s);assert.match(v.text,/🟢/);assert.match(v.text,/🔴/);assert.ok(!v.text.includes("\\\\n"));});
 
