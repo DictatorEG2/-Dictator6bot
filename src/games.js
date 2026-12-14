@@ -451,7 +451,7 @@ function snakesSquareLabel(s,square,decorations=snakesBoardDecorations(s)){
  if(mark.ladderEnd)symbols.push("🔝");
  if(mark.ladderBody)symbols.push("╫");
  if(mark.snakeBody)symbols.push("〰️");
- return players+String(square)+symbols.slice(0,2).join("");
+ return players+String(square)+symbols.join("");
 }
 export function renderGame(s) {
   const turn=s.players[s.turn].name;
