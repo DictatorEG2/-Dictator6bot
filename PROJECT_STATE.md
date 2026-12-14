@@ -13,7 +13,7 @@
 4. Checkers
 5. Dots and Boxes
 6. Battleship
-7. Word Guess\n8. Snakes and Ladders (2–4 players)
+7. Word Guess\n8. Snakes and Ladders (1–4 total participants)
 
 ## Approved group interaction
 - A user writes \`العاب\` (or \`/العاب\`) to display the game list and short rules.
@@ -41,7 +41,7 @@
 - [x] Automated test cases authored for all seven game types
 - [x] CI workflow added
 
-## Not yet verified / remaining
+- [x] Computer-opponent mode and automatic turns for supported games\n- [x] Snakes and Ladders supports a solo human vs computer match and a computer seat in group lobbies\n\n## Not yet verified / remaining
 - [ ] Confirm GitHub Actions CI actually runs and passes (no run result confirmed yet)
 - [ ] Execute all game tests and fix failures
 - [ ] Complete full official checkers rules (forced captures and multi-jumps)\n- [ ] Verify Snakes and Ladders lobby and four-player gameplay in a live Telegram group
