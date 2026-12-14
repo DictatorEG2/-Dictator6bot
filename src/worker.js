@@ -18,7 +18,7 @@ async function startAgainstComputer(env,chat,user,type){
  const s=newGame(type,human,computer);
  if(type==="snakes")s.started=true;
  const game=uid(),v=renderGame(s);
- const sent=await api(env,"sendMessage",{chat_id:chat,text:"🤖 أنت تلعب ضد الكمبيوتر.\\n"+v.text,reply_markup:{inline_keyboard:v.keyboard}});
+ const sent=await api(env,"sendMessage",{chat_id:chat,text:"🤖 أنت تلعب ضد الكمبيوتر.\n"+v.text,reply_markup:{inline_keyboard:v.keyboard}});
  const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر بدء مباراة الكمبيوتر");
  await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(game,String(chat),payload.result.message_id,type,human.id,human.name,computer.id,computer.name,human.id,JSON.stringify(s)).run();
 }
