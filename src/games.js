@@ -358,12 +358,12 @@ export function renderGame(s) {
   }
   if(s.type==="word") {
     const letters=["ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
-    return {text:"🔤 تخمين الكلمات\nالتلميح: "+s.hint+"\nالكلمة: "+[...s.answer].map(ch=>s.guessed.includes(ch)?ch:"＿").join(" ")+"\nالأخطاء: "+s.mistakes+"/6\nالدور: "+turn,keyboard:Array.from({length:4},(_,r)=>letters.slice(r*7,r*7+7).map(ch=>({text:s.guessed.includes(ch)?"·":ch,callback_data:"move:"+ch})))};
+    return {text:"🔤 المشنقة\nالتلميح: "+s.hint+"\nالكلمة: "+[...s.answer].map(ch=>s.guessed.includes(ch)?ch:"＿").join(" ")+"\nالأخطاء: "+s.mistakes+"/6\nالدور: "+turn,keyboard:Array.from({length:4},(_,r)=>letters.slice(r*7,r*7+7).map(ch=>({text:s.guessed.includes(ch)?"·":ch,callback_data:"move:"+ch})))};
   }
   if(s.type==="ludo") {
     const track=Array(52).fill("");
     s.tokens.forEach((row,p)=>row.forEach(progress=>{
-      if(progress>=0&&progress<52){const cell=(progress+(p===0?0:26))%52;track[cell]+=(p===0?"🟢":"🔴");}
+      if(progress>=0&&progress<52){const cell=(progress+(p*13))%52;track[cell]+=(p===0?"🟢":"🔴");}
     }));
     const board=Array.from({length:4},(_,r)=>track.slice(r*13,r*13+13).map((v,c)=>({text:v||String(r*13+c+1),callback_data:"noop"})));
     const tokens=s.tokens.map((row,i)=>"●"+(i+1)+" "+s.players[i].name+": "+row.map((p,j)=>p===-1?"🏠":p===57?"🏁":String(p)).join(" | ")).join("\\n");
