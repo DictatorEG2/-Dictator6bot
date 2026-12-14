@@ -91,12 +91,12 @@ test("Snakes and Ladders rejects rolling before the lobby starts",()=>{
 });
 
 test("computer chooses an immediate XO win",()=>{
- let s=newGame("xo",a,{id:"computer",name:"الكمبيوتر",isBot:true});
+ let s=newGame("xo",a,{id:"computer",name:"الديكتاتور 🤖",isBot:true});
  s.board=["O","O","","X","X","","","",""];s.turn=1;
  assert.deepEqual(chooseComputerActions(s),["2"]);
 });
 test("computer can choose a legal chess move after the human turn",()=>{
- const computer={id:"computer",name:"الكمبيوتر",isBot:true};
+ const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
  let s=newGame("chess",a,computer);
  s=applyMove(s,"1","e2").state;
  s=applyMove(s,"1","e4").state;
@@ -108,12 +108,12 @@ test("computer can choose a legal chess move after the human turn",()=>{
  assert.equal(moved.turn,0);
 });
 test("computer rolls the dice in Snakes and Ladders",()=>{
- const s=newGame("snakes",a,{id:"computer",name:"الكمبيوتر",isBot:true});s.started=true;s.turn=1;
+ const s=newGame("snakes",a,{id:"computer",name:"الديكتاتور 🤖",isBot:true});s.started=true;s.turn=1;
  assert.deepEqual(chooseComputerActions(s),["roll"]);
 });
 
 test("computer can take a legal automatic turn in every multiplayer game",()=>{
- const computer={id:"computer",name:"الكمبيوتر",isBot:true};
+ const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
  for(const type of Object.keys(GAME_TYPES)){
   if(["mines","memory","game2048"].includes(type))continue;
   let s=newGame(type,a,computer),result=null;
