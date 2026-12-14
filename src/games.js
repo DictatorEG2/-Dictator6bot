@@ -382,7 +382,7 @@ export function renderHideSeek(s) {
   let keyboard=[];
   if(s.phase==="lobby")keyboard=[[{text:"➕ انضمام",callback_data:"hidejoin:"+s.id},{text:"▶️ بدء الاختباء",callback_data:"hidestart:"+s.id}]];
   else if(s.phase==="hide"||s.phase==="search")keyboard=Array.from({length:Math.ceil(s.boxCount/6)},(_,r)=>Array.from({length:Math.min(6,s.boxCount-r*6)},(_,c)=>{const n=r*6+c+1;return {text:"📦 "+n,callback_data:(s.phase==="hide"?"hidebox:":"hidesearch:")+s.id+":"+n};}));
-  return {text:"🙈 الاختباء والبحث\nاللاعبون: "+s.players.map(p=>p.name).join("، ")+"\nالمختبئون: "+Object.keys(s.hidden).length+"/"+s.players.length+" | المكتشفون: "+s.found.length+"/"+s.players.length+"\n"+status,keyboard};
+  return {text:"🙈 الاختباء والبحث\nاللاعبون: "+s.players.map(p=>p.name).join("، ")+"\nالمختبئون: "+Object.keys(s.hidden).length+"/"+s.players.length+" | المكتشفون: "+s.found.length+"/"+s.players.length+"\nمن تم العثور عليهم: "+(s.found.map(id=>s.players.find(p=>p.id===id)?.name).filter(Boolean).join("، ")||"لا أحد بعد")+"\n"+status,keyboard};
 }
 \nexport function renderGame(s) {
   const turn=s.players[s.turn].name;

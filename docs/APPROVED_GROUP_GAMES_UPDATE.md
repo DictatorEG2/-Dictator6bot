@@ -20,7 +20,7 @@ Keep all existing games and aliases unless the user explicitly approves a remova
 ### 2. Hide-and-seek
 Entirely in the group, using Telegram inline keyboards:
 - Show numbered boxes in the group message.
-- Each participant privately selects a numbered box by pressing its button in the group; do not use private chat.
+- Each participant selects a numbered box by pressing its button in the group; the callback acknowledgement is visible only to that participant. No private-chat game flow.
 - Store the player-to-box mapping in D1 without exposing it in the public board.
 - Prevent two players from occupying the same box.
 - After the hide phase, all participants search by selecting numbered boxes.
