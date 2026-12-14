@@ -70,7 +70,7 @@ test("Snakes and Ladders supports four players and cycles turns",()=>{
  const original=Math.random;Math.random=()=>0;
  try {
   s=applyMove(s,"1","roll").state;
-  assert.equal(s.positions[0],1);assert.equal(s.turn,1);
+  assert.equal(s.positions[0],38);assert.equal(s.turn,1);
   s=applyMove(s,"2","roll").state;
   assert.equal(s.turn,2);
   s=applyMove(s,"3","roll").state;
