@@ -91,6 +91,24 @@ export function newGame(type, p1, p2) {
   throw new Error("لعبة غير معروفة");
 }
 
+function checkersMoves(board, idx, fromOnly=null) {
+  const mine=idx===0?"r":"b",enemy=idx===0?"b":"r",forward=idx===0?-1:1;
+  const captures=[],moves=[];
+  for(let from=0;from<64;from++) {
+    if(fromOnly!==null&&from!==fromOnly)continue;
+    const piece=board[from];if(!piece||piece.toLowerCase()!==mine)continue;
+    const r=Math.floor(from/8),col=from%8,king=piece===piece.toUpperCase();
+    for(const dr of (king?[-1,1]:[forward]))for(const dc of [-1,1]) {
+      const nr=r+dr,nc=col+dc;if(nr<0||nr>7||nc<0||nc>7)continue;
+      const adjacent=nr*8+nc;
+      if(board[adjacent]?.toLowerCase()===enemy) {
+        const jr=r+2*dr,jc=col+2*dc;
+        if(jr>=0&&jr<8&&jc>=0&&jc<8&&!board[jr*8+jc])captures.push([from,jr*8+jc]);
+      } else if(!board[adjacent]) moves.push([from,adjacent]);
+    }
+  }
+  return captures.length?captures:moves;
+}
 function dotsBoxesForEdge(edge) {
   if(edge<12) {
     const r=Math.floor(edge/3),c=edge%3;
@@ -139,25 +157,27 @@ export function applyMove(state, playerId, action) {
   } else if(s.type==="checkers") {
     const to=Number(action);
     if(!Number.isInteger(to)||to<0||to>63) throw new Error("خانة غير صحيحة");
+    const available=checkersMoves(s.board,idx,s.selected===null?null:s.selected);
     if(s.selected===null) {
       if(s.board[to]?.toLowerCase()!==(idx===0?"r":"b")) throw new Error("اختر قطعة من قطعك");
+      if(!available.some(([from])=>from===to)) throw new Error("هناك أسر إجباري؛ اختر قطعة تستطيع الأسر");
       s.selected=to;return {state:s};
     }
-    const from=s.selected,fr=Math.floor(from/8),fc=from%8,tr=Math.floor(to/8),tc=to%8;
-    const piece=s.board[from],king=piece===piece.toUpperCase();
-    const dr=tr-fr,dc=tc-fc,forward=idx===0?-1:1;
-    if(s.board[to]||Math.abs(dr)!==Math.abs(dc)||![1,2].includes(Math.abs(dr))) throw new Error("نقلة غير متاحة");
-    if(!king&&Math.sign(dr)!==forward) throw new Error("لا تتحرك للخلف إلا بالملك");
-    if(Math.abs(dr)===2) {
-      const mid=((fr+tr)/2)*8+(fc+tc)/2;
-      if(!s.board[mid]||s.board[mid].toLowerCase()===piece.toLowerCase()) throw new Error("لا توجد قطعة خصم للقفز");
-      s.board[mid]="";
-    }
+    const from=s.selected,legal=available.find(([f,t])=>f===from&&t===to);
+    if(!legal) throw new Error("نقلة غير قانونية أو يجب إكمال الأسر");
+    const fr=Math.floor(from/8),fc=from%8,tr=Math.floor(to/8);
+    const piece=s.board[from],wasCapture=Math.abs(tr-fr)===2;
+    if(wasCapture)s.board[((fr+tr)/2)*8+(fc+(to%8))/2]="";
     s.board[to]=piece;s.board[from]="";
     if(idx===0&&tr===0)s.board[to]="R";
     if(idx===1&&tr===7)s.board[to]="B";
+    if(wasCapture&&checkersMoves(s.board,idx,to).some(([f,t])=>f===to&&Math.abs(Math.floor(t/8)-tr)===2)) {
+      s.selected=to;keepTurn=true;
+      return {state:s,message:"أكمل الأسر بنفس القطعة."};
+    }
     s.selected=null;
     if(!s.board.some(x=>x.toLowerCase()===(idx===0?"b":"r"))) return {state:s,result:"win",winner:s.players[idx]};
+    if(checkersMoves(s.board,other(idx)).length===0) return {state:s,result:"win",winner:s.players[idx],message:"لا توجد للخصم حركة قانونية."};
   } else if(s.type==="dots") {
     const edge=Number(action);
     if(!Number.isInteger(edge)||edge<0||edge>23||s.lines.includes(edge)) throw new Error("الخط غير متاح");
