@@ -334,24 +334,39 @@ export function renderGame(s) {
     keyboard:Array.from({length:5},(_,r)=>Array.from({length:5},(_,c)=>({text:s.shots[s.turn][r*5+c]?(s.ships[other(s.turn)][r*5+c]?"💥":"🌊"):"▫️",callback_data:"move:"+(r*5+c)})))
   };
   if(s.type==="snakes") {
-    const board=[];
-    for(let row=9;row>=0;row--) {
-      const nums=Array.from({length:10},(_,i)=>row*10+i+1);
-      if(row%2===1) nums.reverse();
-      board.push(nums.map(n=>{
-        const occupants=s.positions.map((p,i)=>p===n?"●"+(i+1):"").filter(Boolean).join("/");
-        return occupants||String(n).padStart(3," ");
-      }).join(" "));
+    const ladders=Object.entries(s.ladders).map(([a,b])=>a+"↗"+b).join("  ");
+    const snakes=Object.entries(s.snakesMap).map(([a,b])=>a+"↘"+b).join("  ");
+    const rows=[];
+    for(let row=9;row>=0;row--){
+      const nums=Array.from({length:10},(_,i)=>row*10+i+1);if(row%2===1)nums.reverse();
+      rows.push(nums.map(n=>{
+        const p=s.positions.map((v,i)=>v===n?"●"+(i+1):"").filter(Boolean).join("");
+        return p|| (s.ladders[n]?"🪜":s.snakesMap[n]?"🐍":String(n));
+      }));
     }
-    const status=s.lastRoll?("\\n"+s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" وانتقل من "+s.lastRoll.from+" إلى "+s.lastRoll.to+(s.lastRoll.overshoot?" (تحتاج رقمًا مضبوطًا للوصول إلى 100)":"")):"";
-    if(!s.started) return {text:"🐍🪜 السلم والثعبان\\nاللاعبون: "+s.players.map((p,i)=>"●"+(i+1)+" "+p.name).join(" | ")+" ("+s.players.length+"/4)\\nينضم اللاعبون أولًا، ثم يبدأ صاحب التحدي."+status,
-      keyboard:[[{text:"➕ انضمام للمباراة",callback_data:"join:game"},{text:"🤖 أضف الكمبيوتر",callback_data:"joinbot:game"}],[{text:"▶️ ابدأ اللعب",callback_data:"begin:game"}]]};
-    return {text:"🐍🪜 السلم والثعبان\\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"●"+(i+1)+" ")+p.name+": "+s.positions[i]+"/100").join("\\n")+status+"\\n\\n"+board.join("\\n")+"\\n\\nالدور: "+turn,
-      keyboard:[[{text:"🎲 ارْمِ النرد",callback_data:"move:roll"}]]};
+    const keyboard=rows.map(r=>r.map(label=>({text:String(label),callback_data:"noop"})));
+    keyboard.push([{text:"🎲 ارْمِ النرد",callback_data:"move:roll"}]);
+    const status=s.lastRoll?s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" وانتقل إلى "+s.lastRoll.to+(s.lastRoll.overshoot?" (تحتاج رقمًا مضبوطًا)":""):"لم يبدأ الرمي بعد";
+    return {text:"🐍🪜 السلم والثعبان\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"●"+(i+1)+" ")+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n🪜 السلالم: "+ladders+"\n🐍 الثعابين: "+snakes+"\nاختر زر النرد للعب.",keyboard};
   }
   if(s.type==="word") {
     const letters=["ا","ب","ت","ث","ج","ح","خ","د","ر","س","ش","ص","ع","ف","ق","ك","ل","م","ن","ه","و","ي"];
     return {text:"🔤 تخمين الكلمات\nالتلميح: "+s.hint+"\nالكلمة: "+[...s.answer].map(ch=>s.guessed.includes(ch)?ch:"＿").join(" ")+"\nالأخطاء: "+s.mistakes+"/6\nالدور: "+turn,keyboard:Array.from({length:3},(_,r)=>letters.slice(r*8,r*8+8).map(ch=>({text:s.guessed.includes(ch)?"·":ch,callback_data:"move:"+ch})))};
   }
+  if(s.type==="ludo") {
+    const tokens=s.tokens.map((row,i)=>"●"+(i+1)+" "+s.players[i].name+": "+row.map((p,j)=>p===-1?"🏠":p===57?"🏁":String(p)).join(" | ")).join("\n");
+    const buttons=s.dice===null?[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]:[s.dice===6?{text:"🎲 النرد: 6",callback_data:"noop"}:{text:"🎲 النرد: "+s.dice,callback_data:"noop"}].concat(s.tokens[s.turn].map((p,i)=>({text:"قطعة "+(i+1)+(p===-1?" 🏠":p===57?" 🏁":" ("+p+")"),callback_data:"move:token:"+i})))];
+    return {text:"🎲 لودو\n"+tokens+"\nالدور: "+turn+(s.dice===null?"":"\nنتيجة النرد: "+s.dice+" — اختر القطعة."),keyboard:buttons};
+  }
+  if(s.type==="mines") return {text:"💣 كاسحة الألغام\nافتح الخانات الآمنة. الأرقام تخبرك بعدد الألغام المجاورة.\nالخانات المفتوحة: "+s.opened.length+"/30\n"+Array.from({length:6},(_,r)=>s.counts.slice(r*6,r*6+6).map((v,c)=>s.opened.includes(r*6+c)?(s.mines.includes(r*6+c)?"💥":v?" "+v+" ":"▫️"):(s.flags.includes(r*6+c)?"🚩":"⬜")).join(" ")).join("\n"),keyboard:Array.from({length:6},(_,r)=>Array.from({length:6},(_,col)=>({text:s.opened.includes(r*6+col)?(s.counts[r*6+col]||"·"):s.flags.includes(r*6+col)?"🚩":"⬜",callback_data:"move:open:"+(r*6+col)})))};
+  if(s.type==="mastermind") {
+    const colors=["🔴","🔵","🟢","🟡","🟣","🟠"];
+    const history=s.guesses.map((g,i)=>(i+1)+". "+g.guess.map(n=>colors[n]).join(" ")+" → "+g.exact+" exactos, "+g.near+" قريب").join("\n");
+    return {text:"🧠 فك الشفرة\nاختر أربعة ألوان، ثم اضغط إرسال.\nمحاولات متبقية: "+(s.maxGuesses-s.guesses.length)+"\nاختيارك: "+s.draft.map(n=>colors[n]).join(" ")+"\n"+history,keyboard:[colors.map((v,i)=>({text:v,callback_data:"move:color:"+i})),[{text:"↩️ تراجع",callback_data:"move:undo"},{text:"✅ إرسال التخمين",callback_data:"move:submit"}]]};
+  }
+  if(s.type==="memory") return {text:"🃏 الذاكرة\nالحركات: "+s.moves+"\nالأزواج المكتشفة: "+(s.matched.length/2)+"/8\n"+(s.revealed.length?"البطاقات المكشوفة: "+s.revealed.map(n=>n+1).join(" و "):"اكشف بطاقتين للبحث عن زوج."),keyboard:Array.from({length:4},(_,r)=>Array.from({length:4},(_,col)=>{const n=r*4+col,shown=s.matched.includes(n)||s.revealed.includes(n);return {text:shown?["🍎","🍋","🍇","🍒","⭐","🌙","⚽","🎈"][s.cards[n]]:"🂠",callback_data:"move:"+n};})))};
+  if(s.type==="game2048") return {text:"🔢 2048\nالنقاط: "+s.score+"\n"+Array.from({length:4},(_,r)=>s.board.slice(r*4,r*4+4).map(v=>v?String(v).padStart(4," "):"   ·").join(" | ")).join("\n"),keyboard:[[{text:"⬆️",callback_data:"move:up"}],[{text:"⬅️",callback_data:"move:left"},{text:"⬇️",callback_data:"move:down"},{text:"➡️",callback_data:"move:right"}]]};
+  if(s.type==="ultimate") return {text:"❌⭕ Ultimate XO\nالدور: "+turn+"\n"+Array.from({length:3},(_,br)=>Array.from({length:3},(_,bc)=>{const b=br*3+bc;return "【"+(s.small[b]||s.board.slice(b*9,b*9+9).map(v=>v||"·").join(""))+"】";}).join(" ")).join("\n")+"\n"+(s.active===null?"العب في أي لوحة متاحة.":"العب في اللوحة "+(s.active+1)),keyboard:Array.from({length:9},(_,r)=>Array.from({length:9},(_,col)=>{const n=r*9+col,b=Math.floor(n/9);return {text:s.board[n]||"·",callback_data:"move:"+n};}))};
+  if(s.type==="rps") return {text:"✊ حجر ورقة مقص\nالجولة: "+s.round+"\nالنتيجة: "+s.players[0].name+" "+s.wins[0]+" - "+s.wins[1]+" "+s.players[1].name+"\n"+(s.choices[s.turn]?"في انتظار الخصم...":"اختر حركتك."),keyboard:[[{text:"✊ حجر",callback_data:"move:rock"},{text:"✋ ورقة",callback_data:"move:paper"},{text:"✌️ مقص",callback_data:"move:scissors"}]]};
   return {text:"لعبة",keyboard:[]};
 }
