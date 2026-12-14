@@ -19,7 +19,7 @@
 6. لا تفعّل النشر قبل تجهيز D1 والأسرار.
 
 ## أسرار Worker
-أضف من إعدادات Worker > Settings > Variables and Secrets كأسرار:
+أضف من إعدادات Worker > Settings > Variables and Secrets كأسرار مطلوبة:
 - \`BOT_TOKEN\`: توكن البوت من BotFather.
 - \`WEBHOOK_SECRET\`: قيمة عشوائية قوية تستخدم للتحقق من Webhook.
 
