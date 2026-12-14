@@ -28,7 +28,7 @@ function drawRoutes(board){
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function refresh(){const data=await api("/api/games/"+game.id);game=data.game;render()}
 async function init(){if(!tg){notice("افتح Mini App من داخل بوت الديكتاتور على تيليجرام.");return}tg.ready();tg.expand();initData=tg.initData;try{const data=await api("/api/session");user=data.user;botUsername=data.botUsername||botUsername;const room=new URLSearchParams(location.search).get("room")||"";const start=tg.initDataUnsafe?.start_param||"";if(room||start.startsWith("room_")){const id=room||start.slice(5);const result=await api("/api/games/"+id+"/join");game=result.game;await refresh();showGame()}else{$("welcome").classList.remove("hidden")}}catch(e){notice(e.message)}}
-$("new-game").onclick=async()=>{try{game=(await api("/api/games")).game;shareUrl="https://t.me/"+botUsername+"?start=room_"+game.id;showGame();notice("تم إنشاء الغرفة. شارك الرابط لدعوة اللاعبين.")}catch(e){notice(e.message)}};
+async function createSnakesRoom(){try{game=(await api("/api/games")).game;shareUrl="https://t.me/"+botUsername+"?start=room_"+game.id;showGame();notice("تم إنشاء الغرفة. شارك الرابط لدعوة اللاعبين.")}catch(e){notice(e.message)}};
 $("join-game").onclick=async()=>{try{game=(await api("/api/games/"+game.id+"/join")).game;render()}catch(e){notice(e.message)}};
 $("start-game").onclick=async()=>{try{game=(await api("/api/games/"+game.id+"/start")).game;render()}catch(e){notice(e.message)}};
 async function animateRoll(next){
@@ -43,4 +43,9 @@ async function animateRoll(next){
 $("roll").onclick=async()=>{try{const next=(await api("/api/games/"+game.id+"/roll")).game;await animateRoll(next)}catch(e){notice(e.message)}};
 $("share").onclick=()=>{const url=shareUrl||("https://t.me/share/url?url="+encodeURIComponent("https://t.me/"+botUsername+"?start=room_"+game.id));if(tg.openTelegramLink)tg.openTelegramLink(url);else navigator.clipboard?.writeText(url).then(()=>notice("تم نسخ رابط الغرفة."))};
 $("back").onclick=()=>{$("game-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
+document.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("click",()=>{
+ const selected=card.dataset.game;
+ if(selected!=="snakes"){notice("اللعبة دي ضمن خطة التطوير، ولسه مش متاحة للتجربة.");return}
+ createSnakesRoom();
+}));
 init();setInterval(()=>{if(game&&game.status!=="finished")refresh().catch(()=>{})},3500);
