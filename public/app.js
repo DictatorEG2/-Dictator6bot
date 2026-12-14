@@ -31,7 +31,16 @@ async function init(){if(!tg){notice("افتح Mini App من داخل بوت ا�
 $("new-game").onclick=async()=>{try{game=(await api("/api/games")).game;shareUrl="https://t.me/"+botUsername+"?start=room_"+game.id;showGame();notice("تم إنشاء الغرفة. شارك الرابط لدعوة اللاعبين.")}catch(e){notice(e.message)}};
 $("join-game").onclick=async()=>{try{game=(await api("/api/games/"+game.id+"/join")).game;render()}catch(e){notice(e.message)}};
 $("start-game").onclick=async()=>{try{game=(await api("/api/games/"+game.id+"/start")).game;render()}catch(e){notice(e.message)}};
-$("roll").onclick=async()=>{try{game=(await api("/api/games/"+game.id+"/roll")).game;render()}catch(e){notice(e.message)}};
+async function animateRoll(next){
+ const previous=game,playerIndex=next.players.findIndex(p=>p.id===next.lastRoll?.playerId),roll=next.lastRoll;
+ if(!previous||playerIndex<0||!roll||roll.from===roll.to){game=next;render();return}
+ const step=async square=>{const frame={...next,players:next.players,positions:[...next.positions]};frame.positions[playerIndex]=square;game=frame;render();await new Promise(resolve=>setTimeout(resolve,115))};
+ const landing=roll.transition?roll.transition.from:roll.to;
+ for(let n=roll.from+1;n<=landing;n++)await step(n);
+ if(roll.transition){await new Promise(resolve=>setTimeout(resolve,220));const dir=roll.transition.to>roll.transition.from?1:-1;for(let n=roll.transition.from+dir;dir>0?n<=roll.transition.to:n>=roll.transition.to;n+=dir)await step(n)}
+ game=next;render();
+}
+$("roll").onclick=async()=>{try{const next=(await api("/api/games/"+game.id+"/roll")).game;await animateRoll(next)}catch(e){notice(e.message)}};
 $("share").onclick=()=>{const url=shareUrl||("https://t.me/share/url?url="+encodeURIComponent("https://t.me/"+botUsername+"?start=room_"+game.id));if(tg.openTelegramLink)tg.openTelegramLink(url);else navigator.clipboard?.writeText(url).then(()=>notice("تم نسخ رابط الغرفة."))};
 $("back").onclick=()=>{$("game-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
 init();setInterval(()=>{if(game&&game.status!=="finished")refresh().catch(()=>{})},3500);
