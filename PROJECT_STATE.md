@@ -24,7 +24,7 @@
 - Each group has isolated match data and scores.
 
 ## Implemented in the development branch
-- [x] Cloudflare Worker entry point and D1 schema
+- [x] Cloudflare Worker entry point and indexed D1 schema
 - [x] Shared invite / accept / decline flow
 - [x] Per-group records, match persistence, and score table
 - [x] XO rules and board rendering
