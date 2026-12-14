@@ -195,6 +195,112 @@ export function applyMove(state, playerId, action) {
     if(!s.answer.includes(letter)) s.mistakes++;
     if([...s.answer].every(ch=>s.guessed.includes(ch))) return {state:s,result:"win",winner:s.players[idx]};
     if(s.mistakes>=6) return {state:s,result:"win",winner:s.players[other(idx)]};
+  } else if(s.type==="ludo") {
+    if(action==="roll") {
+      if(s.dice!==null) throw new Error("حرّك قطعة النرد أولًا");
+      s.dice=1+Math.floor(Math.random()*6);
+      const can=s.tokens[idx].some(p=>p===-1?s.dice===6:p+s.dice<=57);
+      if(!can){s.dice=null;s.turn=(idx+1)%s.players.length;keepTurn=true;}
+      else keepTurn=true;
+    } else {
+      if(s.dice===null) throw new Error("ارمِ النرد أولًا");
+      const token=Number(String(action).replace("token:",""));
+      if(!Number.isInteger(token)||token<0||token>3)throw new Error("قطعة غير صحيحة");
+      const old=s.tokens[idx][token],dice=s.dice;
+      if(old===-1&&dice!==6)throw new Error("تحتاج إلى 6 لإخراج القطعة");
+      const next=old===-1?0:old+dice;
+      if(next>57)throw new Error("تحتاج رقمًا مضبوطًا للوصول إلى البيت");
+      s.tokens[idx][token]=next;s.dice=null;
+      if(next<52){
+        const absolute=(next+(idx===0?0:26))%52,safe=[0,8,13,21,26,34,39,47];
+        if(!safe.includes(absolute))for(let p=0;p<s.players.length;p++)if(p!==idx)for(let t=0;t<4;t++){
+          const op=s.tokens[p][t];if(op>=0&&op<52&&(op+(p===0?0:26))%52===absolute)s.tokens[p][t]=-1;
+        }
+      }
+      if(s.tokens[idx].every(p=>p===57))return {state:s,result:"win",winner:s.players[idx]};
+      if(dice===6)keepTurn=true;
+    }
+  } else if(s.type==="mines") {
+    const [kind,raw]=String(action).split(":");const n=Number(raw);
+    if(!Number.isInteger(n)||n<0||n>=36)throw new Error("اختر خانة صحيحة");
+    if(kind==="flag"){
+      if(s.opened.includes(n))throw new Error("الخانة مفتوحة بالفعل");
+      s.flags=s.flags.includes(n)?s.flags.filter(x=>x!==n):[...s.flags,n];keepTurn=true;
+    } else if(kind==="open"){
+      if(s.opened.includes(n)||s.flags.includes(n))throw new Error("الخانة غير متاحة");
+      s.opened.push(n);
+      if(s.mines.includes(n))return {state:s,result:"loss",loser:s.players[idx],message:"💥 انفجر لغم! انتهت الجولة."};
+      if(s.opened.length===30)return {state:s,result:"win",winner:s.players[idx]};
+      keepTurn=true;
+    } else throw new Error("أمر غير معروف");
+  } else if(s.type==="mastermind") {
+    const [kind,raw]=String(action).split(":");
+    if(kind==="color"){
+      const color=Number(raw);if(!Number.isInteger(color)||color<0||color>5)throw new Error("لون غير صحيح");
+      if(s.draft.length>=4)throw new Error("اكتملت الشفرة؛ اضغط إرسال");
+      s.draft.push(color);keepTurn=true;
+    } else if(action==="undo"){s.draft.pop();keepTurn=true;}
+    else if(action==="submit"){
+      if(s.draft.length!==4)throw new Error("اختر أربعة ألوان أولًا");
+      const guess=s.draft.slice(),secret=s.secret.slice();let exact=0,near=0;
+      for(let i=0;i<4;i++)if(guess[i]===secret[i]){exact++;secret[i]=-1;guess[i]=-2;}
+      for(const n of guess){const j=secret.indexOf(n);if(j>=0){near++;secret[j]=-1;}}
+      s.guesses.push({guess:s.draft.slice(),exact,near});s.draft=[];
+      if(exact===4)return {state:s,result:"win",winner:s.players[idx]};
+      if(s.guesses.length>=s.maxGuesses)return {state:s,result:"loss",loser:s.players[idx],message:"انتهت المحاولات. الشفرة كانت: "+s.secret.map(n=>["🔴","🔵","🟢","🟡","🟣","🟠"][n]).join(" ")};
+    } else throw new Error("أمر غير معروف");
+  } else if(s.type==="memory") {
+    const n=Number(action);if(!Number.isInteger(n)||n<0||n>=16||s.matched.includes(n))throw new Error("بطاقة غير متاحة");
+    if(s.revealed.length===2)s.revealed=[];
+    if(s.revealed.includes(n))throw new Error("البطاقة مكشوفة بالفعل");
+    s.revealed.push(n);s.moves++;
+    if(s.revealed.length===2&&s.cards[s.revealed[0]]===s.cards[s.revealed[1]]){s.matched.push(...s.revealed);s.revealed=[];}
+    if(s.matched.length===16)return {state:s,result:"win",winner:s.players[idx]};
+    keepTurn=true;
+  } else if(s.type==="game2048") {
+    const dir=String(action);if(!["up","down","left","right"].includes(dir))throw new Error("اتجاه غير صحيح");
+    const before=s.board.join(",");
+    const lines=[];
+    for(let k=0;k<4;k++){
+      const ids=Array.from({length:4},(_,j)=>dir==="left"?k*4+j:dir==="right"?k*4+3-j:dir==="up"?j*4+k:(3-j)*4+k);
+      const vals=ids.map(i=>s.board[i]).filter(Boolean),merged=[];
+      for(let j=0;j<vals.length;j++){if(vals[j]===vals[j+1]){merged.push(vals[j]*2);s.score+=vals[j]*2;j++;}else merged.push(vals[j]);}
+      while(merged.length<4)merged.push(0);lines.push([ids,merged]);
+    }
+    for(const [ids,vals] of lines)ids.forEach((id,j)=>s.board[id]=vals[j]);
+    if(before===s.board.join(","))throw new Error("لا توجد حركة في هذا الاتجاه");
+    const empty=s.board.map((v,i)=>v? -1:i).filter(i=>i>=0);
+    if(empty.length){const n=empty[Math.floor(Math.random()*empty.length)];s.board[n]=Math.random()<0.9?2:4;}
+    if(s.board.includes(2048))return {state:s,result:"win",winner:s.players[idx]};
+    keepTurn=true;
+  } else if(s.type==="ultimate") {
+    const n=Number(action);if(!Number.isInteger(n)||n<0||n>=81)throw new Error("خانة غير صحيحة");
+    const board=Math.floor(n/9),cell=n%9;
+    if(s.small[board]||s.board[n])throw new Error("هذه الخانة غير متاحة");
+    if(s.active!==null&&s.active!==board)throw new Error("يجب اللعب في اللوحة المحددة");
+    s.board[n]=mark;
+    if(hasLine(s.board.slice(board*9,board*9+9),mark,3,3,3))s.small[board]=mark;
+    else if(s.board.slice(board*9,board*9+9).every(Boolean))s.small[board]="D";
+    if(hasLine(s.small,mark,3,3,3))return {state:s,result:"win",winner:s.players[idx]};
+    if(s.small.every(Boolean))return {state:s,result:"draw"};
+    s.active=s.small[cell]?null:cell;
+  } else if(s.type==="rps") {
+    const choice=String(action);if(!["rock","paper","scissors"].includes(choice))throw new Error("اختيار غير صحيح");
+    if(s.choices[idx])throw new Error("اخترت بالفعل");
+    s.choices[idx]=choice;
+    if(s.choices.every(Boolean)){
+      const [a,b]=s.choices;
+      if(a!==b){const win=(a==="rock"&&b==="scissors")||(a==="paper"&&b==="rock")||(a==="scissors"&&b==="paper")?0:1;s.wins[win]++;}
+      if(Math.max(...s.wins)>=3)return {state:s,result:"win",winner:s.players[s.wins[0]>s.wins[1]?0:1]};
+      s.choices=[null,null];s.round++;
+    }
+  } else if(s.type==="word") {
+    const letter=String(action);
+    if([...letter].length!==1||s.guessed.includes(letter)) throw new Error("اختر حرفًا جديدًا");
+    s.guessed.push(letter);
+    if(!s.answer.includes(letter)) s.mistakes++;
+    if([...s.answer].every(ch=>s.guessed.includes(ch))) return {state:s,result:"win",winner:s.players[idx]};
+    if(s.mistakes>=6) return {state:s,result:"loss",loser:s.players[idx],message:"انتهت المحاولات. الكلمة: "+s.answer};
   }
   if(!keepTurn) s.turn=(idx+1)%s.players.length;
   return {state:s};
