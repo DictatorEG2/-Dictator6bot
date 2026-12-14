@@ -61,6 +61,21 @@ export function chooseComputerActions(s){
   return [String(options[Math.floor(Math.random()*options.length)])];
  }
  if(s.type==="snakes")return ["roll"];
+ if(s.type==="ludo"){
+  if(s.dice===null)return ["roll"];
+  const valid=s.tokens[i].map((p,n)=>p===-1?(s.dice===6?n:-1):(p+s.dice<=57?n:-1)).filter(n=>n>=0);
+  if(!valid.length)return ["roll"];
+  valid.sort((a,b)=>{const pa=s.tokens[i][a],pb=s.tokens[i][b];return (pb===-1?100:pb)-(pa===-1?100:pa);});
+  return ["token:"+valid[0]];
+ }
+ if(s.type==="ultimate"){
+  const allowed=Array.from({length:81},(_,n)=>n).filter(n=>!s.board[n]&&!s.small[Math.floor(n/9)]&&(s.active===null||Math.floor(n/9)===s.active));
+  const mark=i===0?"X":"O",opp=i===0?"O":"X";
+  for(const target of [mark,opp])for(const n of allowed){const b=Math.floor(n/9),cell=n%9,copy=s.board.slice(b*9,b*9+9);copy[cell]=target;if(connectWinner(copy,target))return [String(n)];}
+  return allowed.length?[String(allowed[Math.floor(Math.random()*allowed.length)])]:[];
+ }
+ if(s.type==="rps")return [["rock","paper","scissors"][Math.floor(Math.random()*3)]];
+ if(s.type==="mastermind")return ["submit"];
  if(s.type==="word"){
   const letters=["ا","ل","م","ن","ر","ت","ي","و","ب","س","ف","ك","ه","د","ع","ق","ح","ج"];
   return [letters.find(ch=>!s.guessed.includes(ch))||"ا"];
