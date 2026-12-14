@@ -13,3 +13,8 @@ export function normalizeArabic(value) {
     .replace(/\s+/g," ")
     .trim();
 }
+
+export function isDictatorTrigger(value) {
+  const normalized=normalizeArabic(value);
+  return normalized==="الديكتاتور"||normalized==="ديكتاتور";
+}
