@@ -49,7 +49,7 @@
 - [x] Automated syntax checks and unit tests.
 
 ## Verification
-- Latest verified CI run #145: 38 tests passed, 0 failed. Includes checkers forced captures, chained jumps, blocked-player win detection, Ludo/Snakes lobby rendering, and existing RPS round history. New standalone-trigger tests are being added in subsequent CI runs; Telegram live smoke tests remain pending.
+- Latest verified CI run #148: 39 tests passed, 0 failed. Includes checkers forced captures, chained jumps, blocked-player win detection, Ludo/Snakes lobby rendering, and existing RPS round history. New standalone-trigger tests are being added in subsequent CI runs; Telegram live smoke tests remain pending.
 - RPS now stores and displays the previous round choices and winner/tie; the match is first-to-three (best of five).
 - Telegram live testing is still required for every new inline keyboard and game flow.
 - Ultimate XO removed by user request. Checkers now enforces captures, multi-jumps and no-legal-move losses.
@@ -78,4 +78,4 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - [x] Improved Ludo player status with colored player markers and clearer move prompt.
 - [x] Fixed RPS round feedback: preserve both moves, show the round winner or tie, and keep match score until first-to-three.
 - [x] Reworked Dots and Boxes into a 7×7 dot/edge board, added Connect Four column labels, and colored Snakes player markers.
-- [x] Checkers mandatory capture, chained jumps and no-legal-move victory rules added.\n- [x] Exact standalone trigger for “الديكتاتور” / “ديكتاتور” added with randomized replies; longer sentences do not trigger it.\n- [x] CI verification: 38 tests passed, 0 failed (run #145).\n- [ ] Ludo cross-shaped board/home areas pending.\n- [ ] Live Telegram verification pending.
+- [x] Checkers mandatory capture, chained jumps and no-legal-move victory rules added.\n- [x] Exact standalone trigger for “الديكتاتور” / “ديكتاتور” added with randomized replies; longer sentences do not trigger it.\n- [x] CI verification: 39 tests passed, 0 failed (run #148).\n- [ ] Ludo cross-shaped board/home areas pending.\n- [ ] Live Telegram verification pending.
