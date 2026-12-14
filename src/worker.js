@@ -156,6 +156,15 @@ async function callback(env,q){
  if(["hidejoin","hidestart","hidebox","hidesearch"].includes(act))return hideCallback(env,q,act,parts);
  if(act==="replay")return replayGame(env,q,key);
  if(act==="exit"){await env.DB.prepare("UPDATE games SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND chat_id=? AND status IN ('active','finished','draw')").bind(key,String(q.message.chat.id)).run();await answer(env,q.id,"تم إغلاق المباراة.");return edit(env,q.message.chat.id,q.message.message_id,{text:"🚪 تم إغلاق المباراة.",keyboard:[]});}
+ if(act==="peek"){
+  const g=await env.DB.prepare("SELECT * FROM games WHERE message_id=? AND chat_id=? AND status='active'").bind(q.message.message_id,String(q.message.chat.id)).first();
+  if(!g||g.game_type!=="domino")return answer(env,q.id,"مباراة الدومينو غير متاحة.");
+  const state=JSON.parse(g.state_json),idx=state.players.findIndex(p=>String(p.id)===String(q.from.id));
+  if(idx<0||idx!==state.turn)return answer(env,q.id,"لا يمكنك رؤية القطع الآن؛ انتظر دورك.");
+  const tile=state.hands[idx]?.[Number(key)];
+  if(!tile)return answer(env,q.id,"هذه القطعة لم تعد في يدك.");
+  return answer(env,q.id,"قطعتك رقم "+(Number(key)+1)+": "+tile[0]+" | "+tile[1]);
+ }
  const action=String(q.data||"").startsWith("move:")?String(q.data).slice(5):key;
 
  if(act==="new")return answer(env,q.id,key==="ludo"?"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.":"لتحدي لاعب في "+(GAME_TYPES[key]?.name||"اللعبة")+", رد على رسالته واكتب اسم اللعبة.");
