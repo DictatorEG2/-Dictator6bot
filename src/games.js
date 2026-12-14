@@ -349,12 +349,13 @@ export function renderGame(s) {
     return {text:"🔤 المشنقة\nالتلميح: "+s.hint+"\nالكلمة: "+[...s.answer].map(ch=>s.guessed.includes(ch)?ch:"＿").join(" ")+"\nالأخطاء: "+s.mistakes+"/6\nالدور: "+turn,keyboard:Array.from({length:4},(_,r)=>letters.slice(r*7,r*7+7).map(ch=>({text:s.guessed.includes(ch)?"·":ch,callback_data:"move:"+ch})))};
   }
   if(s.type==="ludo") {
+    const colors=["🟢","🔴","🔵","🟡"];
     const track=Array(52).fill("");
     s.tokens.forEach((row,p)=>row.forEach(progress=>{
-      if(progress>=0&&progress<52){const cell=(progress+(p*13))%52;track[cell]+=(["🟢","🔴","🔵","🟡"][p]||"⚪");}
+      if(progress>=0&&progress<52){const cell=(progress+(p*13))%52;track[cell]+=(colors[p]||"⚪");}
     }));
     const board=Array.from({length:4},(_,r)=>track.slice(r*13,r*13+13).map((v,c)=>({text:v||String(r*13+c+1),callback_data:"noop"})));
-    const tokens=s.tokens.map((row,i)=>"●"+(i+1)+" "+s.players[i].name+": "+row.map((p,j)=>p===-1?"🏠":p===57?"🏁":String(p)).join(" | ")).join("\n");
+    const tokens=s.tokens.map((row,i)=>colors[i]+" "+s.players[i].name+": "+row.map((p,j)=>p===-1?"🏠":p===57?"🏁":String(p)).join(" | ")).join("\n");
     const controls=s.dice===null?[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]:[[ {text:"🎲 النرد: "+s.dice,callback_data:"noop"} ],s.tokens[s.turn].map((p,i)=>({text:"قطعة "+(i+1)+(p===-1?" 🏠":p===57?" 🏁":" ("+p+")"),callback_data:p===57||(p===-1&&s.dice!==6)?"noop":"move:token:"+i}))];
     return {text:"🎲 لودو — مسار 52 خانة\n"+tokens+"\nالدور: "+turn+(s.dice===null?"\nاضغط رمي النرد، ثم اختر رقم القطعة من الأزرار.":"\nنتيجة النرد: "+s.dice+" — اختر القطعة المناسبة."),keyboard:board.concat(controls)};
   }
