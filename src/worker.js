@@ -39,7 +39,7 @@ async function callback(env,q){
    if(state.players.some(p=>String(p.id)===String(q.from.id)))return answer(env,q.id,"أنت منضم بالفعل.");
    if(state.players.length>=4)return answer(env,q.id,"اكتمل عدد اللاعبين (4).");
    if(q.from.is_bot)return answer(env,q.id,"البوتات لا يمكنها الانضمام.");
-   state.players.push({id:String(q.from.id),name:uname(q.from)});
+   state.players.push({id:String(q.from.id),name:uname(q.from)});state.positions.push(0);
   } else {
    if(String(q.from.id)!==String(state.players[0].id))return answer(env,q.id,"صاحب التحدي فقط يمكنه بدء اللعب.");
    if(state.players.length<2)return answer(env,q.id,"يلزم لاعبان على الأقل.");
@@ -74,7 +74,7 @@ async function message(env,m){
  await env.DB.prepare("INSERT INTO groups(chat_id,title) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title").bind(String(m.chat.id),m.chat.title||"").run();
  let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=t.toLowerCase();if(["العاب","ألعاب","games"].includes(t))return menu(env,m.chat.id);
  if(["ترتيب","الترتيب","leaderboard"].includes(t)){const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws FROM scores WHERE chat_id=? ORDER BY wins DESC,losses ASC LIMIT 10").bind(String(m.chat.id)).all();const list=rows.results||[];const body=list.length?list.map((r,i)=>(i+1)+". "+r.user_name+" — 🏆 "+r.wins+" | خسائر "+r.losses+" | تعادل "+r.draws).join("\n"):"لا توجد نتائج مسجلة بعد.";return send(env,m.chat.id,"🏅 ترتيب اللاعبين\n"+body,[]);}
- const aliases={"شطرنج":"chess","الشطرنج":"chess","xo":"xo","اكس او":"xo","إكس أو":"xo","أكس أو":"xo","أربعة على التوالي":"connect4","اربعة على التوالي":"connect4","أربع كرات":"connect4","اربع كرات":"connect4","الداما":"checkers","داما":"checkers","النقاط والمربعات":"dots","النقاط":"dots","معركة السفن":"battleship","السفن":"battleship","تخمين الكلمات":"word","الكلمات":"word"};
+ const aliases={"شطرنج":"chess","الشطرنج":"chess","xo":"xo","اكس او":"xo","إكس أو":"xo","أكس أو":"xo","أربعة على التوالي":"connect4","اربعة على التوالي":"connect4","أربع كرات":"connect4","اربع كرات":"connect4","الداما":"checkers","داما":"checkers","النقاط والمربعات":"dots","النقاط":"dots","معركة السفن":"battleship","السفن":"battleship","تخمين الكلمات":"word","الكلمات":"word","السلم والثعبان":"snakes","سلم وثعبان":"snakes"};
  if(m.reply_to_message&&aliases[t])return invite(env,m,aliases[t]);
 }
 export default {async fetch(req,env){
