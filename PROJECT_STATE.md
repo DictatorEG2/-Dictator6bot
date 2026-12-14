@@ -31,12 +31,12 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 - Telegram webhook, D1 persistence, invitations, accept/cancel, per-group game state, expiry, and stale-game cleanup.
 - Existing computer opponents and the Dictator persona are preserved; Dominoes and Memory also have computer play.
 - Compact game menu categories: computer, group members, solo games, rankings/achievements, weekly competition.
-- Dominoes: shuffled Double-Six set, seven tiles per player, private per-player tile inspection via callback popup, legal left/right ends, draw/pass flow, blocked-game pip comparison, computer opponent, replay/exit. A player can inspect their own tiles without exposing them to the group; draw/pass remains available when no legal tile exists.
+- Dominoes: Double-Six set, seven tiles per player, visual Unicode domino tiles as selectable square buttons, a visible tile-chain board, select-then-place controls for left/right ends, draw/pass, blocked-game pip comparison, computer opponent, replay/exit. The old text-only private peek controls have been removed. Tile faces are currently shown on the group board, so all group members can see the active hand.
 - Hide-and-seek: group-only lobby, all players hide in unique numbered boxes, all players search, ephemeral callback acknowledgements, hidden assignments kept out of the public board, D1 compare-and-swap protection, replay/exit.
 - Memory expanded from 16 to 24 cards; solo, human-vs-human and computer modes; matching keeps the turn, misses pass the turn.
 - Minesweeper: compact 6×6 grid with a separate flag-mode toggle instead of 12 tiny buttons per row.
 - Checkers: board buttons distinguish kings from regular pieces.
-- Snakes and Ladders: engine records each traversed square and ladder/snake transitions; human and computer rolls animate step by step. Dice control is outside the 10×10 board, preserving square 100; stale animation state is cleared safely.
+- Snakes and Ladders: engine records each traversed square and ladder/snake transitions; human and computer rolls animate step by step. The 10×10 board now keeps player markers visible beside square numbers, with ladder foot/body/head segments drawn across the ladder route instead of replacing squares with a single ladder icon. Dice control remains outside the board.
 - Points: human win 10, computer/solo win 5, draw 3, loss 0; each new achievement adds 5.
 - Achievements: first win, five wins, ten matches, three draws.
 - Local group leaderboard, global top 10 with distinct top-three titles, and weekly group standings using ISO UTC weeks.
