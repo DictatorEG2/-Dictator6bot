@@ -5,13 +5,12 @@ const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,
 const edit=(env,chat_id,message_id,v)=>api(env,"editMessageText",{chat_id,message_id,text:v.text,reply_markup:{inline_keyboard:v.keyboard}});
 const uid=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
 const uname=u=>[u.first_name,u.last_name].filter(Boolean).join(" ")||u.username||String(u.id);
-const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 async function menu(env,chat){const rows=Object.entries(GAME_TYPES).map(([k,g])=>[{text:g.name,callback_data:"new:"+k}]);return send(env,chat,"🎮 الألعاب المتاحة\n"+Object.values(GAME_TYPES).map(g=>"• "+g.name+": "+g.help).join("\n"),rows);}
 async function invite(env,m,type){
  const target=m.reply_to_message&&m.reply_to_message.from,from=m.from;if(!target)return send(env,m.chat.id,"رد على رسالة اللاعب الذي تريد تحديه.",[]);
  if(target.is_bot||String(target.id)===String(from.id))return send(env,m.chat.id,"اختار لاعبًا آخر.",[]);
  const key=uid();await env.DB.prepare("INSERT INTO invitations(id,chat_id,game_type,challenger_id,challenger_name,opponent_id,opponent_name) VALUES(?,?,?,?,?,?,?)").bind(key,String(m.chat.id),type,String(from.id),uname(from),String(target.id),uname(target)).run();
- return send(env,m.chat.id,"🎯 تحدي "+GAME_TYPES[type].name+"\n"+esc(uname(from))+" يتحدى "+esc(uname(target))+".\n"+GAME_TYPES[type].help+"\nهل تقبل؟",[[{text:"✅ موافق",callback_data:"accept:"+key},{text:"❌ إلغاء",callback_data:"decline:"+key}]]);
+ return send(env,m.chat.id,"🎯 تحدي "+GAME_TYPES[type].name+"\n"+uname(from)+" يتحدى "+uname(target)+".\n"+GAME_TYPES[type].help+"\nهل تقبل؟",[[{text:"✅ موافق",callback_data:"accept:"+key},{text:"❌ إلغاء",callback_data:"decline:"+key}]]);
 }
 async function start(env,inv,msg){
  const s=newGame(inv.game_type,{id:inv.challenger_id,name:inv.challenger_name},{id:inv.opponent_id,name:inv.opponent_name}),game=uid(),v=renderGame(s);
@@ -38,7 +37,7 @@ async function callback(env,q){
    const saved=await env.DB.prepare("UPDATE games SET state_json=?,turn_id=?,status=?,winner_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(res.state),String(next),res.result==="win"?"finished":res.result==="draw"?"draw":"active",res.winner?.id||null,g.id,g.state_json).run();
    if(!saved.meta?.changes)return answer(env,q.id,"تم تسجيل حركة أخرى قبل حركتك؛ حدّث اللوحة وحاول من جديد.");
    await answer(env,q.id,res.message||"تم.");
-   const v=renderGame(res.state);if(done){v.text+="\n"+(res.result==="draw"?"🤝 تعادل":"🏆 الفائز: "+esc(res.winner.name));v.keyboard=[];if(res.winner){
+   const v=renderGame(res.state);if(done){v.text+="\n"+(res.result==="draw"?"🤝 تعادل":"🏆 الفائز: "+res.winner.name);v.keyboard=[];if(res.winner){
     await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,wins) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET wins=wins+1,user_name=excluded.user_name").bind(g.chat_id,String(res.winner.id),res.winner.name).run();
     const loser=res.state.players.find(p=>String(p.id)!==String(res.winner.id));
     if(loser)await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,losses) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET losses=losses+1,user_name=excluded.user_name").bind(g.chat_id,String(loser.id),loser.name).run();
@@ -52,7 +51,7 @@ async function callback(env,q){
 async function message(env,m){
  if(!m.chat||m.chat.type==="private"||!m.from||m.from.is_bot)return;
  await env.DB.prepare("INSERT INTO groups(chat_id,title) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title").bind(String(m.chat.id),m.chat.title||"").run();
- const t=String(m.text||"").trim();if(/^\/?(العاب|ألعاب|games)(@\w+)?$/i.test(t))return menu(env,m.chat.id);
+ const t=String(m.text||"").trim().replace(/^\\/?/,"").replace(/@\\w+$/,"").toLowerCase();if(/^(العاب|ألعاب|games)$/i.test(t))return menu(env,m.chat.id);
  const aliases={"شطرنج":"chess","الشطرنج":"chess","xo":"xo","اكس او":"xo","إكس أو":"xo","أكس أو":"xo","أربعة على التوالي":"connect4","اربعة على التوالي":"connect4","الداما":"checkers","داما":"checkers","النقاط والمربعات":"dots","النقاط":"dots","معركة السفن":"battleship","السفن":"battleship","تخمين الكلمات":"word","الكلمات":"word"};
  if(m.reply_to_message&&aliases[t])return invite(env,m,aliases[t]);
 }
