@@ -112,27 +112,30 @@ test("computer rolls the dice in Snakes and Ladders",()=>{
  assert.deepEqual(chooseComputerActions(s),["roll"]);
 });
 
-test("computer can take a legal automatic turn in every game",()=>{
+test("computer can take a legal automatic turn in every multiplayer game",()=>{
  const computer={id:"computer",name:"الكمبيوتر",isBot:true};
  for(const type of Object.keys(GAME_TYPES)){
-   let s=newGame(type,a,computer),result=null;
-   if(type==="snakes")s.started=true;
-   if(type==="xo")s=applyMove(s,"1",0).state;
-   if(type==="connect4")s=applyMove(s,"1",3).state;
-   if(type==="chess"){s=applyMove(s,"1","e2").state;s=applyMove(s,"1","e4").state;}
-   if(type==="checkers"){s=applyMove(s,"1",40).state;s=applyMove(s,"1",33).state;}
-   if(type==="dots")s=applyMove(s,"1",0).state;
-   if(type==="battleship")s=applyMove(s,"1",0).state;
-   if(type==="word")s=applyMove(s,"1","ز").state;
-   if(type==="snakes")s=applyMove(s,"1","roll").state;
-   assert.equal(s.turn,1,type+" should pass to the computer");
-   for(let guard=0;guard<24&&s.players[s.turn].isBot&&!result;guard++){
-    const actions=chooseComputerActions(s);
-    assert.ok(actions.length>0,type+" computer must provide an action");
-    for(const action of actions){const move=applyMove(s,"computer",action);s=move.state;if(move.result){result=move;break;}}
-   }
-   assert.ok(result||s.turn===0,type+" computer must finish its turn or end the game");
+  if(["mines","memory","game2048"].includes(type))continue;
+  let s=newGame(type,a,computer),result=null;
+  if(type==="snakes"){s.started=true;s=applyMove(s,"1","roll").state;}
+  if(type==="xo")s=applyMove(s,"1",0).state;
+  if(type==="connect4")s=applyMove(s,"1",3).state;
+  if(type==="chess"){s=applyMove(s,"1","e2").state;s=applyMove(s,"1","e4").state;}
+  if(type==="checkers"){s=applyMove(s,"1",40).state;s=applyMove(s,"1",33).state;}
+  if(type==="dots")s=applyMove(s,"1",0).state;
+  if(type==="battleship")s=applyMove(s,"1",0).state;
+  if(type==="word")s=applyMove(s,"1","ز").state;
+  if(type==="ludo"){s.turn=1;s.dice=6;}
+  if(type==="mastermind")s.turn=1;
+  if(type==="ultimate")s=applyMove(s,"1",0).state;
+  if(type==="rps")s=applyMove(s,"1","rock").state;
+  assert.equal(s.turn,1,type+" should pass to the computer");
+  for(let guard=0;guard<24&&s.players[s.turn].isBot&&!result;guard++){
+   const actions=chooseComputerActions(s);assert.ok(actions.length>0,type+" computer must provide an action");
+   for(const action of actions){const move=applyMove(s,"computer",action);s=move.state;if(move.result){result=move;break;}}
   }
+  assert.ok(result||s.turn===0,type+" computer must finish its turn or end the game");
+ }
 });
 
 test("Arabic command normalization accepts alef hamza, yaa variants and diacritics",()=>{
