@@ -288,7 +288,7 @@ test("boast and challenge replies trigger only on clear phrases",()=>{
 
 test("dominoes deals double-six hands and keeps tile values hidden in the group board",()=>{
  let s=newGame("domino",a,b);assert.equal(s.hands[0].length,7);assert.equal(s.hands[1].length,7);assert.equal(s.stock.length,14);
- const view=renderGame(s);assert.match(view.text,/قيم القطع مخفية/);assert.ok(view.keyboard.length>0);assert.ok(view.keyboard.flat().every(x=>!String(x.text).match(/^[0-6]\\|[0-6]$/)));
+ const view=renderGame(s);assert.match(view.text,/قيم القطع مخفية/);assert.ok(view.keyboard.length>0);assert.ok(view.keyboard.flat().every(x=>!String(x.text).includes("|")));
 });
 test("dominoes rejects illegal ends and non-current players",()=>{
  let s=newGame("domino",a,b);s.chain=[[0,0]];s.hands[0]=[[1,2]];
@@ -323,7 +323,7 @@ test("memory alternates turns after a miss but keeps the turn after a pair",()=>
  assert.equal(s.turn,1);assert.equal(s.matched.length,2);
 });
 test("dominoes orients tiles correctly at both ends",()=>{
- let s=newGame("domino",a,b);s.chain=[[2,3]];s.hands[0]=[[2,5]];
+ let s=newGame("domino",a,b);s.chain=[[2,3]];s.hands[0]=[[2,5],[4,4]];
  s=applyMove(s,"1","tile:0:left").state;assert.deepEqual(s.chain[0],[5,2]);
  s.hands[1]=[[3,6]];s=applyMove(s,"2","tile:0:right").state;assert.deepEqual(s.chain.at(-1),[3,6]);
 });
