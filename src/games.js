@@ -501,7 +501,7 @@ export function renderGame(s) {
     const hand=s.hands[s.turn],handRows=[];
     for(let i=0;i<hand.length;i+=4)handRows.push(hand.slice(i,i+4).map((tile,offset)=>{
       const index=i+offset;
-      return {text:(s.selectedTile===index?"☑️ ":"")+dominoGlyph(tile),callback_data:"move:select:"+index};
+      return {text:(s.selectedTile===index?"☑️ ":"")+"🂠",callback_data:"move:select:"+index};
     }));
     const controls=[];
     if(Number.isInteger(s.selectedTile)&&hand[s.selectedTile]){
