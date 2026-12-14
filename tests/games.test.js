@@ -113,10 +113,7 @@ test("computer rolls the dice in Snakes and Ladders",()=>{
 
 test("computer can take a legal automatic turn in every game",()=>{
  const computer={id:"computer",name:"الكمبيوتر",isBot:true};
- const original=Math.random;
- try{
-  Math.random=()=>0;
-  for(const type of Object.keys(GAME_TYPES)){
+ for(const type of Object.keys(GAME_TYPES)){
    let s=newGame(type,a,computer),result=null;
    if(type==="snakes")s.started=true;
    if(type==="xo")s=applyMove(s,"1",0).state;
@@ -135,5 +132,4 @@ test("computer can take a legal automatic turn in every game",()=>{
    }
    assert.ok(result||s.turn===0,type+" computer must finish its turn or end the game");
   }
- }finally{Math.random=original;}
 });
