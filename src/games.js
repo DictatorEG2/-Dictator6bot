@@ -14,7 +14,6 @@ export const GAME_TYPES = {
   memory: { name: "لعبة الذاكرة 🃏", help: "اكشف البطاقات وابحث عن الأزواج المتطابقة." },
   game2048: { name: "2048 🔢", help: "ادمج الأرقام المتساوية باستخدام الأسهم حتى تصل إلى 2048." },
   rps: { name: "حجر ورقة مقص ✊", help: "اختر حجرًا أو ورقة أو مقصًا وتغلب على خصمك." },
-  domino: { name: "الدومينو 🁣", help: "كوّن سلسلة الدومينو، واسبق خصمك في التخلص من قطعك." },
   snakes: { name: "السلم والثعبان 🐍🪜", help: "ارمِ النرد واصعد السلالم؛ احذر الثعابين! أول لاعب يصل إلى 100 يفوز. من 2 إلى 4 لاعبين." }
 };
 
@@ -406,19 +405,33 @@ function snakesCellCoordinates(square){
  const band=Math.floor((square-1)/10),offset=(square-1)%10;
  return {row:9-band,col:band%2===0?offset:9-offset};
 }
-function snakesSquareLabel(s,square){
- const cell=snakesCellCoordinates(square);let ladderSegment="";
- for(const [low,high] of Object.entries(s.ladders)){
-  const from=snakesCellCoordinates(Number(low)),to=snakesCellCoordinates(Number(high));
-  const steps=Math.max(Math.abs(to.row-from.row),Math.abs(to.col-from.col));
-  for(let step=0;step<=steps;step++){
-   const row=Math.round(from.row+(to.row-from.row)*step/steps),col=Math.round(from.col+(to.col-from.col)*step/steps);
-   if(row===cell.row&&col===cell.col){ladderSegment=step===0?"🪜":step===steps?"🔝":"╫";break;}
-  }
-  if(ladderSegment)break;
+function snakesRouteSquares(start,end){
+ const from=snakesCellCoordinates(start),to=snakesCellCoordinates(end);
+ const steps=Math.max(Math.abs(to.row-from.row),Math.abs(to.col-from.col));
+ const route=[];
+ for(let step=0;step<=steps;step++){
+  const row=Math.round(from.row+(to.row-from.row)*step/steps);
+  const col=Math.round(from.col+(to.col-from.col)*step/steps);
+  const square=Array.from({length:100},(_,i)=>i+1).find(n=>{const p=snakesCellCoordinates(n);return p.row===row&&p.col===col;});
+  if(square!==undefined&&route.at(-1)!==square)route.push(square);
  }
+ return route;
+}
+function snakesBoardDecorations(s){
+ const marks=new Map();
+ for(const [low,high] of Object.entries(s.ladders||{})){
+  const route=snakesRouteSquares(Number(low),Number(high));
+  route.forEach((square,index)=>marks.set(square,index===0?"🪜":index===route.length-1?"🔝":"╫"));
+ }
+ for(const [head,tail] of Object.entries(s.snakesMap||{})){
+  const route=snakesRouteSquares(Number(tail),Number(head));
+  route.forEach((square,index)=>marks.set(square,index===route.length-1?"🐍":"〰️"));
+ }
+ return marks;
+}
+function snakesSquareLabel(s,square,decorations=snakesBoardDecorations(s)){
  const players=s.positions.map((position,index)=>position===square?["🟢","🔴","🔵","🟡"][index]:"").filter(Boolean).join("");
- return players+String(square)+(ladderSegment||(s.snakesMap[square]?"🐍":""));
+ return players+String(square)+(decorations.get(square)||"");
 }
 
 export function renderGame(s) {
@@ -465,7 +478,7 @@ export function renderGame(s) {
     for(let row=0;row<10;row++){
       const cells=Array.from({length:10},(_,col)=>{
         const band=9-row,square=band*10+(band%2===0?col+1:10-col);
-        return {text:snakesSquareLabel(s,square),callback_data:"noop"};
+        return {text:snakesSquareLabel(s,square,decorations),callback_data:"noop"};
       });
       keyboard.push(cells);
     }
