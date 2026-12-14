@@ -222,9 +222,10 @@ test("Snakes and Ladders renders a 100-square board with an integrated dice cont
 });
 
 
-test("accepted player challenges start Snakes and Ladders and Ludo immediately",()=>{
- for(const type of ["snakes","ludo"]){const s=activateGame(newGame(type,a,b));assert.equal(s.started,true);const original=Math.random;Math.random=()=>0.999;try{const r=applyMove(s,"1","roll");assert.ok(r.state.lastRoll||r.state.dice!==null);}finally{Math.random=original;}}
+test("Snakes and Ladders and Ludo expose a 2–4 player lobby before starting",()=>{
+ for(const type of ["snakes","ludo"]){const s=newGame(type,a,b);assert.equal(s.started,false);const v=renderGame(s);assert.ok(v.keyboard.flat().some(x=>x.callback_data==="join"));assert.ok(v.keyboard.flat().some(x=>x.callback_data==="joinbot"));assert.ok(v.keyboard.flat().some(x=>x.callback_data==="begin"));const started=activateGame(s);assert.equal(started.started,true);}
 });
+test("Ludo state supports four players with four tokens each",()=>{const s=newGame("ludo",a,b);for(const p of [{id:"3",name:"C"},{id:"4",name:"D"}]){s.players.push(p);s.tokens.push([-1,-1,-1,-1]);}assert.equal(s.tokens.length,4);assert.ok(s.tokens.every(row=>row.length===4));});
 test("Ludo board shows colored pieces and actual newline-separated player status",()=>{const s=newGame("ludo",a,b);s.tokens[0][0]=0;s.tokens[1][1]=0;const v=renderGame(s);assert.match(v.text,/🟢/);assert.match(v.text,/🔴/);assert.ok(!v.text.includes("\\\\n"));});
 
 
