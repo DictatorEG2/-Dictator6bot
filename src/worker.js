@@ -199,7 +199,8 @@ async function callback(env,q){
   await env.DB.prepare("UPDATE games SET status='cancelled' WHERE chat_id=? AND status='active' AND updated_at<datetime('now','-1 day')").bind(String(q.message.chat.id)).run();
   const g=await env.DB.prepare("SELECT * FROM games WHERE message_id=? AND chat_id=? AND status='active'").bind(q.message.message_id,String(q.message.chat.id)).first();if(!g)return answer(env,q.id,"المباراة انتهت.");
   try{
-   let res=applyMove(JSON.parse(g.state_json),q.from.id,action);if(res.state.players[res.state.turn]?.isBot)res=await playComputerTurns(res.state);const done=res.result==="win"||res.result==="draw"||res.result==="loss",next=res.state.players[res.state.turn].id;
+   const currentState=JSON.parse(g.state_json);if(currentState.animationLockAt&&Date.now()-currentState.animationLockAt<10000)return answer(env,q.id,"انتظر حتى تكتمل حركة النرد.");delete currentState.animationLockAt;
+   let res=applyMove(currentState,q.from.id,action);if(res.state.players[res.state.turn]?.isBot)res=await playComputerTurns(res.state);if(res.state.type==="snakes"&&res.state.lastRoll?.path?.length)res.state.animationLockAt=Date.now();const done=res.result==="win"||res.result==="draw"||res.result==="loss",next=res.state.players[res.state.turn].id;
    const saved=await env.DB.prepare("UPDATE games SET state_json=?,turn_id=?,status=?,winner_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(res.state),String(next),(res.result==="win"||res.result==="loss")?"finished":res.result==="draw"?"draw":"active",res.winner?.id||null,g.id,g.state_json).run();
    if(!saved.meta?.changes)return answer(env,q.id,"تم تسجيل حركة أخرى قبل حركتك؛ حدّث اللوحة وحاول من جديد.");
    await answer(env,q.id,res.message||"تم.");
@@ -218,6 +219,7 @@ async function callback(env,q){
     if(roll.transition){const landed=JSON.parse(JSON.stringify(res.state));landed.positions[idx]=roll.landed;landed.lastRoll={...roll,to:roll.landed,transition:roll.transition,animating:true};await edit(env,q.message.chat.id,q.message.message_id,renderGame(landed));await new Promise(resolve=>setTimeout(resolve,250));}
    }
    await edit(env,q.message.chat.id,q.message.message_id,v);
+   if(res.state.animationLockAt){delete res.state.animationLockAt;await env.DB.prepare("UPDATE games SET state_json=? WHERE id=? AND status IN ('active','finished','draw')").bind(JSON.stringify(res.state),g.id).run();}
   }catch(e){await answer(env,q.id,e.message||"حركة غير صالحة");}
  }
 }
