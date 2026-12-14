@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {newGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
 
-test("all seven approved games are registered",()=>assert.equal(Object.keys(GAME_TYPES).length,7));
+test("all eight approved games are registered",()=>assert.equal(Object.keys(GAME_TYPES).length,8));
 test("XO detects a winning row",()=>{
  let s=newGame("xo",a,b);
  s=applyMove(s,"1",0).state;s=applyMove(s,"2",3).state;
@@ -61,4 +61,29 @@ test("every game can render a Telegram keyboard",()=>{
   const view=renderGame(newGame(type,a,b));
   assert.equal(typeof view.text,"string");assert.ok(Array.isArray(view.keyboard));
  }
+});
+
+test("Snakes and Ladders supports four players and cycles turns",()=>{
+ const players=[a,b,{id:"3",name:"C"},{id:"4",name:"D"}];
+ let s=newGame("snakes",a,b);
+ s.players.push(...players.slice(2));s.started=true;
+ const original=Math.random;Math.random=()=>0;
+ try {
+  s=applyMove(s,"1","roll").state;
+  assert.equal(s.positions[0],1);assert.equal(s.turn,1);
+  s=applyMove(s,"2","roll").state;
+  assert.equal(s.turn,2);
+  s=applyMove(s,"3","roll").state;
+  assert.equal(s.turn,3);
+ } finally {Math.random=original;}
+});
+test("Snakes and Ladders requires an exact finish at 100",()=>{
+ let s=newGame("snakes",a,b);s.started=true;s.positions[0]=99;
+ const original=Math.random;Math.random=()=>0;
+ try {const r=applyMove(s,"1","roll");assert.equal(r.result,"win");assert.equal(r.winner.id,"1");}
+ finally {Math.random=original;}
+});
+test("Snakes and Ladders rejects rolling before the lobby starts",()=>{
+ const s=newGame("snakes",a,b);
+ assert.throws(()=>applyMove(s,"1","roll"),/انتظر/);
 });
