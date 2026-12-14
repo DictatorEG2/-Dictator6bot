@@ -235,9 +235,10 @@ test("Rock Paper Scissors rejects a second choice in the same turn",()=>{
 test("Snakes and Ladders renders a 100-square board with an integrated dice control",()=>{
  const s=newGame("snakes",a,b);s.started=true;
  const view=renderGame(s);
- assert.equal(view.keyboard.length,10);
- assert.equal(view.keyboard.reduce((n,row)=>n+row.length,0),100);
- assert.equal(view.keyboard[0][0].callback_data,"move:roll");
+ assert.equal(view.keyboard.length,11);
+ assert.equal(view.keyboard.slice(0,10).reduce((n,row)=>n+row.length,0),100);
+ assert.equal(view.keyboard[10][0].callback_data,"move:roll");
+ assert.equal(view.keyboard[0][0].callback_data,"noop");
  assert.ok(!view.text.includes("\\n"));
 });
 
@@ -340,4 +341,26 @@ test("dominoes still offers draw or pass when the hand has no legal move",()=>{
  const view=renderGame(s);
  assert.ok(view.keyboard.flat().some(x=>x.callback_data==="move:draw"));
  assert.ok(view.keyboard.flat().some(x=>x.callback_data==="peek:0"));
+});
+
+test("Snakes and Ladders records each step and a ladder transition",()=>{
+ let s=newGame("snakes",a,b);s.started=true;
+ const original=Math.random;Math.random=()=>0;
+ try{
+  const r=applyMove(s,"1","roll");
+  assert.deepEqual(r.state.lastRoll.path,[1]);
+  assert.equal(r.state.lastRoll.landed,1);
+  assert.deepEqual(r.state.lastRoll.transition,{type:"ladder",from:1,to:38});
+  assert.equal(r.state.positions[0],38);
+ }finally{Math.random=original;}
+});
+test("Snakes and Ladders records ordinary movement squares",()=>{
+ let s=newGame("snakes",a,b);s.started=true;
+ const original=Math.random;Math.random=()=>0.2;
+ try{
+  const r=applyMove(s,"1","roll");
+  assert.deepEqual(r.state.lastRoll.path,[2]);
+  assert.equal(r.state.lastRoll.transition,null);
+  assert.equal(r.state.positions[0],2);
+ }finally{Math.random=original;}
 });
