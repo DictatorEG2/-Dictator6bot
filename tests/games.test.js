@@ -391,3 +391,24 @@ test("domino blocked round ends after both players pass with no stock",()=>{
  assert.equal(r.result,"win");
  assert.equal(r.winner.id,"1");
 });
+
+test("Minesweeper uses a compact 6-by-6 board and a separate flag-mode control",()=>{
+ const view=renderGame(newGame("mines",a));
+ assert.equal(view.keyboard.length,7);
+ assert.equal(view.keyboard[0][0].callback_data,"move:mode");
+ assert.ok(view.keyboard.slice(1).every(row=>row.length===6));
+ assert.ok(view.keyboard.slice(1).flat().every(x=>x.callback_data.startsWith("move:open:")));
+});
+test("Minesweeper flag mode toggles and flags without changing turns",()=>{
+ let s=newGame("mines",a);
+ s=applyMove(s,"1","mode").state;
+ assert.equal(s.flagMode,true);
+ s=applyMove(s,"1","flag:0").state;
+ assert.deepEqual(s.flags,[0]);
+ assert.equal(s.turn,0);
+});
+test("Checkers board buttons distinguish kings from regular pieces",()=>{
+ const s=newGame("checkers",a,b);s.board[40]="R";
+ const view=renderGame(s);
+ assert.equal(view.keyboard[5][0].text,"🔴👑");
+});
