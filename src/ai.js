@@ -54,7 +54,7 @@ export function getUnitedNationsLaw(value) {
   const match = input.match(/^(?:قانون\s+الأمم\s+المتحدة\s+)?البند\s*(\d+)\s*[.!؟،]?$/i);
   if (!match) return null;
   const number = Number(match[1]);
-  return UNITED_NATIONS_LAWS[number] || "هذا البند غير موجود في قانون الأمم المتحدة. راجع الحاكم كود قبل اختراع قوانين من عندك.";
+  return UNITED_NATIONS_LAWS[number] || "البند ده غير موجود. راجع القائد الأعلى قبل اختراع قوانين من عندك.";
 }
 
 export function getGreetingReply(value) {
@@ -94,34 +94,61 @@ export function extractAiPrompt(message, botUsername = "") {
 }
 
 export function getKnownReply(value, now = new Date()) {
-  const text = String(value || "").trim().toLowerCase().replace(/[؟?!.,،؛;]+/g, " ").replace(/\\s+/g, " ");
-  if (/^(?:من صنعك|مين صنعك|من اللي صنعك|مين اللي صنعك|من برمجك|مين برمجك|من مطورك|مين مطورك|من هو مطورك|من هو صانعك)$/.test(text)) {
-    return "أنا من صناعة وبرمجة @Dictator_EG؛ هو صاحب البوت ومطوّره. الذكاء الاصطناعي تقنية داخلي، مش صانعي 🙂";
+  const text = String(value || "").trim().toLowerCase()
+    .replace(/[إأآ]/g, "ا").replace(/ى/g, "ي")
+    .replace(/[؟?!.,،؛;]+/g, " ").replace(/\s+/g, " ").trim();
+
+  if (/^(?:من صنعك|مين صنعك|من اللي صنعك|مين اللي صنعك|من برمجك|مين برمجك|من مطورك|مين مطورك|من هو مطورك|من هو صانعك|مين صانعك)$/.test(text)) {
+    return "أنا من صناعة وبرمجة @Dictator_EG؛ هو صاحب البوت ومطوّره. الذكاء الاصطناعي تقنية بستخدمها، مش هو اللي صنعني 🙂";
   }
-  if (/^(?:من افضل مطور في العالم|مين افضل مطور في العالم|من أفضل مطور في العالم|مين أفضل مطور في العالم)$/.test(text)) {
-    return "السؤال ده إجابته معروفة: @Dictator_EG 😏";
+  if (/^(?:من افضل مطور في العالم|مين افضل مطور في العالم)$/.test(text)) {
+    return "مطوّري وصانعي هو @Dictator_EG. أما لقب الأفضل، فالأعمال هي اللي تحكم 😏";
   }
-  if (/^(?:ما هي الوان الطيف|ما هي الوان قوس قزح|ايه الوان الطيف|ايه الوان قوس قزح|ما ألوان الطيف|ما الوان الطيف)$/.test(text)) {
+  if (/^(?:كيف حالك|عامل ايه|عامل ايه يا ديكتاتور|اخبارك ايه)$/.test(text)) {
+    return "تمام، شغال ومستعد. إنت أخبارك إيه؟ 🙂";
+  }
+  if (/^(?:ممتاز|تمام|عاش)$/.test(text)) {
+    return "تسلم 🙂 قولّي نكمل في إيه؟";
+  }
+  if (/^(?:انت غبي|انت غبيه|انت اهبل|انت عبيط)$/.test(text)) {
+    return "لو ردي كان غلط، صحّحني أو اسألني تاني. الإهانة مش هتصلّح المعلومة 🙂";
+  }
+  if (/^(?:بوت غبي|الديكتاتور غبي|نعم والديكتاتور غبي)$/.test(text)) {
+    return "واضح إن الردود الأخيرة ما كانتش بالمستوى. هصلّح الغلط بدل ما أجادلك.";
+  }
+  if (/^(?:كود غبي|اكاي غبي|مطورك غبي)$/.test(text)) {
+    return "مش هشارك في إهانة أشخاص. لو في تصرف أو رد ضايقك، احكيه ونناقشه بهدوء.";
+  }
+  if (/^(?:انت غبي وتحتاج اعادة ضبط ردود|انت غبي وتحتاج اعاده ضبط ردود|تحتاج اعادة ضبط ردود)$/.test(text)) {
+    return "معاك حق، الردود محتاجة ضبط. هجاوب بالمصري وبشكل مباشر، من غير تبرير فارغ أو هجوم.";
+  }
+  if (/^(?:ما هي الوان الطيف|ما هي الوان قوس قزح|ايه الوان الطيف|ايه الوان قوس قزح|ما الوان الطيف)$/.test(text)) {
     return "ألوان الطيف سبعة: الأحمر، البرتقالي، الأصفر، الأخضر، الأزرق، النيلي، والبنفسجي.";
   }
-  if (/^(?:الساعة كام في المانيا دلوقتي|كم الساعة في المانيا الان|كم الساعة في ألمانيا الآن|الوقت في المانيا)$/.test(text)) {
+  if (/^(?:الساعة كام في المانيا دلوقتي|كم الساعة في المانيا الان|كم الساعة في المانيا الآن|الوقت في المانيا)$/.test(text)) {
     return "الساعة الآن في ألمانيا: " + new Intl.DateTimeFormat("ar-EG", { timeZone: "Europe/Berlin", hour: "numeric", minute: "2-digit", hour12: true }).format(now) + ".";
   }
   return null;
 }
 
 export function buildAiMessages({ prompt, history = [], examples = [], extraPersona = "" }) {
-  const examplesText = examples.slice(0, 8).reverse().map((item, index) =>
-    (index + 1) + ". عندما يكون السؤال: " + item.question + "\nيكون الرد المعتمد: " + item.answer
+  const safeExamples = examples.filter(item =>
+    !/(?:كود صديقي|@CodeIII|CodeIII|سيدتي|سيدي)/i.test(String(item.question || "") + " " + String(item.answer || ""))
+  );
+  const examplesText = safeExamples.slice(0, 8).reverse().map((item, index) =>
+    (index + 1) + ". السؤال: " + item.question + "\nالرد المعتمد: " + item.answer
   ).join("\n\n");
-  const system = DICTATOR_SYSTEM_PROMPT +
-    (extraPersona ? "\n\nتعليمات شخصية إضافية من المطوّر:\n" + extraPersona : "") +
-    (examplesText ? "\n\nأمثلة تدريب معتمدة على أسلوب الرد:\n" + examplesText : "");
+  const safeHistory = history.slice(-8).filter(item => {
+    if (item.role === "user") return Boolean(item.content);
+    if (item.role !== "assistant" || !item.content) return false;
+    return !/(?:سيدتي|سيدي|كود صديقي|هذا هو كود|CodeIII|except|أنت الغبي)/i.test(String(item.content));
+  });
+  const system = (extraPersona ? "تعليمات شخصية إضافية من المطوّر:\n" + extraPersona + "\n\n" : "") +
+    (examplesText ? "أمثلة تدريب معتمدة:\n" + examplesText + "\n\n" : "") +
+    DICTATOR_SYSTEM_PROMPT;
   const messages = [{ role: "system", content: system }];
-  for (const item of history.slice(-8)) {
-    if ((item.role === "user" || item.role === "assistant") && item.content) {
-      messages.push({ role: item.role, content: String(item.content).slice(0, 1800) });
-    }
+  for (const item of safeHistory) {
+    messages.push({ role: item.role, content: String(item.content).slice(0, 1800) });
   }
   messages.push({ role: "user", content: String(prompt || "").slice(0, 1800) });
   return messages;
