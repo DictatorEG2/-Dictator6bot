@@ -287,9 +287,9 @@ test("boast and challenge replies trigger only on clear phrases",()=>{
  assert.equal(isChallengeTrigger("أنا بتحداك"),true);assert.equal(isChallengeTrigger("واجهني"),true);assert.equal(isChallengeTrigger("عامل ايه"),false);
 });
 
-test("dominoes deals double-six hands and keeps tile values hidden in the group board",()=>{
+test("dominoes deals double-six hands and renders seven visual tile buttons",()=>{
  let s=newGame("domino",a,b);assert.equal(s.hands[0].length,7);assert.equal(s.hands[1].length,7);assert.equal(s.stock.length,14);
- const view=renderGame(s);assert.match(view.text,/اكشف قيمة أي قطعة/);assert.ok(view.keyboard.length>0);assert.ok(view.keyboard.flat().every(x=>!String(x.text).includes("|")));
+ const view=renderGame(s);assert.match(view.text,/اضغط على مربع القطعة/);assert.equal(view.keyboard.flat().filter(x=>String(x.callback_data).startsWith("move:select:")).length,7);assert.ok(view.keyboard.flat().every(x=>!String(x.text).includes("|")));
 });
 test("dominoes rejects illegal ends and non-current players",()=>{
  let s=newGame("domino",a,b);s.chain=[[0,0]];s.hands[0]=[[1,2]];
