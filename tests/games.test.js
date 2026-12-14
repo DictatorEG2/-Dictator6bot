@@ -417,7 +417,7 @@ test("Dominoes renders selectable visual tiles and no text-only peek controls",(
  const view=renderGame(newGame("domino",a,b));
  assert.equal(view.keyboard.flat().filter(x=>String(x.callback_data).startsWith("move:select:")).length,7);
  assert.ok(view.keyboard.flat().every(x=>!String(x.callback_data).startsWith("peek:")));
- assert.ok(view.keyboard.flat().some(x=>String(x.text).codePointAt(0)>=0x1F032&&String(x.text).codePointAt(0)<=0x1F093));
+ assert.ok(view.keyboard.flat().filter(x=>String(x.callback_data).startsWith("move:select:")).every(x=>x.text==="🂠"));
 });
 test("Dominoes selects a tile and then places it on the selected end",()=>{
  let s=newGame("domino",a,b);s.chain=[[2,3]];s.hands[0]=[[2,5],[0,0]];
