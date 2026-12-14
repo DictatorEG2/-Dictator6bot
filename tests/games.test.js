@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {newGame,activateGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
+import {newGame,activateGame,applyMove,GAME_TYPES,renderGame,getSnakesRouteSquares} from "../src/games.js";
 import {chooseComputerActions} from "../src/computer.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "../src/normalize.js";
 import {createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "../src/games.js";
@@ -456,7 +456,6 @@ test("Snakes and Ladders keeps pawns visible while players make repeated moves",
 });
 
 test("Snakes routes follow every board square between both endpoints",()=>{
- const {getSnakesRouteSquares}=require("../src/games.js");
  for(const [start,end] of [[1,38],[28,84],[98,78],[16,6]]){
   const route=getSnakesRouteSquares(start,end);
   assert.equal(route[0],start);assert.equal(route.at(-1),end);
