@@ -51,7 +51,7 @@ async function callback(env,q){
 async function message(env,m){
  if(!m.chat||m.chat.type==="private"||!m.from||m.from.is_bot)return;
  await env.DB.prepare("INSERT INTO groups(chat_id,title) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title").bind(String(m.chat.id),m.chat.title||"").run();
- const t=String(m.text||"").trim().replace(/^\\/?/,"").replace(/@\\w+$/,"").toLowerCase();if(/^(العاب|ألعاب|games)$/i.test(t))return menu(env,m.chat.id);
+ let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=t.toLowerCase();if(["العاب","ألعاب","games"].includes(t))return menu(env,m.chat.id);
  const aliases={"شطرنج":"chess","الشطرنج":"chess","xo":"xo","اكس او":"xo","إكس أو":"xo","أكس أو":"xo","أربعة على التوالي":"connect4","اربعة على التوالي":"connect4","الداما":"checkers","داما":"checkers","النقاط والمربعات":"dots","النقاط":"dots","معركة السفن":"battleship","السفن":"battleship","تخمين الكلمات":"word","الكلمات":"word"};
  if(m.reply_to_message&&aliases[t])return invite(env,m,aliases[t]);
 }
