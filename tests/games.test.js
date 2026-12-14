@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {newGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
+import {newGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";\nimport {chooseComputerActions} from "../src/computer.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
 
 test("all eight approved games are registered",()=>assert.equal(Object.keys(GAME_TYPES).length,8));
@@ -86,4 +86,22 @@ test("Snakes and Ladders requires an exact finish at 100",()=>{
 test("Snakes and Ladders rejects rolling before the lobby starts",()=>{
  const s=newGame("snakes",a,b);
  assert.throws(()=>applyMove(s,"1","roll"),/انتظر/);
+});
+
+test("computer chooses an immediate XO win",()=>{
+ let s=newGame("xo",a,{id:"computer",name:"الكمبيوتر",isBot:true});
+ s.board=["O","O","","X","X","","","",""];s.turn=1;
+ assert.deepEqual(chooseComputerActions(s),["2"]);
+});
+test("computer can choose a legal chess move",()=>{
+ const s=newGame("chess",a,{id:"computer",name:"الكمبيوتر",isBot:true});s.turn=1;
+ const actions=chooseComputerActions(s);
+ assert.equal(actions.length,2);
+ const selected=applyMove(s,"computer",actions[0]).state;
+ const moved=applyMove(selected,"computer",actions[1]).state;
+ assert.equal(moved.turn,0);
+});
+test("computer rolls the dice in Snakes and Ladders",()=>{
+ const s=newGame("snakes",a,{id:"computer",name:"الكمبيوتر",isBot:true});s.started=true;s.turn=1;
+ assert.deepEqual(chooseComputerActions(s),["roll"]);
 });
