@@ -23,7 +23,7 @@ async function callback(env,q){
  if(act==="new")return answer(env,q.id,"لتحدي لاعب، رد على رسالته باسم اللعبة.");
  if(act==="noop")return answer(env,q.id,"");
  if(act==="accept"||act==="decline"){
-  const inv=await env.DB.prepare("SELECT * FROM invitations WHERE id=? AND status='pending'").bind(key).first();if(!inv)return answer(env,q.id,"الدعوة غير متاحة.");
+  const inv=await env.DB.prepare("SELECT * FROM invitations WHERE id=? AND status='pending' AND created_at>=datetime('now','-15 minutes')").bind(key).first();if(!inv){await env.DB.prepare("UPDATE invitations SET status='expired' WHERE id=? AND status='pending'").bind(key).run();return answer(env,q.id,"الدعوة انتهت صلاحيتها أو تم التعامل معها.");}
   if(act==="accept"&&String(q.from.id)!==inv.opponent_id)return answer(env,q.id,"الدعوة موجهة للاعب آخر.");
   if(act==="decline"&&![inv.opponent_id,inv.challenger_id].includes(String(q.from.id)))return answer(env,q.id,"هذه الدعوة ليست لك.");
   const changed=await env.DB.prepare("UPDATE invitations SET status=? WHERE id=? AND status='pending'").bind(act==="accept"?"accepted":"declined",key).run();
@@ -31,6 +31,7 @@ async function callback(env,q){
   await answer(env,q.id,act==="accept"?"تم قبول التحدي":"تم إلغاء الدعوة");if(act==="accept")await start(env,inv,q.message);return;
  }
  if(act==="move"){
+  await env.DB.prepare("UPDATE games SET status='cancelled' WHERE chat_id=? AND status='active' AND updated_at<datetime('now','-1 day')").bind(String(q.message.chat.id)).run();
   const g=await env.DB.prepare("SELECT * FROM games WHERE message_id=? AND chat_id=? AND status='active'").bind(q.message.message_id,String(q.message.chat.id)).first();if(!g)return answer(env,q.id,"المباراة انتهت.");
   try{
    const res=applyMove(JSON.parse(g.state_json),q.from.id,key),done=res.result==="win"||res.result==="draw",next=res.state.players[res.state.turn].id;
