@@ -49,7 +49,7 @@ async function callback(env,q){
   if(!changed.meta?.changes)return answer(env,q.id,"تم التعامل مع الدعوة بالفعل.");
   await answer(env,q.id,act==="accept"?"تم قبول التحدي":"تم إلغاء الدعوة");if(act==="accept")await start(env,inv,q.message);return;
  }
- if(act==="join"||act==="begin"){
+ if(act==="join"||act==="joinbot"||act==="begin"){
   const g=await env.DB.prepare("SELECT * FROM games WHERE message_id=? AND chat_id=? AND status='active'").bind(q.message.message_id,String(q.message.chat.id)).first();
   if(!g||g.game_type!=="snakes")return answer(env,q.id,"المباراة غير متاحة.");
   const state=JSON.parse(g.state_json);
@@ -66,7 +66,7 @@ async function callback(env,q){
   }
   const saved=await env.DB.prepare("UPDATE games SET state_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(state),g.id,g.state_json).run();
   if(!saved.meta?.changes)return answer(env,q.id,"تغيرت المباراة؛ حاول مرة أخرى.");
-  await answer(env,q.id,act==="join"?"انضممت للمباراة":"بدأت اللعبة!");
+  await answer(env,q.id,act==="joinbot"?"انضم الكمبيوتر للمباراة 🤖":act==="join"?"انضممت للمباراة":"بدأت اللعبة!");
   return edit(env,q.message.chat.id,q.message.message_id,renderGame(state));
  }
  if(act==="move"){
