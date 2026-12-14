@@ -110,3 +110,15 @@ test("computer rolls the dice in Snakes and Ladders",()=>{
  const s=newGame("snakes",a,{id:"computer",name:"الكمبيوتر",isBot:true});s.started=true;s.turn=1;
  assert.deepEqual(chooseComputerActions(s),["roll"]);
 });
+
+test("computer provides a legal first action in the remaining games",()=>{
+ const computer={id:"computer",name:"الكمبيوتر",isBot:true};
+ for(const type of ["connect4","checkers","dots","battleship","word"]){
+  let s=newGame(type,a,computer);s.turn=1;
+  const actions=chooseComputerActions(s);
+  assert.ok(actions.length>0,type+" should return an action");
+  let moved=applyMove(s,"computer",actions[0]).state;
+  if(type==="checkers"&&actions.length>1)moved=applyMove(moved,"computer",actions[1]).state;
+  assert.equal(moved.turn,0,type+" should complete the computer turn");
+ }
+});
