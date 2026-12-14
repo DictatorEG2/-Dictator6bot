@@ -45,7 +45,7 @@
 - [x] Ludo 52-square track, 2–4 player lobby, token movement, safe squares, captures, extra turns and exact finish.
 - [x] Minesweeper flags and zero-region reveal.
 - [x] Hangman uses the full Arabic alphabet.
-- [x] Computer strategies added for supported head-to-head games.
+- [x] Computer strategies added for supported head-to-head games (solo puzzle modes are labelled individually).
 - [x] Solo puzzle modes clearly labelled as individual games.
 - [x] Automated syntax checks and unit tests.
 
