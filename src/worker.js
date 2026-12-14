@@ -160,6 +160,7 @@ async function callback(env,q){
  const parts=String(q.data||"").split(":"),act=parts[0],key=parts[1];
  if(act==="menu"){await answer(env,q.id,"");return showCategory(env,q,key);}
  if(act==="rank"){
+   await ensureScoringSchema(env);
   await answer(env,q.id,"");
   const chat=String(q.message.chat.id),user=String(q.from.id);
   if(key==="local"){const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws,points FROM scores WHERE chat_id=? ORDER BY points DESC,wins DESC LIMIT 10").bind(chat).all();const body=(rows.results||[]).map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة | "+r.wins+" فوز").join("\n")||"لا توجد نتائج بعد.";return edit(env,chat,q.message.message_id,{text:"🏅 ترتيب المجموعة\n"+body,keyboard:[[{text:"↩️ رجوع",callback_data:"menu:rank"}]]});}
