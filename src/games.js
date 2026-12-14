@@ -77,6 +77,7 @@ export function applyMove(state, playerId, action) {
   const idx=s.players.findIndex(p=>String(p.id)===String(playerId));
   if(idx<0 || idx!==s.turn) throw new Error("ليس دورك الآن");
   const mark=idx===0?"X":"O";
+  let keepTurn=false;
 
   if(s.type==="xo") {
     const n=Number(action);
@@ -143,7 +144,7 @@ export function applyMove(state, playerId, action) {
       const x=s.boxOwners.filter(v=>v==="X").length,o=s.boxOwners.filter(v=>v==="O").length;
       return {state:s,result:x===o?"draw":"win",winner:x===o?null:s.players[x>o?0:1]};
     }
-    if(scored) s.turn=idx;
+    if(scored) keepTurn=true;
   } else if(s.type==="battleship") {
     const cell=Number(action);
     if(!Number.isInteger(cell)||cell<0||cell>24||s.shots[idx][cell]) throw new Error("الخانة غير متاحة أو تم استهدافها من قبل");
@@ -158,7 +159,7 @@ export function applyMove(state, playerId, action) {
     if([...s.answer].every(ch=>s.guessed.includes(ch))) return {state:s,result:"win",winner:s.players[idx]};
     if(s.mistakes>=6) return {state:s,result:"win",winner:s.players[other(idx)]};
   }
-  s.turn=other(idx);
+  if(!keepTurn) s.turn=other(idx);
   return {state:s};
 }
 
