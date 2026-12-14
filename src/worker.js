@@ -46,14 +46,18 @@ async function startSoloGame(env,chat,user,type){
  await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(game,String(chat),payload.result.message_id,type,human.id,human.name,"solo","لعبة فردية",human.id,JSON.stringify(s)).run();
 }
 async function playComputerTurns(state){
- let s=state,result=null,steps=0;
+ let s=state,result=null,steps=0;const animationRolls=[];
  while(s.players[s.turn]?.isBot&&steps++<24){
   const actions=chooseComputerActions(s);
   if(!actions.length)break;
-  for(const action of actions){const r=applyMove(s,s.players[s.turn].id,action);s=r.state;if(r.result){result=r;break;}}
+  for(const action of actions){
+   const r=applyMove(s,s.players[s.turn].id,action);s=r.state;
+   if(s.type==="snakes"&&s.lastRoll?.path?.length)animationRolls.push({...s.lastRoll});
+   if(r.result){result=r;break;}
+  }
   if(result)break;
  }
- return result||{state:s};
+ return {...(result||{state:s}),animationRolls};
 }
 async function start(env,inv,msg){
  const s=newGame(inv.game_type,{id:inv.challenger_id,name:inv.challenger_name},{id:inv.opponent_id,name:inv.opponent_name});const game=uid(),v=renderGame(s);
@@ -209,7 +213,7 @@ async function callback(env,q){
   const g=await env.DB.prepare("SELECT * FROM games WHERE message_id=? AND chat_id=? AND status='active'").bind(q.message.message_id,String(q.message.chat.id)).first();if(!g)return answer(env,q.id,"المباراة انتهت.");
   try{
    const currentState=JSON.parse(g.state_json);if(currentState.animationLockAt&&Date.now()-currentState.animationLockAt<10000)return answer(env,q.id,"انتظر حتى تكتمل حركة النرد.");delete currentState.animationLockAt;
-   let res=applyMove(currentState,q.from.id,action);if(res.state.players[res.state.turn]?.isBot)res=await playComputerTurns(res.state);if(res.state.type==="snakes"&&res.state.lastRoll?.path?.length)res.state.animationLockAt=Date.now();const done=res.result==="win"||res.result==="draw"||res.result==="loss",next=res.state.players[res.state.turn].id;
+   let res=applyMove(currentState,q.from.id,action);const animationRolls=[];if(res.state.type==="snakes"&&res.state.lastRoll?.path?.length)animationRolls.push({...res.state.lastRoll});if(res.state.players[res.state.turn]?.isBot){const botResult=await playComputerTurns(res.state);animationRolls.push(...(botResult.animationRolls||[]));res=botResult;}if(res.state.type==="snakes"&&animationRolls.length){res.state.animationRolls=animationRolls;res.state.animationLockAt=Date.now();}const done=res.result==="win"||res.result==="draw"||res.result==="loss",next=res.state.players[res.state.turn].id;
    const saved=await env.DB.prepare("UPDATE games SET state_json=?,turn_id=?,status=?,winner_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(res.state),String(next),(res.result==="win"||res.result==="loss")?"finished":res.result==="draw"?"draw":"active",res.winner?.id||null,g.id,g.state_json).run();
    if(!saved.meta?.changes)return answer(env,q.id,"تم تسجيل حركة أخرى قبل حركتك؛ حدّث اللوحة وحاول من جديد.");
    await answer(env,q.id,res.message||"تم.");
@@ -222,13 +226,15 @@ async function callback(env,q){
     v.keyboard=[[{text:"🔄 إعادة اللعب",callback_data:"replay:"+g.id},{text:"🚪 خروج",callback_data:"exit:"+g.id}]];
     try{await awardMatch(env,g,res);}catch(error){console.error("Score update failed:",error);v.text+="\n⚠️ انتهت المباراة، لكن تعذر تحديث النقاط مؤقتًا."; }
    }
-   if(res.state.type==="snakes"&&res.state.lastRoll?.path?.length){
-    const roll=res.state.lastRoll,idx=roll.player;
-    for(const square of roll.path){const interim=JSON.parse(JSON.stringify(res.state));interim.positions[idx]=square;interim.lastRoll={...roll,to:square,transition:null,animating:true};await edit(env,q.message.chat.id,q.message.message_id,renderGame(interim));await new Promise(resolve=>setTimeout(resolve,250));}
-    if(roll.transition){const landed=JSON.parse(JSON.stringify(res.state));landed.positions[idx]=roll.landed;landed.lastRoll={...roll,to:roll.landed,transition:roll.transition,animating:true};await edit(env,q.message.chat.id,q.message.message_id,renderGame(landed));await new Promise(resolve=>setTimeout(resolve,250));}
-   }
-   await edit(env,q.message.chat.id,q.message.message_id,v);
-   if(res.state.animationLockAt){delete res.state.animationLockAt;await env.DB.prepare("UPDATE games SET state_json=? WHERE id=? AND status IN ('active','finished','draw')").bind(JSON.stringify(res.state),g.id).run();}
+   if(res.state.type==="snakes"&&res.state.animationRolls?.length){
+     for(const roll of res.state.animationRolls){
+      const idx=roll.player;
+      for(const square of roll.path){const interim=JSON.parse(JSON.stringify(res.state));interim.positions[idx]=square;interim.lastRoll={...roll,to:square,transition:null,animating:true};await edit(env,q.message.chat.id,q.message.message_id,renderGame(interim));await new Promise(resolve=>setTimeout(resolve,250));}
+      if(roll.transition){const landed=JSON.parse(JSON.stringify(res.state));landed.positions[idx]=roll.landed;landed.lastRoll={...roll,to:roll.landed,transition:roll.transition,animating:true};await edit(env,q.message.chat.id,q.message.message_id,renderGame(landed));await new Promise(resolve=>setTimeout(resolve,250));}
+     }
+    }
+    await edit(env,q.message.chat.id,q.message.message_id,v);
+   if(res.state.animationLockAt){delete res.state.animationLockAt;delete res.state.animationRolls;await env.DB.prepare("UPDATE games SET state_json=? WHERE id=? AND status IN ('active','finished','draw')").bind(JSON.stringify(res.state),g.id).run();}
   }catch(e){await answer(env,q.id,e.message||"حركة غير صالحة");}
  }
 }
