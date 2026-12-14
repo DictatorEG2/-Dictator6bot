@@ -1,6 +1,6 @@
 import {GAME_TYPES,newGame,activateGame,applyMove,renderGame} from "./games.js";
 import {chooseComputerActions} from "./computer.js";
-import {normalizeArabic} from "./normalize.js";
+import {normalizeArabic,isDictatorTrigger} from "./normalize.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
@@ -126,7 +126,7 @@ const dictatorReplies=[
 async function message(env,m){
  if(!m.chat||m.chat.type==="private"||!m.from||m.from.is_bot)return;
  await env.DB.prepare("INSERT INTO groups(chat_id,title) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title").bind(String(m.chat.id),m.chat.title||"").run();
- let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=normalizeArabic(t);if(t==="الديكتاتور"||t==="ديكتاتور")return send(env,m.chat.id,dictatorReplies[Math.floor(Math.random()*dictatorReplies.length)],[]);if(["العاب","الالعاب","games"].includes(t))return menu(env,m.chat.id);
+ let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=normalizeArabic(t);if(isDictatorTrigger(t))return send(env,m.chat.id,dictatorReplies[Math.floor(Math.random()*dictatorReplies.length)],[]);if(["العاب","الالعاب","games"].includes(t))return menu(env,m.chat.id);
  if(["ترتيب","الترتيب","leaderboard"].includes(t)){const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws FROM scores WHERE chat_id=? ORDER BY wins DESC,losses ASC LIMIT 10").bind(String(m.chat.id)).all();const list=rows.results||[];const body=list.length?list.map((r,i)=>(i+1)+". "+r.user_name+" — 🏆 "+r.wins+" | خسائر "+r.losses+" | تعادل "+r.draws).join("\n"):"لا توجد نتائج مسجلة بعد.";return send(env,m.chat.id,"🏅 ترتيب اللاعبين\n"+body,[]);}
  const aliases={"شطرنج":"chess","الشطرنج":"chess","chess":"chess","xo":"xo","اكس او":"xo","اكس":"xo","اربعه علي التوالي":"connect4","اربعة على التوالي":"connect4","اربع كرات":"connect4","اربعة كرات":"connect4","اربعه":"connect4","اربعة":"connect4","كونكت فور":"connect4","connect four":"connect4","الداما":"checkers","داما":"checkers","checkers":"checkers","النقاط والمربعات":"dots","النقاط":"dots","dots":"dots","معركة السفن":"battleship","السفن":"battleship","حرب السفن":"battleship","battleship":"battleship","تخمين الكلمات":"word","الكلمات":"word","المشنقة":"word","شنقة":"word","hangman":"word","السلم والثعبان":"snakes","سلم وثعبان":"snakes","السلم والسعبان":"snakes","سلم وسعبان":"snakes","السلم":"snakes","snakes":"snakes","لودو":"ludo","لعبه لودو":"ludo","ludo":"ludo","كاسحة الالغام":"mines","كاسحه الالغام":"mines","الغام":"mines","minesweeper":"mines","فك الشفرة":"mastermind","الشفرة":"mastermind","mastermind":"mastermind","الذاكرة":"memory","ذاكرة":"memory","memory":"memory","2048":"game2048","حجر ورقة مقص":"rps","حجر ورقه مقص":"rps","حجر مقص":"rps","rock paper scissors":"rps"};
  const gameType=Object.entries(aliases).find(([name])=>{const alias=normalizeArabic(name);return alias===t||alias.replace(/^ال/,"")===t;})?.[1];
