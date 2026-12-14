@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
 import {chooseComputerActions} from "../src/computer.js";
+import {normalizeArabic} from "../src/normalize.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
 
-test("all eight approved games are registered",()=>assert.equal(Object.keys(GAME_TYPES).length,8));
+test("all fifteen approved games are registered",()=>assert.equal(Object.keys(GAME_TYPES).length,15));
 test("XO detects a winning row",()=>{
  let s=newGame("xo",a,b);
  s=applyMove(s,"1",0).state;s=applyMove(s,"2",3).state;
@@ -132,4 +133,45 @@ test("computer can take a legal automatic turn in every game",()=>{
    }
    assert.ok(result||s.turn===0,type+" computer must finish its turn or end the game");
   }
+});
+
+test("Arabic command normalization accepts alef hamza, yaa variants and diacritics",()=>{
+ assert.equal(normalizeArabic("أَلْعَاب"),"العاب");
+ assert.equal(normalizeArabic("إكس أو"),"اكس او");
+ assert.equal(normalizeArabic("على"),"علي");
+});
+test("Ludo requires six to leave the yard and allows a legal token move",()=>{
+ const original=Math.random;Math.random=()=>0.999;
+ try{
+  let s=newGame("ludo",a,b);
+  s=applyMove(s,"1","roll").state;assert.equal(s.dice,6);
+  s=applyMove(s,"1","token:0").state;assert.equal(s.tokens[0][0],0);assert.equal(s.turn,0);
+ }finally{Math.random=original;}
+});
+test("Minesweeper rejects opening the same cell twice",()=>{
+ let s=newGame("mines",a,b);const safe=Array.from({length:36},(_,n)=>n).find(n=>!s.mines.includes(n));
+ s=applyMove(s,"1","open:"+safe).state;
+ assert.throws(()=>applyMove(s,"1","open:"+safe),/غير متاحة/);
+});
+test("Mastermind accepts four colors and scores a correct code",()=>{
+ let s=newGame("mastermind",a,b);s.secret=[0,1,2,3];
+ for(const n of [0,1,2,3])s=applyMove(s,"1","color:"+n).state;
+ const r=applyMove(s,"1","submit");assert.equal(r.result,"win");
+});
+test("Memory recognizes matching pairs",()=>{
+ let s=newGame("memory",a,b);const first=0,second=s.cards.findIndex((v,i)=>i!==first&&v===s.cards[first]);
+ s=applyMove(s,"1",first).state;s=applyMove(s,"1",second).state;
+ assert.equal(s.matched.length,2);
+});
+test("2048 merges adjacent equal tiles",()=>{
+ let s=newGame("game2048",a,b);s.board=[2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+ s=applyMove(s,"1","left").state;assert.equal(s.board[0],4);assert.equal(s.score,4);
+});
+test("Ultimate XO restricts the next move to the matching small board",()=>{
+ let s=newGame("ultimate",a,b);s=applyMove(s,"1",0).state;assert.equal(s.active,0);
+ assert.throws(()=>applyMove(s,"2",10),/اللوحة المحددة/);
+});
+test("Rock Paper Scissors resolves a round and updates score",()=>{
+ let s=newGame("rps",a,b);s=applyMove(s,"1","rock").state;
+ const r=applyMove(s,"2","scissors");assert.equal(r.state.wins[0],1);
 });
