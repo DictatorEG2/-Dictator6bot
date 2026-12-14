@@ -20,6 +20,8 @@ test("training controls parse delete, persona, list and help commands",()=>{
 test("AI prompt triggers on direct address, bot reply and configured mention only",()=>{
  assert.equal(extractAiPrompt({text:"يا ديكتاتور عامل ايه؟"}),"عامل ايه؟");
  assert.equal(extractAiPrompt({text:"الديكتاتور، اشرح اللعبة"}),"اشرح اللعبة");
+ assert.equal(extractAiPrompt({text:"ديك + ما آخر أخبار اللعبة؟"}),"+ ما آخر أخبار اللعبة؟");
+ assert.equal(extractAiPrompt({text:"ديكتاتور + مين المطور؟"}),"+ مين المطور؟");
  assert.equal(extractAiPrompt({text:"اشرح اللعبة",reply_to_message:{from:{username:"dictator_bot"}}},"Dictator_Bot"),"اشرح اللعبة");
  assert.equal(extractAiPrompt({text:"@Dictator_Bot ساعدني"},"Dictator_Bot"),"ساعدني");
  assert.equal(extractAiPrompt({text:"رسالة عادية"},"Dictator_Bot"),"");
@@ -33,6 +35,10 @@ test("AI prompt builder includes personality, training examples and recent conte
  });
  assert.equal(messages[0].role,"system");
  assert.match(messages[0].content,/@Dictator_EG/);
+ assert.match(messages[0].content,/كود ملك البوتات/);
+ assert.match(messages[0].content,/هيسوكا/);
+ assert.match(messages[0].content,/ألمانيا/);
+ assert.match(messages[0].content,/مصر/);
  assert.match(messages[0].content,/كن مختصراً/);
  assert.match(messages[0].content,/من المطور/);
  assert.deepEqual(messages.slice(1).map(x=>x.role),["user","assistant","user"]);
