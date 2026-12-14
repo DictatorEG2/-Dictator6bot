@@ -7,7 +7,7 @@
 - Free-tier services only. No R2.
 - Never commit Telegram bot tokens, webhook secrets, or Cloudflare credentials.
 
-## Approved games (15)
+## Approved games (14)
 1. Chess
 2. XO
 3. Connect Four
@@ -21,7 +21,6 @@
 11. Mastermind (فك الشفرة)
 12. Memory
 13. 2048
-14. Ultimate XO
 15. Rock Paper Scissors
 
 ## Group interaction
@@ -39,7 +38,7 @@
 - [x] Arabic command normalization: alef/hamza variants, yaa/alef maqsura, taa marbuta, and tashkeel.
 - [x] Expanded Arabic and English game aliases.
 - [x] Existing eight games retained.
-- [x] Added Ludo, Minesweeper, Mastermind, Memory, 2048, Ultimate XO, and Rock Paper Scissors.
+- [x] Added Ludo, Minesweeper, Mastermind, Memory, 2048, and Rock Paper Scissors.
 - [x] Battleship and Dots and Boxes retained and integrated in the same menu.
 - [x] Snakes and Ladders 10×10 square board, 100 buttons maximum, dice control integrated into the board.
 - [x] Ludo 52-square track, 2–4 player lobby, token movement, safe squares, captures, extra turns and exact finish.
@@ -53,7 +52,7 @@
 - Latest recorded CI run before the final board-control refinement: 26 tests passed, 0 failed.
 - A new CI run is required for the final board-control refinement.
 - Telegram live testing is still required for every new inline keyboard and game flow.
-- Full official Checkers rules (forced captures and multi-jumps) remain outstanding.
+- Ultimate XO removed by user request. Full official Checkers rules (forced captures and multi-jumps) remain outstanding.
 - Dots and Boxes presentation can still be improved.
 
 ## Deployment
@@ -66,3 +65,12 @@
 
 ## Workflow
 SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
+
+
+## Latest approved refinement
+- [x] Computer opponent display/name changed to "الديكتاتور 🤖".
+- [x] Added randomized playful dictator win/loss taunts.
+- [x] Accepted player challenges for Snakes and Ludo start immediately (started=true).
+- [x] Removed Ultimate XO from menu, engine, AI, and aliases.
+- [x] Improved Ludo player status with colored player markers and clearer move prompt.
+- [ ] CI and live Telegram verification pending.
