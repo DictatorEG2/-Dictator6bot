@@ -49,7 +49,7 @@
 - [x] Automated syntax checks and unit tests.
 
 ## Verification
-- Latest verified CI run #148: 39 tests passed, 0 failed. Includes checkers forced captures, chained jumps, blocked-player win detection, Ludo/Snakes lobby rendering, and existing RPS round history. New standalone-trigger tests are being added in subsequent CI runs; Telegram live smoke tests remain pending.
+- Latest verified CI run #167: 42 tests passed, 0 failed. Syntax checks and all unit tests passed, including exact standalone triggers for dictator, creator, bot, and war. Telegram live smoke tests remain pending.
 - RPS now stores and displays the previous round choices and winner/tie; the match is first-to-three (best of five).
 - Telegram live testing is still required for every new inline keyboard and game flow.
 - Ultimate XO removed by user request. Checkers now enforces captures, multi-jumps and no-legal-move losses.
@@ -84,4 +84,11 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - [x] Standalone `الديكتاتور` / `ديكتاتور` uses the five user-approved legacy lines; longer sentences do not trigger it.
 - [x] Standalone `المطور` / `الصانع` praises and credits `@Dictator_EG` with varied playful, provocative replies.
 - [x] Both callouts are sent as replies to the triggering message; the Worker contains no Telegram delete-message action, and these callouts do not delete the user's message.
-- [ ] Recheck reports of disappearing messages in a live Telegram group; group auto-delete settings or other admins/bots may also be responsible.\n- [ ] Run CI and live Telegram smoke tests for the new standalone `بوت` / `حرب` triggers, personality replies, and temporary Ludo block.
+- [ ] Recheck reports of disappearing messages in a live Telegram group; group auto-delete settings or other admins/bots may also be responsible.\n- [x] CI run #167 passed: syntax checks successful; 42 tests passed, 0 failed, including standalone `بوت` / `حرب` triggers.
+- [ ] Live Telegram smoke tests for personality replies, game flows, and temporary Ludo block.
+
+
+## Latest CI result
+- Commit: `6c5c15c0bc2183514adfad0cbdaf500435d828dd` on `feature/group-games-v1`.
+- GitHub Actions run #167 succeeded: `npm run check` passed and all 42 tests passed.
+- No deployment performed; `main` remains untouched.
