@@ -1,9 +1,64 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {newGame,applyMove,GAME_TYPES} from "../src/games.js";
+import {newGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
-test("seven games registered",()=>assert.equal(Object.keys(GAME_TYPES).length,7));
-test("XO win",()=>{let s=newGame("xo",a,b);s=applyMove(s,"1",0).state;s=applyMove(s,"2",3).state;s=applyMove(s,"1",1).state;s=applyMove(s,"2",4).state;const r=applyMove(s,"1",2);assert.equal(r.result,"win");});
-test("Connect Four gravity",()=>{const s=applyMove(newGame("connect4",a,b),"1",0).state;assert.equal(s.board[35],"🔴");});
-test("turn protection",()=>assert.throws(()=>applyMove(newGame("xo",a,b),"2",0),/ليس دورك/));
-test("invalid XO cell",()=>assert.throws(()=>applyMove(newGame("xo",a,b),"1",9)));
+
+test("all seven approved games are registered",()=>assert.equal(Object.keys(GAME_TYPES).length,7));
+test("XO detects a winning row",()=>{
+ let s=newGame("xo",a,b);
+ s=applyMove(s,"1",0).state;s=applyMove(s,"2",3).state;
+ s=applyMove(s,"1",1).state;s=applyMove(s,"2",4).state;
+ const r=applyMove(s,"1",2);assert.equal(r.result,"win");assert.equal(r.winner.id,"1");
+});
+test("XO rejects occupied cells",()=>{
+ let s=applyMove(newGame("xo",a,b),"1",0).state;
+ assert.throws(()=>applyMove(s,"2",0),/غير متاحة/);
+});
+test("Connect Four applies gravity and detects vertical win",()=>{
+ let s=newGame("connect4",a,b);
+ for(const move of [0,1,0,1,0,1]) {const player=s.turn===0?"1":"2";s=applyMove(s,player,move).state;}
+ const r=applyMove(s,"1",0);
+ assert.equal(r.result,"win");assert.equal(r.winner.id,"1");assert.equal(r.state.board[35],"🔴");
+});
+test("turn protection rejects a non-current player",()=>{
+ assert.throws(()=>applyMove(newGame("xo",a,b),"2",0),/ليس دورك/);
+});
+test("chess requires selecting then moving a piece",()=>{
+ let s=newGame("chess",a,b);
+ s=applyMove(s,"1","e2").state;
+ assert.equal(s.turn,0);
+ s=applyMove(s,"1","e4").state;
+ assert.equal(s.turn,1);
+});
+test("checkers allows a basic diagonal opening move",()=>{
+ let s=newGame("checkers",a,b);
+ s=applyMove(s,"1",41).state;
+ s=applyMove(s,"1",32).state;
+ assert.equal(s.board[32],"r");assert.equal(s.turn,1);
+});
+test("dots and boxes awards a completed square and grants another turn",()=>{
+ let s=newGame("dots",a,b);
+ s=applyMove(s,"1",0).state;
+ s=applyMove(s,"2",12).state;
+ s=applyMove(s,"1",13).state;
+ s=applyMove(s,"2",3).state;
+ assert.equal(s.boxOwners[0],"O");assert.equal(s.turn,1);
+});
+test("battleship creates separate hidden fleets and accepts a shot",()=>{
+ let s=newGame("battleship",a,b);
+ assert.equal(s.ships.length,2);assert.notDeepEqual(s.ships[0],s.ships[1]);
+ const target=s.ships[1].findIndex(Boolean);
+ s=applyMove(s,"1",target).state;
+ assert.equal(s.shots[0][target],true);assert.equal(s.turn,1);
+});
+test("word game accepts a new letter and alternates turns",()=>{
+ let s=newGame("word",a,b);
+ s=applyMove(s,"1",s.answer[0]).state;
+ assert.ok(s.guessed.includes(s.answer[0]));assert.equal(s.turn,1);
+});
+test("every game can render a Telegram keyboard",()=>{
+ for(const type of Object.keys(GAME_TYPES)) {
+  const view=renderGame(newGame(type,a,b));
+  assert.equal(typeof view.text,"string");assert.ok(Array.isArray(view.keyboard));
+ }
+});
