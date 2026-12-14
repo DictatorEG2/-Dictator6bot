@@ -3,11 +3,11 @@
 ## Project boundaries
 - Standalone Telegram group-games bot in this repository.
 - No Tomvia or Dictator_gram code, integration, deletion, replacement, or modification.
-- Runtime: Cloudflare Workers. Persistent state: Cloudflare D1.
-- Free-tier services only. No R2.
-- Never commit Telegram bot tokens, webhook secrets, or Cloudflare credentials.
+- Runtime: Cloudflare Workers + D1. Free-tier services only; no R2, Mini App, private-chat game flow, or paid service.
+- Never commit Telegram tokens, webhook secrets, or Cloudflare credentials.
+- Development branch: `feature/group-games-v1`. Keep `main` untouched.
 
-## Approved games (15)
+## Approved games
 1. Chess
 2. XO
 3. Connect Four
@@ -15,81 +15,59 @@
 5. Dots and Boxes
 6. Battleship
 7. Hangman (المشنقة)
-8. Snakes and Ladders (2–4 player lobby supported)
-9. Ludo (temporarily unavailable in the bot menu and new matches; engine retained for redesign)
+8. Snakes and Ladders (2–4 players)
+9. Ludo (temporarily hidden; engine retained pending the cross-shaped redesign)
 10. Minesweeper
 11. Mastermind (فك الشفرة)
-12. Memory
+12. Memory (24 cards / 12 pairs)
 13. 2048
-14. Rock Paper Scissors\n15. Dominoes (new; double-six, hidden hands)
+14. Rock Paper Scissors
+15. Dominoes (Double-Six)
 
-## Group interaction
-- `العاب`, `ألعاب`, `الالعاب`, `/العاب`, and `games` open the game menu.
-- Reply to another player's message with a game name or supported alias to challenge them.
-- Opponents receive Accept / Cancel controls.
-- Snakes and Ladders and Ludo open a joinable lobby after challenge acceptance; 2–4 human players can join, the host can add the Dictator bot, then the host starts the match.
-- Boards use Telegram inline keyboards and update the original game message.
-- Each group has isolated match state and leaderboards.
-- Computer seats are excluded from human leaderboard entries.
+Hide-and-seek is an additional group activity, not a replacement for any game.
 
-## Implemented in development branch
-- [x] Worker webhook and D1 persistence.
-- [x] Per-group games, invitations, scores, expiry and stale-game cleanup.
-- [x] Arabic command normalization: alef/hamza variants, yaa/alef maqsura, taa marbuta, and tashkeel.
-- [x] Expanded Arabic and English game aliases.
-- [x] Existing eight games retained.
-- [x] Added Ludo, Minesweeper, Mastermind, Memory, 2048, and Rock Paper Scissors.
-- [x] Battleship and Dots and Boxes retained and integrated in the same menu.
-- [x] Snakes and Ladders 10×10 square board, 100 buttons maximum, dice control integrated into the board; 2–4 player lobby with join, add-robot, and begin controls.
-- [x] Ludo temporarily removed from the public menu and new-match entry points; its engine and existing code are retained pending a proper cross-shaped board redesign.
-- [x] Minesweeper flags and zero-region reveal.
-- [x] Hangman uses the full Arabic alphabet.
-- [x] Computer strategies added for supported head-to-head games (solo puzzle modes are labelled individually).
-- [x] Solo puzzle modes clearly labelled as individual games.
-- [x] Automated syntax checks and unit tests.
+## Implemented in the development branch
+- Existing game engines and group play are preserved.
+- Telegram webhook, D1 persistence, invitations, accept/cancel, per-group game state, expiry, and stale-game cleanup.
+- Existing computer opponents and the Dictator persona are preserved; Dominoes and Memory also have computer play.
+- Compact game menu categories: computer, group members, solo games, rankings/achievements, weekly competition.
+- Dominoes: shuffled Double-Six set, seven tiles per player, hidden hands in the public group UI, legal left/right ends, draw/pass flow, blocked-game pip comparison, computer opponent, replay/exit.
+- Hide-and-seek: group-only lobby, all players hide in unique numbered boxes, all players search, ephemeral callback acknowledgements, hidden assignments kept out of the public board, D1 compare-and-swap protection, replay/exit.
+- Memory expanded from 16 to 24 cards; solo, human-vs-human and computer modes; matching keeps the turn, misses pass the turn.
+- Snakes and Ladders: square-by-square message updates, separate ladder/snake transition display, and a short D1 animation lock against overlapping moves.
+- Points: human win 10, computer/solo win 5, draw 3, loss 0; each new achievement adds 5.
+- Achievements: first win, five wins, ten matches, three draws.
+- Local group leaderboard, global top 10 with distinct top-three titles, and weekly group standings using ISO UTC weeks.
+- Duplicate score awards prevented by unique game/user award rows; computer and solo replays are non-rewarding.
+- Every completed game exposes replay and exit controls.
+- Existing Arabic normalization, game aliases, personality replies, and creator credit remain.
+- Ludo remains hidden from new-game menus until its requested cross-shaped board is ready.
+
+## Database
+- Existing D1 binding: `DB`.
+- Existing database: `dictator-group-games`.
+- Existing schema: `migrations/0001_initial.sql`.
+- New additive schema: `migrations/0002_competitions.sql` (points, idempotent score awards, weekly scores, achievements).
+- Migration 0002 is committed but has not yet been applied to the remote D1 database. Do not deploy the new Worker code before applying pending migrations.
 
 ## Verification
-- Latest verified CI run #168: GitHub Actions completed successfully after the latest code and state-document commits. Syntax checks and all 42 then-existing unit tests passed; later refinements require a fresh CI run. Telegram live smoke tests remain pending.
-- RPS now stores and displays the previous round choices and winner/tie; the match is first-to-three (best of five).
-- Telegram live testing is still required for every new inline keyboard and game flow.
-- Ultimate XO removed by user request. Checkers now enforces captures, multi-jumps and no-legal-move losses.
-- Dots and Boxes presentation can still be improved.
-- Ludo still needs the cross-shaped board/home areas requested by the user.
-- Checkers still needs broader edge-case coverage (promotion during a chain and king movement) and live Telegram verification.
-- Ludo cross-shaped board/home areas are still pending; current rendering is a simplified 52-space track.
+- GitHub Actions run #184 passed on commit `9594914b6a3245660d2e1993429abc0f52d3da52`.
+- `npm run check` passed.
+- `npm test`: 52 passed, 0 failed.
+- Telegram live smoke tests have not yet been performed for the new menu, Dominoes, hide-and-seek, scoring, replay/exit, and animated Snakes turns.
 
-## Deployment
+## Deployment and release
 - Existing Worker: `dictator6bot`.
-- Existing D1 binding: `DB`.
-- Existing secrets: `BOT_TOKEN`, `WEBHOOK_SECRET`.
-- Existing Telegram webhook is connected to the Worker URL.
-- Production branch configured as `feature/group-games-v1`; `main` must remain untouched.
-- Do not claim the new game set is production-ready until final CI and live Telegram smoke tests pass.
+- Existing Telegram webhook and secrets `BOT_TOKEN`, `WEBHOOK_SECRET` are already configured.
+- The latest development branch changes have not been deployed; the existing deployed Worker remains unchanged.
+- No deployment performed by this update. `main` remains untouched.
+- Before shipping: apply D1 migration 0002, deploy only after explicit approval, then run the Telegram group smoke-test checklist.
+
+## Remaining work
+- Live Telegram verification of every new callback and game flow.
+- Verify D1 migration 0002 against the configured remote database before deployment.
+- Ludo cross-shaped board/home areas remain pending.
+- Review Dots and Boxes presentation and remaining edge cases during live testing.
 
 ## Workflow
 SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
-
-
-## Latest approved refinement
-- [x] Computer opponent display/name changed to "الديكتاتور 🤖".
-- [x] Added randomized playful dictator win/loss taunts.
-- [x] Accepted player challenges for Snakes and Ludo open a lobby; host can add up to two more players or the Dictator bot and start when ready.
-- [x] Removed Ultimate XO from menu, engine, AI, and aliases.
-- [x] Improved Ludo player status with colored player markers and clearer move prompt.
-- [x] Fixed RPS round feedback: preserve both moves, show the round winner or tie, and keep match score until first-to-three.
-- [x] Reworked Dots and Boxes into a 7×7 dot/edge board, added Connect Four column labels, and colored Snakes player markers.
-- [x] Checkers mandatory capture, chained jumps and no-legal-move victory rules added.\n- [x] Exact standalone trigger for “الديكتاتور” / “ديكتاتور” added with randomized replies; longer sentences do not trigger it.\n- [x] CI verification: 39 tests passed, 0 failed (run #148).\n- [ ] Ludo cross-shaped board/home areas pending.\n- [ ] Live Telegram verification pending.\n- [x] Scoring defaults and achievement thresholds documented in docs/SCORING.md.\n- [x] Dominoes double-six engine and group renderer with concealed tile values.\n- [x] Group-only hide-and-seek state machine: join, hide into unique numbered boxes, and group search.\n- [x] Wire dominoes and hide-and-seek into Worker callback routing (CI fixes still in progress).\n- [x] Add compact game categories, group/global rankings, weekly view, idempotent points, achievements, and replay/exit controls.\n- [x] Add 24-card memory board and turn ownership rules.\n- [x] Add stepwise Snakes and Ladders message updates.\n- [x] Add D1 migration for points, match-award idempotency, weekly scores, and achievements.
-
-## Approved personality and creator callouts
-- [x] Standalone `الديكتاتور` / `ديكتاتور` uses the five user-approved legacy lines; longer sentences do not trigger it.
-- [x] Standalone `المطور` / `الصانع` praises and credits `@Dictator_EG` with varied playful, provocative replies.
-- [x] Both callouts are sent as replies to the triggering message; the Worker contains no Telegram delete-message action, and these callouts do not delete the user's message.
-- [ ] Recheck reports of disappearing messages in a live Telegram group; group auto-delete settings or other admins/bots may also be responsible.\n- [x] CI run #168 passed before the next refinement: syntax checks successful; 42 tests passed, 0 failed, including standalone `بوت` / `حرب` triggers. A fresh CI run is required after the current personality/checkers additions.
-- [ ] Live Telegram smoke tests for personality replies (including boast/challenge/draw), game flows, and temporary Ludo block.
-
-
-## Latest CI result
-- Commit: `f0aaa6e711982c2b48f20d7bbc4a3cf25e3efa26` on `feature/group-games-v1`.
-- GitHub Actions run #168 succeeded: `npm run check` passed and all 42 tests passed at that commit.
-- Newer personality and checkers edge-case changes are being validated in a subsequent CI run.
-- No deployment performed; `main` remains untouched.

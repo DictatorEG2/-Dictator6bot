@@ -1,6 +1,6 @@
 # Approved Group Games Update — SPEC & PLAN
 
-Status: approved for implementation; not yet implemented.
+Status: implementation committed on the development branch; CI passed (52 tests). Remote D1 migration and Telegram live verification remain pending.
 Target branch: feature/group-games-v1.
 Runtime constraints: Cloudflare Workers + existing D1 database; Telegram messages and inline keyboards only; no private-chat game flow, Mini App, R2, paid service, or always-on server.
 Do not deploy or modify main as part of this work.
