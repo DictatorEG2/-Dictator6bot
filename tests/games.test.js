@@ -359,7 +359,7 @@ test("Snakes and Ladders records ordinary movement squares",()=>{
  const original=Math.random;Math.random=()=>0.2;
  try{
   const r=applyMove(s,"1","roll");
-  assert.deepEqual(r.state.lastRoll.path,[2]);
+  assert.deepEqual(r.state.lastRoll.path,[1,2]);
   assert.equal(r.state.lastRoll.transition,null);
   assert.equal(r.state.positions[0],2);
  }finally{Math.random=original;}
