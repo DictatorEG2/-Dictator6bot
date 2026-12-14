@@ -93,7 +93,7 @@ async function callback(env,q){
      await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,wins) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET wins=wins+1,user_name=excluded.user_name").bind(g.chat_id,String(res.winner.id),res.winner.name).run();
      for(const loser of res.state.players.filter(p=>String(p.id)!==String(res.winner.id)&&!p.isBot))
       await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,losses) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET losses=losses+1,user_name=excluded.user_name").bind(g.chat_id,String(loser.id),loser.name).run();
-    } else if(res.result==="draw"){
+    } else if(res.winner?.isBot){\n     for(const loser of res.state.players.filter(p=>!p.isBot))await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,losses) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET losses=losses+1,user_name=excluded.user_name").bind(g.chat_id,String(loser.id),loser.name).run();\n    } else if(res.result==="draw"){
      for(const player of res.state.players.filter(p=>!p.isBot))
       await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,draws) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET draws=draws+1,user_name=excluded.user_name").bind(g.chat_id,String(player.id),player.name).run();
     } else if(res.result==="loss"&&res.loser&&!res.loser.isBot){
