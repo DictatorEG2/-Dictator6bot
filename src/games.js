@@ -71,7 +71,7 @@ export function newGame(type, p1, p2) {
     const [answer,hint]=words[Math.floor(Math.random()*words.length)];
     return {...base,answer,hint,guessed:[],mistakes:0};
   }
-  if(type==="ludo") return {...base,tokens:[[-1,-1,-1,-1],[-1,-1,-1,-1]],dice:null,finished:[0,0],trackLength:52,homeLength:6};
+  if(type==="ludo") return {...base,tokens:[[-1,-1,-1,-1],[-1,-1,-1,-1]],dice:null,finished:[0,0],trackLength:52,homeLength:6,started:false};
   if(type==="mines") {
     const cells=36,mines=[];
     while(mines.length<6){const n=Math.floor(Math.random()*cells);if(!mines.includes(n))mines.push(n);}
