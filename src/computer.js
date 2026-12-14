@@ -68,12 +68,6 @@ export function chooseComputerActions(s){
   valid.sort((a,b)=>{const pa=s.tokens[i][a],pb=s.tokens[i][b];return (pb===-1?100:pb)-(pa===-1?100:pa);});
   return ["token:"+valid[0]];
  }
- if(s.type==="ultimate"){
-  const allowed=Array.from({length:81},(_,n)=>n).filter(n=>!s.board[n]&&!s.small[Math.floor(n/9)]&&(s.active===null||Math.floor(n/9)===s.active));
-  const mark=i===0?"X":"O",opp=i===0?"O":"X";
-  for(const target of [mark,opp])for(const n of allowed){const b=Math.floor(n/9),cell=n%9,copy=s.board.slice(b*9,b*9+9);copy[cell]=target;if(winningCell(copy,target)!==null)return [String(n)];}
-  return allowed.length?[String(allowed[Math.floor(Math.random()*allowed.length)])]:[];
- }
  if(s.type==="rps")return [["rock","paper","scissors"][Math.floor(Math.random()*3)]];
  if(s.type==="mastermind")return [0,1,2,3].map(()=> "color:"+Math.floor(Math.random()*6)).concat("submit");
  if(s.type==="word"){
