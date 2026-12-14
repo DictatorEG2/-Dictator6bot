@@ -83,7 +83,7 @@ export function newGame(type, p1, p2) {
     while(mines.length<6){const n=Math.floor(Math.random()*cells);if(!mines.includes(n))mines.push(n);}
     const counts=Array(cells).fill(0);
     for(const n of mines)for(let r=-1;r<=1;r++)for(let c=-1;c<=1;c++){const y=Math.floor(n/6)+r,x=n%6+c;if(y>=0&&y<6&&x>=0&&x<6)counts[y*6+x]++;}
-    return {...base,mines,counts,opened:[],flags:[],safeLeft:30};
+    return {...base,mines,counts,opened:[],flags:[],flagMode:false,safeLeft:30};
   }
   if(type==="mastermind") return {...base,secret:Array.from({length:4},()=>Math.floor(Math.random()*6)),draft:[],guesses:[],maxGuesses:10};
   if(type==="memory") {const cards=Array.from({length:12},(_,i)=>i).flatMap(i=>[i,i]);for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}return {...base,cards,revealed:[],matched:[],moves:0};}
@@ -268,23 +268,27 @@ export function applyMove(state, playerId, action) {
       if(dice===6||captured)keepTurn=true;
     }
   } else if(s.type==="mines") {
-    const [kind,raw]=String(action).split(":");const n=Number(raw);
-    if(!Number.isInteger(n)||n<0||n>=36)throw new Error("اختر خانة صحيحة");
-    if(kind==="flag"){
-      if(s.opened.includes(n))throw new Error("الخانة مفتوحة بالفعل");
-      s.flags=s.flags.includes(n)?s.flags.filter(x=>x!==n):[...s.flags,n];keepTurn=true;
-    } else if(kind==="open"){
-      if(s.opened.includes(n)||s.flags.includes(n))throw new Error("الخانة غير متاحة");
-      if(s.mines.includes(n)){s.opened.push(n);return {state:s,result:"loss",loser:s.players[idx],message:"💥 انفجر لغم! انتهت الجولة."};}
-      const queue=[n];
-      while(queue.length){
-        const cell=queue.shift();if(s.opened.includes(cell)||s.mines.includes(cell))continue;
-        s.opened.push(cell);
-        if(s.counts[cell]===0){const row=Math.floor(cell/6),col=cell%6;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const y=row+dr,x=col+dc,next=y*6+x;if(y>=0&&y<6&&x>=0&&x<6&&!s.opened.includes(next)&&!s.mines.includes(next))queue.push(next);}}
-      }
-      if(s.opened.length>=30)return {state:s,result:"win",winner:s.players[idx]};
-      keepTurn=true;
-    } else throw new Error("أمر غير معروف");
+    const [kind,raw]=String(action).split(":");
+    if(kind==="mode"){s.flagMode=!s.flagMode;keepTurn=true;}
+    else {
+      const n=Number(raw);
+      if(!Number.isInteger(n)||n<0||n>=36)throw new Error("اختر خانة صحيحة");
+      if(kind==="flag"){
+        if(s.opened.includes(n))throw new Error("الخانة مفتوحة بالفعل");
+        s.flags=s.flags.includes(n)?s.flags.filter(x=>x!==n):[...s.flags,n];keepTurn=true;
+      } else if(kind==="open"){
+        if(s.opened.includes(n)||s.flags.includes(n))throw new Error("الخانة غير متاحة");
+        if(s.mines.includes(n)){s.opened.push(n);return {state:s,result:"loss",loser:s.players[idx],message:"💥 انفجر لغم! انتهت الجولة."};}
+        const queue=[n];
+        while(queue.length){
+          const cell=queue.shift();if(s.opened.includes(cell)||s.mines.includes(cell))continue;
+          s.opened.push(cell);
+          if(s.counts[cell]===0){const row=Math.floor(cell/6),col=cell%6;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const y=row+dr,x=col+dc,next=y*6+x;if(y>=0&&y<6&&x>=0&&x<6&&!s.opened.includes(next)&&!s.mines.includes(next))queue.push(next);}}
+        }
+        if(s.opened.length>=30)return {state:s,result:"win",winner:s.players[idx]};
+        keepTurn=true;
+      } else throw new Error("أمر غير معروف");
+    }
   } else if(s.type==="mastermind") {
     const [kind,raw]=String(action).split(":");
     if(kind==="color"){
@@ -411,7 +415,7 @@ export function renderGame(s) {
   }
   if(s.type==="checkers") return {
     text:"⚫🔴 الداما\nالدور: "+turn+"\n"+Array.from({length:8},(_,r)=>s.board.slice(r*8,r*8+8).map(v=>v==="r"?"🔴":v==="b"?"⚫":v==="R"?"🔴👑":v==="B"?"⚫👑":"▫️").join("")).join("\n"),
-    keyboard:Array.from({length:8},(_,r)=>s.board.slice(r*8,r*8+8).map((v,c)=>({text:v?(v.toLowerCase()==="r"?"🔴":"⚫"):"·",callback_data:"move:"+(r*8+c)})))
+    keyboard:Array.from({length:8},(_,r)=>s.board.slice(r*8,r*8+8).map((v,c)=>({text:v==="r"?"🔴":v==="R"?"🔴👑":v==="b"?"⚫":v==="B"?"⚫👑":"·",callback_data:"move:"+(r*8+c)})))
   };
   if(s.type==="dots") {
     const keyboard=Array.from({length:7},(_,r)=>Array.from({length:7},(_,c)=>{
@@ -458,7 +462,7 @@ export function renderGame(s) {
     const controls=s.dice===null?[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]:[[ {text:"🎲 النرد: "+s.dice,callback_data:"noop"} ],s.tokens[s.turn].map((p,i)=>({text:"قطعة "+(i+1)+(p===-1?" 🏠":p===57?" 🏁":" ("+p+")"),callback_data:p===57||(p===-1&&s.dice!==6)?"noop":"move:token:"+i}))];
     return {text:"🎲 لودو — مسار 52 خانة\n"+tokens+"\nالدور: "+turn+(s.dice===null?"\nاضغط رمي النرد، ثم اختر رقم القطعة من الأزرار.":"\nنتيجة النرد: "+s.dice+" — اختر القطعة المناسبة."),keyboard:board.concat(controls)};
   }
-  if(s.type==="mines") return {text:"💣 كاسحة الألغام\nافتح الخانات الآمنة. الأرقام تخبرك بعدد الألغام المجاورة.\nالخانات المفتوحة: "+s.opened.length+"/30\n"+Array.from({length:6},(_,r)=>s.counts.slice(r*6,r*6+6).map((v,c)=>s.opened.includes(r*6+c)?(s.mines.includes(r*6+c)?"💥":v?" "+v+" ":"▫️"):(s.flags.includes(r*6+c)?"🚩":"⬜")).join(" ")).join("\n"),keyboard:Array.from({length:6},(_,r)=>Array.from({length:6},(_,col)=>{const n=r*6+col,shown=s.opened.includes(n),label=shown?(s.counts[n]||"·"):s.flags.includes(n)?"🚩":"⬜";return [{text:label,callback_data:"move:open:"+n},{text:"🚩",callback_data:"move:flag:"+n}];}).flat())};
+  if(s.type==="mines") return {text:"💣 كاسحة الألغام\nافتح الخانات الآمنة. الأرقام تخبرك بعدد الألغام المجاورة.\nالخانات المفتوحة: "+s.opened.length+"/30\nالوضع الحالي: "+(s.flagMode?"🚩 وضع العلامات":"🔍 وضع فتح الخانات")+"\n"+Array.from({length:6},(_,r)=>s.counts.slice(r*6,r*6+6).map((v,c)=>s.opened.includes(r*6+c)?(s.mines.includes(r*6+c)?"💥":v?" "+v+" ":"▫️"):(s.flags.includes(r*6+c)?"🚩":"⬜")).join(" ")).join("\n"),keyboard:[[{text:s.flagMode?"🔍 العودة لوضع الفتح":"🚩 تفعيل وضع العلامات",callback_data:"move:mode"}],...Array.from({length:6},(_,r)=>Array.from({length:6},(_,col)=>{const n=r*6+col,shown=s.opened.includes(n),label=shown?(s.counts[n]||"·"):s.flags.includes(n)?"🚩":"⬜";return {text:label,callback_data:"move:"+(s.flagMode?"flag:":"open:")+n};}))]};
   if(s.type==="mastermind") {
     const colors=["🔴","🔵","🟢","🟡","🟣","🟠"];
     const history=s.guesses.map((g,i)=>(i+1)+". "+g.guess.map(n=>colors[n]).join(" ")+" → "+g.exact+" exactos, "+g.near+" قريب").join("\n");
