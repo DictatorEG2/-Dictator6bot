@@ -8,7 +8,7 @@ database_name = "dictator-group-games"
 database_id = "99f464bb-2004-4502-a35e-7ff1f49d9834"
 
 [vars]
-BOT_USERNAME = ""
+BOT_USERNAME = "Dictator6bot"
 CREATOR_USERNAME = "Dictator_EG"
 [ai]
 binding = "AI"
