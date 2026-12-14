@@ -293,23 +293,27 @@ async function callback(env,q){
    if(res.state.type==="snakes"&&res.state.animationRolls?.length){
      const animated=JSON.parse(JSON.stringify(res.state));
      for(const roll of res.state.animationRolls)animated.positions[roll.player]=roll.from;
-     for(const roll of res.state.animationRolls){
-      const idx=roll.player;
-      for(const square of roll.path){
-       animated.positions[idx]=square;
-       animated.lastRoll={...roll,to:square,transition:null,animating:true};
-       await edit(env,q.message.chat.id,q.message.message_id,renderGame(animated));
-       await new Promise(resolve=>setTimeout(resolve,180));
-      }
-      if(roll.transition){
-       const route=getSnakesRouteSquares(roll.transition.from,roll.transition.to);
-       for(const square of route.slice(1)){
+     try{
+      for(const roll of res.state.animationRolls){
+       const idx=roll.player;
+       for(const square of roll.path){
         animated.positions[idx]=square;
-        animated.lastRoll={...roll,to:square,transition:roll.transition,animating:true};
+        animated.lastRoll={...roll,to:square,transition:null,animating:true};
         await edit(env,q.message.chat.id,q.message.message_id,renderGame(animated));
-        await new Promise(resolve=>setTimeout(resolve,180));
+        await new Promise(resolve=>setTimeout(resolve,750));
+       }
+       if(roll.transition){
+        const route=getSnakesRouteSquares(roll.transition.from,roll.transition.to);
+        for(const square of route.slice(1)){
+         animated.positions[idx]=square;
+         animated.lastRoll={...roll,to:square,transition:roll.transition,animating:true};
+         await edit(env,q.message.chat.id,q.message.message_id,renderGame(animated));
+         await new Promise(resolve=>setTimeout(resolve,750));
+        }
        }
       }
+     }catch(animationError){
+      console.error("Snakes animation interrupted; restoring the final board:",animationError);
      }
     }
     await edit(env,q.message.chat.id,q.message.message_id,v);
