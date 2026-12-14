@@ -188,3 +188,8 @@ test("accepted player challenges start Snakes and Ladders and Ludo immediately",
  for(const type of ["snakes","ludo"]){const s=newGame(type,a,b);s.started=true;const action=type==="snakes"?"roll":"roll";const original=Math.random;Math.random=()=>0.999;try{const r=applyMove(s,"1",action);assert.ok(r.state.lastRoll||r.state.dice!==null);assert.notEqual(r.state.started,false);}finally{Math.random=original;}}
 });
 test("Ludo board shows colored pieces and actual newline-separated player status",()=>{const s=newGame("ludo",a,b);s.tokens[0][0]=0;s.tokens[1][1]=0;const v=renderGame(s);assert.match(v.text,/🟢/);assert.match(v.text,/🔴/);assert.ok(!v.text.includes("\\\\n"));});
+
+
+test("Dots and Boxes renders a clear 7x7 interactive dot-and-edge board",()=>{const v=renderGame(newGame("dots",a,b));assert.equal(v.keyboard.length,7);assert.ok(v.keyboard.every(row=>row.length===7));assert.ok(v.text.includes("اضغط على الخط"));});
+test("Connect Four labels all seven columns",()=>{const v=renderGame(newGame("connect4",a,b));assert.ok(v.text.includes("1  2  3  4  5  6  7"));assert.deepEqual(v.keyboard[0].map(x=>x.text),["1","2","3","4","5","6","7"]);});
+test("Snakes and Ladders shows player-colored pieces",()=>{const s=newGame("snakes",a,b);s.started=true;s.positions=[1,1];const v=renderGame(s);assert.ok(v.text.includes("🟢"));assert.ok(v.text.includes("🔴"));});
