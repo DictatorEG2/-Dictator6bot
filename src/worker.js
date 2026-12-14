@@ -1,4 +1,5 @@
-import {GAME_TYPES,newGame,applyMove,renderGame} from "./games.js";\nimport {chooseComputerActions} from "./computer.js";
+import {GAME_TYPES,newGame,applyMove,renderGame} from "./games.js";
+import {chooseComputerActions} from "./computer.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
