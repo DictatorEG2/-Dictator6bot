@@ -26,3 +26,13 @@ export function isCreatorTrigger(value) {
 
 export function isBotTrigger(value) { return normalizeArabic(value)==="بوت"; }
 export function isWarTrigger(value) { return normalizeArabic(value)==="حرب"; }
+
+export function isBragTrigger(value) {
+  const normalized=normalizeArabic(value);
+  return normalized.includes("نصف العالم") || normalized.includes("احتل العالم") || normalized.includes("لا تعرفه") || normalized.includes("مين انت") || normalized.includes("من انت") || normalized.includes("تعرفني");
+}
+
+export function isChallengeTrigger(value) {
+  const normalized=normalizeArabic(value);
+  return normalized.includes("اتحداك") || normalized.includes("بتحداك") || normalized.includes("تحداني") || normalized.includes("واجهني") || normalized.includes("تقدر تواجهني");
+}
