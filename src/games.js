@@ -474,7 +474,7 @@ export function renderGame(s) {
     keyboard:Array.from({length:5},(_,r)=>Array.from({length:5},(_,c)=>({text:s.shots[s.turn][r*5+c]?(s.ships[other(s.turn)][r*5+c]?"💥":"🌊"):"▫️",callback_data:"move:"+(r*5+c)})))
   };
   if(s.type==="snakes") {
-    const keyboard=[];
+    const keyboard=[],decorations=snakesBoardDecorations(s);
     for(let row=0;row<10;row++){
       const cells=Array.from({length:10},(_,col)=>{
         const band=9-row,square=band*10+(band%2===0?col+1:10-col);
