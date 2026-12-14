@@ -117,7 +117,7 @@ test("computer can take a legal automatic turn in every multiplayer game",()=>{
  for(const type of Object.keys(GAME_TYPES)){
   if(["mines","memory","game2048"].includes(type))continue;
   let s=newGame(type,a,computer),result=null;
-  if(type==="snakes"){s.started=true;s=applyMove(s,"1","roll").state;}
+  if(type==="snakes"){s.started=true;s.turn=1;}
   if(type==="xo")s=applyMove(s,"1",0).state;
   if(type==="connect4")s=applyMove(s,"1",3).state;
   if(type==="chess"){s=applyMove(s,"1","e2").state;s=applyMove(s,"1","e4").state;}
@@ -125,7 +125,7 @@ test("computer can take a legal automatic turn in every multiplayer game",()=>{
   if(type==="dots")s=applyMove(s,"1",0).state;
   if(type==="battleship")s=applyMove(s,"1",0).state;
   if(type==="word")s=applyMove(s,"1","ز").state;
-  if(type==="ludo"){s.turn=1;s.dice=6;}
+  if(type==="ludo"){s.started=true;s.turn=1;s.dice=1;s.tokens[1][0]=0;}
   if(type==="mastermind")s.turn=1;
   if(type==="ultimate")s=applyMove(s,"1",0).state;
   if(type==="rps")s=applyMove(s,"1","rock").state;
