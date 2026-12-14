@@ -92,7 +92,8 @@ async function callback(env,q){
    await answer(env,q.id,res.message||"تم.");
    const v=renderGame(res.state);if(done){
     v.text+="\n"+(res.result==="draw"?"🤝 تعادل":res.result==="loss"?(res.message||"❌ انتهت الجولة بخسارتك"):"🏆 الفائز: "+(res.winner?.name||"الخصم"));
-    if(res.winner?.isBot)v.text+="\n"+dictatorLine(dictatorWinLines);
+    if(res.result==="draw"&&res.state.players.some(p=>p.isBot))v.text+="\n"+dictatorLine(dictatorDrawLines);
+    else if(res.winner?.isBot)v.text+="\n"+dictatorLine(dictatorWinLines);
     else if(res.winner&&res.state.players.some(p=>p.isBot))v.text+="\n"+dictatorLine(dictatorLoseLines);
     else if(res.result==="loss"&&res.loser&&!res.loser.isBot&&res.state.players.some(p=>p.isBot)&&!["mines","memory","game2048"].includes(res.state.type))v.text+="\n"+dictatorLine(dictatorWinLines);
     v.keyboard=[];
