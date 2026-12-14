@@ -1,4 +1,4 @@
-import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "./games.js";
+import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,getSnakesRouteSquares,createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "./games.js";
 import {chooseComputerActions} from "./computer.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
 import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,getKnownReply} from "./ai.js";
@@ -289,10 +289,25 @@ async function callback(env,q){
     try{await awardMatch(env,g,res);}catch(error){console.error("Score update failed:",error);v.text+="\n⚠️ انتهت المباراة، لكن تعذر تحديث النقاط مؤقتًا."; }
    }
    if(res.state.type==="snakes"&&res.state.animationRolls?.length){
+     const animated=JSON.parse(JSON.stringify(res.state));
+     for(const roll of res.state.animationRolls)animated.positions[roll.player]=roll.from;
      for(const roll of res.state.animationRolls){
       const idx=roll.player;
-      for(const square of roll.path){const interim=JSON.parse(JSON.stringify(res.state));interim.positions[idx]=square;interim.lastRoll={...roll,to:square,transition:null,animating:true};await edit(env,q.message.chat.id,q.message.message_id,renderGame(interim));await new Promise(resolve=>setTimeout(resolve,250));}
-      if(roll.transition){const landed=JSON.parse(JSON.stringify(res.state));landed.positions[idx]=roll.landed;landed.lastRoll={...roll,to:roll.landed,transition:roll.transition,animating:true};await edit(env,q.message.chat.id,q.message.message_id,renderGame(landed));await new Promise(resolve=>setTimeout(resolve,250));}
+      for(const square of roll.path){
+       animated.positions[idx]=square;
+       animated.lastRoll={...roll,to:square,transition:null,animating:true};
+       await edit(env,q.message.chat.id,q.message.message_id,renderGame(animated));
+       await new Promise(resolve=>setTimeout(resolve,180));
+      }
+      if(roll.transition){
+       const route=getSnakesRouteSquares(roll.transition.from,roll.transition.to);
+       for(const square of route.slice(1)){
+        animated.positions[idx]=square;
+        animated.lastRoll={...roll,to:square,transition:roll.transition,animating:true};
+        await edit(env,q.message.chat.id,q.message.message_id,renderGame(animated));
+        await new Promise(resolve=>setTimeout(resolve,180));
+       }
+      }
      }
     }
     await edit(env,q.message.chat.id,q.message.message_id,v);
