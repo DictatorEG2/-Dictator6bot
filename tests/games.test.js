@@ -376,3 +376,18 @@ test("Snakes and Ladders records a snake descent separately from the rolled path
   assert.equal(r.state.positions[0],6);
  }finally{Math.random=original;}
 });
+
+test("domino draw keeps the turn and adds the drawn tile",()=>{
+ let s=newGame("domino",a,b);s.chain=[[2,2]];s.hands[0]=[[0,0]];s.stock=[[2,5]];
+ const r=applyMove(s,"1","draw");
+ assert.equal(r.state.hands[0].length,2);
+ assert.equal(r.state.turn,0);
+ assert.equal(r.state.lastMove.type,"draw");
+});
+test("domino blocked round ends after both players pass with no stock",()=>{
+ let s=newGame("domino",a,b);s.chain=[[2,2]];s.hands[0]=[[0,0]];s.hands[1]=[[1,1]];s.stock=[];
+ s=applyMove(s,"1","draw").state;
+ const r=applyMove(s,"2","draw");
+ assert.equal(r.result,"win");
+ assert.equal(r.winner.id,"1");
+});
