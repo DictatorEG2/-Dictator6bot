@@ -346,8 +346,11 @@ async function message(env,m,baseUrl){
  if(!m.chat||!m.from||m.from.is_bot)return;
  if(m.chat.type==="private"){
   const raw=String(m.text||"").trim();
-  if(/^\\/(?:start|app)(?:@\\w+)?(?:\\s|$)/i.test(raw)){
-   const appUrl=(baseUrl||"").replace(/\\/$/,"")+"/";
+  const command=raw.split(" ")[0].split("@")[0];
+  if(command==="/start"||command==="/app"){
+   const payload=raw.split(" ")[1]||"";
+   const room=payload.startsWith("room_")?payload.slice(5):"";
+   const appUrl=(baseUrl||"").replace(/\/$/,"")+"/"+(room?"?room="+encodeURIComponent(room):"");
    return send(env,m.chat.id,"مرحبًا بك في ساحة ألعاب الديكتاتور. افتح اللعبة من الزر التالي 🙂",[[{text:"🎮 فتح ساحة الألعاب",web_app:{url:appUrl}}]],m.message_id);
   }
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
