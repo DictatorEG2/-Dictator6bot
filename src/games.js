@@ -331,6 +331,13 @@ export function applyMove(state, playerId, action) {
 
 export function renderGame(s) {
   const turn=s.players[s.turn].name;
+  if((s.type==="snakes"||s.type==="ludo")&&!s.started) {
+    const names=s.players.map((p,i)=>["🟢","🔴","🔵","🟡"][i]+" "+p.name).join("\n");
+    return {text:(s.type==="ludo"?"🎲 لوبي لودو":"🐍🪜 لوبي السلم والثعبان")+"\nاللاعبون ("+s.players.length+"/4):\n"+names+"\nيمكن للاعبين الانضمام، أو إضافة الديكتاتور 🤖، ثم يبدأ صاحب التحدي المباراة.",keyboard:[
+      [{text:"➕ انضمام لاعب",callback_data:"join"},{text:"🤖 إضافة الديكتاتور",callback_data:"joinbot"}],
+      [{text:"▶️ بدء المباراة",callback_data:"begin"}]
+    ]};
+  }
   if(s.type==="xo") return {
     text:"❌⭕ XO\nالدور: "+turn+"\n"+[0,1,2].map(r=>s.board.slice(r*3,r*3+3).map(v=>v||"▫️").join("")).join("\n"),
     keyboard:[0,1,2].map(r=>s.board.slice(r*3,r*3+3).map((v,c)=>({text:v||"▫️",callback_data:"move:"+(r*3+c)})))
