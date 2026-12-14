@@ -46,11 +46,14 @@ export function chooseComputerActions(s){
  }
  if(s.type==="dots"){
   const edges=Array.from({length:24},(_,n)=>n).filter(n=>!s.lines.includes(n));
-  const score=e=>{
-   const boxes=e<12?[Math.floor(e/3)-1,Math.floor(e/3)].filter(r=>r>=0&&r<3).map(r=>r*3+e%3):
-    [Math.floor((e-12)/4)*3+(e-12)%4-1,Math.floor((e-12)/4)*3+(e-12)%4].filter((b)=>b>=0&&b<9&&Math.floor(b/3)===Math.floor((e-12)/4));
-   return boxes.reduce((sum,b)=>{const r=Math.floor(b/3),c=b%3,top=r*3+c,bottom=(r+1)*3+c,left=12+r*4+c,right=left+1;const count=[top,bottom,left,right].filter(x=>s.lines.includes(x)).length;return sum+(count===2?3:count===3?100:0);},0);
-  };
+  const adjacentBoxes=e=>e<12
+   ?[Math.floor(e/3)-1,Math.floor(e/3)].filter(r=>r>=0&&r<3).map(r=>r*3+e%3)
+   :(()=>{const n=e-12,r=Math.floor(n/4),c=n%4;return [c>0?r*3+c-1:-1,c<3?r*3+c:-1].filter(b=>b>=0);})();
+  const boxEdges=b=>{const r=Math.floor(b/3),c=b%3,left=12+r*4+c;return [r*3+c,(r+1)*3+c,left,left+1];};
+  const score=e=>adjacentBoxes(e).reduce((sum,b)=>{
+   const count=boxEdges(b).filter(x=>s.lines.includes(x)).length;
+   return sum+(count===3?-100:count===2?10:0);
+  },0);
   return [String(edges.sort((a,b)=>score(a)-score(b))[0])];
  }
  if(s.type==="battleship"){
