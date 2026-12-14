@@ -1,7 +1,7 @@
-import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "./games.js";
+import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,getSnakesRouteSquares,createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "./games.js";
 import {chooseComputerActions} from "./computer.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
-import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply} from "./ai.js";
+import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,getKnownReply} from "./ai.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{}),...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
@@ -46,6 +46,8 @@ async function handleAiTraining(env,m){
  return false;
 }
 async function answerWithAi(env,m,prompt){
+ const knownReply=getKnownReply(prompt);
+ if(knownReply)return send(env,m.chat.id,knownReply,[],m.message_id);
  if(!env.AI)return send(env,m.chat.id,"خدمة الذكاء الاصطناعي غير مفعّلة بعد. اربط AI Binding في إعدادات Worker.");
  await ensureAiSchema(env);
  const chatId=String(m.chat.id),userId=String(m.from.id);
@@ -57,7 +59,7 @@ async function answerWithAi(env,m,prompt){
  const messages=buildAiMessages({prompt,history:(history.results||[]).reverse(),examples:training.results||[],extraPersona:setting?.value||""});
  await env.DB.prepare("INSERT INTO ai_history(chat_id,user_id,role,content) VALUES(?,?,?,?)").bind(chatId,userId,"user",prompt.slice(0,1800)).run();
  try{
-  const result=await env.AI.run(AI_MODEL,{messages,max_tokens:260,temperature:0.78});
+  const result=await env.AI.run(AI_MODEL,{messages,max_tokens:220,temperature:0.45});
   const reply=String(result?.response||result?.output_text||"").trim().slice(0,3500)||"لم أجد ردًا مناسبًا هذه المرة. أعد صياغة سؤالك.";
   await env.DB.prepare("INSERT INTO ai_history(chat_id,user_id,role,content) VALUES(?,?,?,?)").bind(chatId,userId,"assistant",reply).run();
   await env.DB.prepare("DELETE FROM ai_history WHERE chat_id=? AND user_id=? AND id NOT IN (SELECT id FROM ai_history WHERE chat_id=? AND user_id=? ORDER BY id DESC LIMIT 12)").bind(chatId,userId,chatId,userId).run();
@@ -289,10 +291,25 @@ async function callback(env,q){
     try{await awardMatch(env,g,res);}catch(error){console.error("Score update failed:",error);v.text+="\n⚠️ انتهت المباراة، لكن تعذر تحديث النقاط مؤقتًا."; }
    }
    if(res.state.type==="snakes"&&res.state.animationRolls?.length){
+     const animated=JSON.parse(JSON.stringify(res.state));
+     for(const roll of res.state.animationRolls)animated.positions[roll.player]=roll.from;
      for(const roll of res.state.animationRolls){
       const idx=roll.player;
-      for(const square of roll.path){const interim=JSON.parse(JSON.stringify(res.state));interim.positions[idx]=square;interim.lastRoll={...roll,to:square,transition:null,animating:true};await edit(env,q.message.chat.id,q.message.message_id,renderGame(interim));await new Promise(resolve=>setTimeout(resolve,250));}
-      if(roll.transition){const landed=JSON.parse(JSON.stringify(res.state));landed.positions[idx]=roll.landed;landed.lastRoll={...roll,to:roll.landed,transition:roll.transition,animating:true};await edit(env,q.message.chat.id,q.message.message_id,renderGame(landed));await new Promise(resolve=>setTimeout(resolve,250));}
+      for(const square of roll.path){
+       animated.positions[idx]=square;
+       animated.lastRoll={...roll,to:square,transition:null,animating:true};
+       await edit(env,q.message.chat.id,q.message.message_id,renderGame(animated));
+       await new Promise(resolve=>setTimeout(resolve,180));
+      }
+      if(roll.transition){
+       const route=getSnakesRouteSquares(roll.transition.from,roll.transition.to);
+       for(const square of route.slice(1)){
+        animated.positions[idx]=square;
+        animated.lastRoll={...roll,to:square,transition:roll.transition,animating:true};
+        await edit(env,q.message.chat.id,q.message.message_id,renderGame(animated));
+        await new Promise(resolve=>setTimeout(resolve,180));
+       }
+      }
      }
     }
     await edit(env,q.message.chat.id,q.message.message_id,v);

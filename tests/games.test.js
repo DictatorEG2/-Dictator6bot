@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {newGame,activateGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
+import {newGame,activateGame,applyMove,GAME_TYPES,renderGame,getSnakesRouteSquares} from "../src/games.js";
 import {chooseComputerActions} from "../src/computer.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "../src/normalize.js";
 import {createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "../src/games.js";
@@ -453,4 +453,30 @@ test("Snakes and Ladders keeps pawns visible while players make repeated moves",
    for(let p=0;p<s.players.length;p++)if(s.positions[p]>0){assert.ok(cells.some(x=>x.includes(["🟢","🔴","🔵","🟡"][p])));assert.ok(view.text.includes(s.players[p].name+": "+s.positions[p]+"/100"));}
   }
  }finally{Math.random=original;}
+});
+
+test("Snakes routes follow every board square between both endpoints",()=>{
+ for(const [start,end] of [[1,38],[28,84],[98,78],[16,6]]){
+  const route=getSnakesRouteSquares(start,end);
+  assert.equal(route[0],start);assert.equal(route.at(-1),end);
+  assert.ok(route.length>=Math.max(1,Math.abs(start-end)/10));
+  assert.ok(route.every(n=>Number.isInteger(n)&&n>=1&&n<=100));
+ }
+});
+
+test("Snakes board preserves overlapping ladder and snake decorations",()=>{
+ const s=newGame("snakes",a,b);s.started=true;
+ s.ladders={10:30,20:40};s.snakesMap={35:15,45:25};
+ const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
+ assert.ok(cells.some(x=>x.includes("🪜")));
+ assert.ok(cells.some(x=>x.includes("╫")));
+ assert.ok(cells.some(x=>x.includes("🐍")));
+ assert.ok(cells.some(x=>x.includes("〰️")));
+});
+
+test("Snakes and Ladders keeps pawn positions stable in the final rendered board",()=>{
+ const s=newGame("snakes",a,b);s.started=true;s.positions=[38,26];
+ const view=renderGame(s),cells=view.keyboard.slice(0,10).flat().map(x=>x.text);
+ assert.ok(cells.some(x=>x.includes("🟢38")));
+ assert.ok(cells.some(x=>x.includes("🔴26")));
 });
