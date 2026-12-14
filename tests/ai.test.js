@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages} from "../src/ai.js";
+import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply} from "../src/ai.js";
 
 test("Workers AI model is the active fast Llama 3.1 model",()=>{
  assert.equal(AI_MODEL,"@cf/meta/llama-3.1-8b-instruct-fast");
@@ -43,4 +43,19 @@ test("AI prompt builder includes personality, training examples and recent conte
  assert.match(messages[0].content,/من المطور/);
  assert.deepEqual(messages.slice(1).map(x=>x.role),["user","assistant","user"]);
  assert.equal(messages.at(-1).content,"مين المطور؟");
+});
+
+test("United Nations fictional lawbook returns exact numbered clauses",()=>{
+ assert.equal(getUnitedNationsLaw("البند 20"),"البند 20 من قانون الأمم المتحدة: الملصقات ملكية عامة للجميع، ويحق للجميع استخدامها.");
+ assert.equal(getUnitedNationsLaw("البند 29"),"البند 29 من قانون الأمم المتحدة: الأفكار ملكية عامة للجميع، ويحق للجميع تداولها وتطويرها.");
+ assert.match(getUnitedNationsLaw("البند 19"),/الأسماء والدول سرّ من أسرار الدولة/);
+ assert.match(getUnitedNationsLaw("البند 30"),/كود ملك البوتات/);
+ assert.equal(getUnitedNationsLaw("البند 99").includes("غير موجود"),true);
+ assert.equal(getUnitedNationsLaw("سؤال عادي"),null);
+});
+test("greeting replies welcome السلام عليكم and correct casual hi/hello",()=>{
+ assert.match(getGreetingReply("السلام عليكم"),/وعليكم السلام ورحمة الله وبركاته/);
+ assert.match(getGreetingReply("هاي"),/قول|السلام عليكم|تحية/);
+ assert.match(getGreetingReply("hello"),/السلام عليكم/);
+ assert.equal(getGreetingReply("صباح الخير"),null);
 });
