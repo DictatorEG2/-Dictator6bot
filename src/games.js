@@ -228,9 +228,14 @@ export function applyMove(state, playerId, action) {
       s.flags=s.flags.includes(n)?s.flags.filter(x=>x!==n):[...s.flags,n];keepTurn=true;
     } else if(kind==="open"){
       if(s.opened.includes(n)||s.flags.includes(n))throw new Error("الخانة غير متاحة");
-      s.opened.push(n);
-      if(s.mines.includes(n))return {state:s,result:"loss",loser:s.players[idx],message:"💥 انفجر لغم! انتهت الجولة."};
-      if(s.opened.length===30)return {state:s,result:"win",winner:s.players[idx]};
+      if(s.mines.includes(n)){s.opened.push(n);return {state:s,result:"loss",loser:s.players[idx],message:"💥 انفجر لغم! انتهت الجولة."};}
+      const queue=[n];
+      while(queue.length){
+        const cell=queue.shift();if(s.opened.includes(cell)||s.mines.includes(cell))continue;
+        s.opened.push(cell);
+        if(s.counts[cell]===0){const row=Math.floor(cell/6),col=cell%6;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const y=row+dr,x=col+dc,next=y*6+x;if(y>=0&&y<6&&x>=0&&x<6&&!s.opened.includes(next)&&!s.mines.includes(next))queue.push(next);}}
+      }
+      if(s.opened.length>=30)return {state:s,result:"win",winner:s.players[idx]};
       keepTurn=true;
     } else throw new Error("أمر غير معروف");
   } else if(s.type==="mastermind") {
@@ -352,8 +357,8 @@ export function renderGame(s) {
     return {text:"🐍🪜 السلم والثعبان\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"●"+(i+1)+" ")+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n🪜 السلالم: "+ladders+"\n🐍 الثعابين: "+snakes+"\nاختر زر النرد للعب.",keyboard};
   }
   if(s.type==="word") {
-    const letters=["ا","ب","ت","ث","ج","ح","خ","د","ر","س","ش","ص","ع","ف","ق","ك","ل","م","ن","ه","و","ي"];
-    return {text:"🔤 تخمين الكلمات\nالتلميح: "+s.hint+"\nالكلمة: "+[...s.answer].map(ch=>s.guessed.includes(ch)?ch:"＿").join(" ")+"\nالأخطاء: "+s.mistakes+"/6\nالدور: "+turn,keyboard:Array.from({length:3},(_,r)=>letters.slice(r*8,r*8+8).map(ch=>({text:s.guessed.includes(ch)?"·":ch,callback_data:"move:"+ch})))};
+    const letters=["ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
+    return {text:"🔤 تخمين الكلمات\nالتلميح: "+s.hint+"\nالكلمة: "+[...s.answer].map(ch=>s.guessed.includes(ch)?ch:"＿").join(" ")+"\nالأخطاء: "+s.mistakes+"/6\nالدور: "+turn,keyboard:Array.from({length:4},(_,r)=>letters.slice(r*7,r*7+7).map(ch=>({text:s.guessed.includes(ch)?"·":ch,callback_data:"move:"+ch})))};
   }
   if(s.type==="ludo") {
     const track=Array(52).fill("");
