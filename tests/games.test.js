@@ -412,3 +412,22 @@ test("Checkers board buttons distinguish kings from regular pieces",()=>{
  const view=renderGame(s);
  assert.equal(view.keyboard[5][0].text,"🔴👑");
 });
+
+test("Dominoes renders selectable visual tiles and no text-only peek controls",()=>{
+ const view=renderGame(newGame("domino",a,b));
+ assert.equal(view.keyboard.flat().filter(x=>String(x.callback_data).startsWith("move:select:")).length,7);
+ assert.ok(view.keyboard.flat().every(x=>!String(x.callback_data).startsWith("peek:")));
+ assert.ok(view.keyboard.flat().some(x=>String(x.text).codePointAt(0)>=0x1F032&&String(x.text).codePointAt(0)<=0x1F093));
+});
+test("Dominoes selects a tile and then places it on the selected end",()=>{
+ let s=newGame("domino",a,b);s.chain=[[2,3]];s.hands[0]=[[2,5],[0,0]];
+ s=applyMove(s,"1","select:0").state;assert.equal(s.selectedTile,0);assert.equal(s.turn,0);
+ assert.ok(renderGame(s).keyboard.flat().some(x=>x.callback_data==="move:place:left"));
+ s=applyMove(s,"1","place:left").state;assert.deepEqual(s.chain[0],[5,2]);assert.equal(s.selectedTile,null);assert.equal(s.hands[0].length,1);
+});
+test("Snakes board keeps both pawns visible and draws ladder segments across squares",()=>{
+ let s=newGame("snakes",a,b);s.started=true;s.positions=[5,38];
+ const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
+ assert.ok(cells.some(x=>x.includes("🟢5")));assert.ok(cells.some(x=>x.includes("🔴38")));
+ assert.ok(cells.some(x=>x.includes("🪜")));assert.ok(cells.some(x=>x.includes("╫")));assert.ok(cells.some(x=>x.includes("🔝")));
+});
