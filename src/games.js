@@ -355,7 +355,7 @@ export function renderGame(s) {
   }
   if(s.type==="ludo") {
     const tokens=s.tokens.map((row,i)=>"●"+(i+1)+" "+s.players[i].name+": "+row.map((p,j)=>p===-1?"🏠":p===57?"🏁":String(p)).join(" | ")).join("\n");
-    const buttons=s.dice===null?[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]:[s.dice===6?{text:"🎲 النرد: 6",callback_data:"noop"}:{text:"🎲 النرد: "+s.dice,callback_data:"noop"}].concat(s.tokens[s.turn].map((p,i)=>({text:"قطعة "+(i+1)+(p===-1?" 🏠":p===57?" 🏁":" ("+p+")"),callback_data:"move:token:"+i})))];
+    const buttons=s.dice===null?[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]:[[ {text:"🎲 النرد: "+s.dice,callback_data:"noop"} ],s.tokens[s.turn].map((p,i)=>({text:"قطعة "+(i+1)+(p===-1?" 🏠":p===57?" 🏁":" ("+p+")"),callback_data:"move:token:"+i}))];
     return {text:"🎲 لودو\n"+tokens+"\nالدور: "+turn+(s.dice===null?"":"\nنتيجة النرد: "+s.dice+" — اختر القطعة."),keyboard:buttons};
   }
   if(s.type==="mines") return {text:"💣 كاسحة الألغام\nافتح الخانات الآمنة. الأرقام تخبرك بعدد الألغام المجاورة.\nالخانات المفتوحة: "+s.opened.length+"/30\n"+Array.from({length:6},(_,r)=>s.counts.slice(r*6,r*6+6).map((v,c)=>s.opened.includes(r*6+c)?(s.mines.includes(r*6+c)?"💥":v?" "+v+" ":"▫️"):(s.flags.includes(r*6+c)?"🚩":"⬜")).join(" ")).join("\n"),keyboard:Array.from({length:6},(_,r)=>Array.from({length:6},(_,col)=>({text:s.opened.includes(r*6+col)?(s.counts[r*6+col]||"·"):s.flags.includes(r*6+col)?"🚩":"⬜",callback_data:"move:open:"+(r*6+col)})))};
