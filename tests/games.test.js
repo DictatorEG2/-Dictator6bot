@@ -178,3 +178,12 @@ test("Rock Paper Scissors resolves a round and updates score",()=>{
  let s=newGame("rps",a,b);s=applyMove(s,"1","rock").state;
  const r=applyMove(s,"2","scissors");assert.equal(r.state.wins[0],1);
 });
+
+test("Snakes and Ladders renders a 100-square board with an integrated dice control",()=>{
+ const s=newGame("snakes",a,b);s.started=true;
+ const view=renderGame(s);
+ assert.equal(view.keyboard.length,10);
+ assert.equal(view.keyboard.reduce((n,row)=>n+row.length,0),100);
+ assert.equal(view.keyboard[0][0].callback_data,"move:roll");
+ assert.ok(!view.text.includes("\\n"));
+});
