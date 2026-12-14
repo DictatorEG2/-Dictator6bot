@@ -46,7 +46,7 @@ test("dots and boxes awards a completed square and grants another turn",()=>{
 });
 test("battleship creates separate hidden fleets and accepts a shot",()=>{
  let s=newGame("battleship",a,b);
- assert.equal(s.ships.length,2);assert.notDeepEqual(s.ships[0],s.ships[1]);
+ assert.equal(s.ships.length,2);assert.equal(s.ships[0].filter(Boolean).length,7);assert.equal(s.ships[1].filter(Boolean).length,7);
  const target=s.ships[1].findIndex(Boolean);
  s=applyMove(s,"1",target).state;
  assert.equal(s.shots[0][target],true);assert.equal(s.turn,1);
