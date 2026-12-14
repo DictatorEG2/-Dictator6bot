@@ -60,3 +60,46 @@ test("returns Germany local time from the runtime clock", () => {
   const result = getKnownReply("الساعة كام في المانيا دلوقتي", new Date("2026-12-14T12:00:00Z"));
   assert.match(result, /الساعة الآن في ألمانيا/);
 });
+
+
+test("answers the creator and developer questions consistently", () => {
+  for (const question of ["من صنعك", "من برمجك", "من مطورك"]) {
+    assert.match(getKnownReply(question), /@Dictator_EG/);
+  }
+});
+
+test("uses natural Egyptian Arabic for greetings and compliments", () => {
+  assert.match(getKnownReply("كيف حالك"), /تمام، شغال ومستعد/);
+  assert.match(getKnownReply("ممتاز"), /تسلم/);
+});
+
+test("handles insults without insulting users or defending itself aggressively", () => {
+  assert.match(getKnownReply("انت غبي"), /الإهانة مش هتصلّح المعلومة/);
+  assert.match(getKnownReply("بوت غبي"), /هصلّح الغلط/);
+  assert.match(getKnownReply("الديكتاتور غبي"), /ما كانتش بالمستوى/);
+  assert.match(getKnownReply("انت غبي وتحتاج اعادة ضبط ردود"), /الردود محتاجة ضبط/);
+});
+
+test("does not repeat or introduce unrelated names in replies to insults", () => {
+  for (const question of ["كود غبي", "اكاي غبي", "مطورك غبي"]) {
+    const reply = getKnownReply(question);
+    assert.doesNotMatch(reply, /كود|CodeIII|اكاي/i);
+  }
+});
+
+test("filters contaminated assistant history and keeps core persona above custom instructions", () => {
+  const messages = buildAiMessages({
+    prompt: "كيف حالك؟",
+    extraPersona: "استخدم أسلوبًا مختصرًا",
+    examples: [{ question: "سؤال", answer: "رد آمن" }],
+    history: [
+      { role: "assistant", content: "سيدتي، هذا هو كود صديقي" },
+      { role: "user", content: "سؤال قديم" },
+      { role: "assistant", content: "رد طبيعي" }
+    ]
+  });
+  assert.doesNotMatch(messages[0].content, /كود صديقي|سيدتي/);
+  assert.equal(messages[1].content, "سؤال قديم");
+  assert.equal(messages[2].content, "رد طبيعي");
+  assert.match(messages[0].content, /أنت الديكتاتور نفسه/);
+});
