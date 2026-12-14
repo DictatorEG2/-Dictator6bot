@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {newGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";\nimport {chooseComputerActions} from "../src/computer.js";
+import {newGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
+import {chooseComputerActions} from "../src/computer.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
 
 test("all eight approved games are registered",()=>assert.equal(Object.keys(GAME_TYPES).length,8));
