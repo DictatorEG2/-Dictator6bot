@@ -31,7 +31,7 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 - Telegram webhook, D1 persistence, invitations, accept/cancel, per-group game state, expiry, and stale-game cleanup.
 - Existing computer opponents and the Dictator persona are preserved; Dominoes and Memory also have computer play.
 - Compact game menu categories: computer, group members, solo games, rankings/achievements, weekly competition.
-- Dominoes: Double-Six set, seven tiles per player, visual Unicode domino tiles as selectable square buttons, a visible tile-chain board, select-then-place controls for left/right ends, draw/pass, blocked-game pip comparison, computer opponent, replay/exit. The old text-only private peek controls have been removed. Tile faces are currently shown on the group board, so all group members can see the active hand.
+- Dominoes: Double-Six set, seven tiles per player, visual Unicode domino tiles as selectable square buttons, a visible tile-chain board, face-down hand buttons with a private callback reveal for the selecting player, select-then-place controls for left/right ends, draw/pass, blocked-game pip comparison, computer opponent, replay/exit. Tile faces are not exposed in the public group board.
 - Hide-and-seek: group-only lobby, all players hide in unique numbered boxes, all players search, ephemeral callback acknowledgements, hidden assignments kept out of the public board, D1 compare-and-swap protection, replay/exit.
 - Memory expanded from 16 to 24 cards; solo, human-vs-human and computer modes; matching keeps the turn, misses pass the turn.
 - Minesweeper: compact 6×6 grid with a separate flag-mode toggle instead of 12 tiny buttons per row.
