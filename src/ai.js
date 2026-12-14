@@ -50,7 +50,7 @@ export const UNITED_NATIONS_LAWS = {
 
 export function getUnitedNationsLaw(value) {
   const input = String(value || "").trim();
-  if (/^(?:بنود القانون|قانون الأمم المتحدة|قانون الامم المتحدة|اعرض القانون)$/i.test(input)) return Object.values(UNITED_NATIONS_LAWS).join("\\n");
+  if (/^(?:بنود القانون|قانون الأمم المتحدة|قانون الامم المتحدة|اعرض القانون)$/i.test(input)) return Object.values(UNITED_NATIONS_LAWS).join("\n");
   const match = input.match(/^(?:قانون\s+الأمم\s+المتحدة\s+)?البند\s*(\d+)\s*[.!؟،]?$/i);
   if (!match) return null;
   const number = Number(match[1]);
