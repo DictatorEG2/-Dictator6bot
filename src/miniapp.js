@@ -13,13 +13,10 @@ async function authenticate(initData, botToken) {
   const check = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => k + "=" + v).join("\n");
   const secret = await hmac(encoder.encode("WebAppData"), encoder.encode(botToken));
   const expected = hex(await hmac(secret, encoder.encode(check)));
-  if (expected.length !== hash.length || !crypto.subtle.timingSafeEqual) {
-    if (expected !== hash) throw new Error("تعذر التحقق من جلسة تيليجرام.");
-  } else {
-    const a = encoder.encode(expected), b = encoder.encode(hash);
-    let diff = 0; for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
-    if (diff) throw new Error("تعذر التحقق من جلسة تيليجرام.");
-  }
+  if (expected.length !== hash.length) throw new Error("تعذر التحقق من جلسة تيليجرام.");
+  const a = encoder.encode(expected), b = encoder.encode(hash);
+  let diff = 0; for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  if (diff) throw new Error("تعذر التحقق من جلسة تيليجرام.");
   const authDate = Number(params.get("auth_date") || 0);
   if (!authDate || Math.abs(Date.now() / 1000 - authDate) > 86400) throw new Error("انتهت صلاحية الجلسة. أغلق اللعبة وافتحها مجددًا.");
   let user;
@@ -54,7 +51,7 @@ export async function handleMiniAppRequest(request, env) {
     const body = await request.json();
     const user = await authenticate(body.initData, env.BOT_TOKEN);
     await schema(env.DB);
-    if (url.pathname === "/api/session") return json({ user });
+    if (url.pathname === "/api/session") return json({ user, botUsername: env.BOT_USERNAME || "Dictator6bot" });
     if (url.pathname === "/api/games") {
       const id = uid();
       const state = { id, status: "lobby", hostId: user.id, players: [{ id: user.id, name: user.name, color: colors[0] }], positions: [0], turn: 0, lastRoll: null, winner: null };
