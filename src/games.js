@@ -207,6 +207,22 @@ export function renderGame(s) {
     text:"🚢 معركة السفن\nالدور: "+turn+"\nاستهدف شبكة اللاعب الآخر:"+(s.lastShot?"\nآخر استهداف بواسطة "+s.players[s.lastShot.player].name+": "+(s.lastShot.hit?"💥 إصابة":"🌊 لم تصب"):""),
     keyboard:Array.from({length:5},(_,r)=>Array.from({length:5},(_,c)=>({text:s.shots[s.turn][r*5+c]?(s.ships[other(s.turn)][r*5+c]?"💥":"🌊"):"▫️",callback_data:"move:"+(r*5+c)})))
   };
+  if(s.type==="snakes") {
+    const board=[];
+    for(let row=9;row>=0;row--) {
+      const nums=Array.from({length:10},(_,i)=>row*10+i+1);
+      if(row%2===1) nums.reverse();
+      board.push(nums.map(n=>{
+        const occupants=s.positions.map((p,i)=>p===n?s.players[i].name.slice(0,1):"").filter(Boolean).join("");
+        return {text:occupants||String(n),callback_data:"noop"};
+      }));
+    }
+    const status=s.lastRoll?("\n"+s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" وانتقل من "+s.lastRoll.from+" إلى "+s.lastRoll.to+(s.lastRoll.overshoot?" (تحتاج رقمًا مضبوطًا للوصول إلى 100)":"")):"";
+    if(!s.started) return {text:"🐍🪜 السلم والثعبان\nاللاعبون: "+s.players.map(p=>p.name).join("، ")+" ("+s.players.length+"/4)\nينضم اللاعبون أولًا، ثم يبدأ صاحب التحدي."+status,
+      keyboard:[[{text:"➕ انضمام للمباراة",callback_data:"join:game"},{text:"▶️ ابدأ اللعب",callback_data:"begin:game"}]]};
+    return {text:"🐍🪜 السلم والثعبان\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+p.name+": "+s.positions[i]+"/100").join("\n")+status+"\nالدور: "+turn,
+      keyboard:[[{text:"🎲 ارْمِ النرد",callback_data:"move:roll"}],...board]};
+  }
   if(s.type==="word") {
     const letters=["ا","ب","ت","ث","ج","ح","خ","د","ر","س","ش","ص","ع","ف","ق","ك","ل","م","ن","ه","و","ي"];
     return {text:"🔤 تخمين الكلمات\nالتلميح: "+s.hint+"\nالكلمة: "+[...s.answer].map(ch=>s.guessed.includes(ch)?ch:"＿").join(" ")+"\nالأخطاء: "+s.mistakes+"/6\nالدور: "+turn,keyboard:Array.from({length:3},(_,r)=>letters.slice(r*8,r*8+8).map(ch=>({text:s.guessed.includes(ch)?"·":ch,callback_data:"move:"+ch})))};
