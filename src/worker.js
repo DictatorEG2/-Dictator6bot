@@ -24,7 +24,7 @@ async function startAgainstComputer(env,chat,user,type){
 }
 async function playComputerTurns(state){
  let s=state,result=null,steps=0;
- while(s.players[s.turn]?.isBot&&steps++<3){
+ while(s.players[s.turn]?.isBot&&steps++<24){
   const actions=chooseComputerActions(s);
   if(!actions.length)break;
   for(const action of actions){const r=applyMove(s,s.players[s.turn].id,action);s=r.state;if(r.result){result=r;break;}}
