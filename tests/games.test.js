@@ -427,7 +427,7 @@ test("Dominoes selects a tile and then places it on the selected end",()=>{
 });
 test("Snakes board keeps both pawns visible and draws ladder segments across squares",()=>{
  let s=newGame("snakes",a,b);s.started=true;s.positions=[5,38];
- const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
+ const view=renderGame(s),cells=view.keyboard.slice(0,10).flat().map(x=>x.text);
  assert.ok(cells.some(x=>x.includes("🟢5")));assert.ok(cells.some(x=>x.includes("🔴38")));
  assert.ok(cells.some(x=>x.includes("🪜")));assert.ok(cells.some(x=>x.includes("╫")));assert.ok(cells.some(x=>x.includes("🔝")));
 });
@@ -450,7 +450,7 @@ test("Snakes and Ladders keeps pawns visible while players make repeated moves",
    const player=s.players[s.turn];
    s=applyMove(s,player.id,"roll").state;
    const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
-   for(let p=0;p<s.players.length;p++)if(s.positions[p]>0)assert.ok(cells.some(x=>x.includes(["🟢","🔴","🔵","🟡"][p]+s.positions[p])));
+   for(let p=0;p<s.players.length;p++)if(s.positions[p]>0){assert.ok(cells.some(x=>x.includes(["🟢","🔴","🔵","🟡"][p])));assert.ok(view.text.includes(s.players[p].name+": "+s.positions[p]+"/100"));}
   }
  }finally{Math.random=original;}
 });
