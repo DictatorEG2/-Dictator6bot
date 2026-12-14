@@ -468,14 +468,16 @@ export function renderGame(s) {
     const counts=s.players.map((p,i)=>p.name+": "+s.hands[i].length+" قطعة").join("\n");
     const hand=s.hands[s.turn],moves=[];
     hand.forEach((tile,i)=>{
-      if(!s.chain.length)moves.push([{text:"قطعة "+(i+1),callback_data:"move:tile:"+i+":start"}]);
+      const row=[{text:"👁️ كشف "+(i+1),callback_data:"peek:"+i}];
+      if(!s.chain.length)row.push({text:"العب "+(i+1),callback_data:"move:tile:"+i+":start"});
       else {
-        if(tile.includes(s.chain[0][0]))moves.push([{text:"قطعة "+(i+1)+" ←",callback_data:"move:tile:"+i+":left"}]);
-        if(tile.includes(s.chain.at(-1)[1]))moves.push([{text:"قطعة "+(i+1)+" →",callback_data:"move:tile:"+i+":right"}]);
+        if(tile.includes(s.chain[0][0]))row.push({text:"يسار "+(i+1),callback_data:"move:tile:"+i+":left"});
+        if(tile.includes(s.chain.at(-1)[1]))row.push({text:"يمين "+(i+1),callback_data:"move:tile:"+i+":right"});
       }
+      if(row.length>1)moves.push(row);else moves.push([row[0]]);
     });
     if(!moves.length)moves.push([{text:s.stock.length?"سحب قطعة":"تمرير الدور",callback_data:"move:draw"}]);
-    return {text:"🁣 الدومينو — Double Six\nالسلسلة: "+chain+"\n"+counts+"\nالمخزون: "+s.stock.length+" | الدور: "+turn+"\nاختر رقم القطعة؛ قيم القطع مخفية عن بقية اللاعبين.",keyboard:moves};
+    return {text:"🁣 الدومينو — Double Six\nالسلسلة: "+chain+"\n"+counts+"\nالمخزون: "+s.stock.length+" | الدور: "+turn+"\nاكشف قيمة أي قطعة بزر 👁️ (ستظهر لك وحدك)، ثم العبها على الطرف المطابق.",keyboard:moves};
   }
   if(s.type==="rps") {
     const labels={rock:"✊ حجر",paper:"✋ ورقة",scissors:"✌️ مقص"};
