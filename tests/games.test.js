@@ -169,9 +169,28 @@ test("2048 merges adjacent equal tiles",()=>{
  let s=newGame("game2048",a,b);s.board=[2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
  s=applyMove(s,"1","left").state;assert.equal(s.board[0],4);assert.equal(s.score,4);
 });
-test("Rock Paper Scissors resolves a round and updates score",()=>{
+test("Rock Paper Scissors records both choices and shows the round winner",()=>{
  let s=newGame("rps",a,b);s=applyMove(s,"1","rock").state;
  const r=applyMove(s,"2","scissors");assert.equal(r.state.wins[0],1);
+ assert.deepEqual(r.state.lastRound,{round:1,choices:["rock","scissors"],winner:0,draw:false});
+ assert.match(renderGame(r.state).text,/فاز A بالجولة/);
+ assert.match(renderGame(r.state).text,/✊ حجر — ✌️ مقص/);
+ assert.equal(r.state.round,2);assert.deepEqual(r.state.choices,[null,null]);
+});
+test("Rock Paper Scissors records a tied round without awarding a point",()=>{
+ let s=newGame("rps",a,b);s=applyMove(s,"1","paper").state;
+ const r=applyMove(s,"2","paper");
+ assert.deepEqual(r.state.wins,[0,0]);assert.equal(r.state.lastRound.draw,true);
+ assert.match(renderGame(r.state).text,/تعادل في الجولة/);
+});
+test("Rock Paper Scissors ends only when a player reaches three points",()=>{
+ let s=newGame("rps",a,b);s.wins=[2,1];s=applyMove(s,"1","rock").state;
+ const r=applyMove(s,"2","scissors");assert.equal(r.result,"win");assert.equal(r.winner.id,"1");
+ assert.deepEqual(r.state.lastRound.choices,["rock","scissors"]);
+});
+test("Rock Paper Scissors rejects a second choice in the same turn",()=>{
+ let s=applyMove(newGame("rps",a,b),"1","rock").state;
+ assert.throws(()=>applyMove(s,"1","paper"),/ليس دورك/);
 });
 
 test("Snakes and Ladders renders a 100-square board with an integrated dice control",()=>{
