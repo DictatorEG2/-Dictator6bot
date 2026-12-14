@@ -364,3 +364,15 @@ test("Snakes and Ladders records ordinary movement squares",()=>{
   assert.equal(r.state.positions[0],2);
  }finally{Math.random=original;}
 });
+
+test("Snakes and Ladders records a snake descent separately from the rolled path",()=>{
+ let s=newGame("snakes",a,b);s.started=true;s.positions[0]=15;
+ const original=Math.random;Math.random=()=>0;
+ try{
+  const r=applyMove(s,"1","roll");
+  assert.deepEqual(r.state.lastRoll.path,[16]);
+  assert.equal(r.state.lastRoll.landed,16);
+  assert.deepEqual(r.state.lastRoll.transition,{type:"snake",from:16,to:6});
+  assert.equal(r.state.positions[0],6);
+ }finally{Math.random=original;}
+});
