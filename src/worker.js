@@ -43,7 +43,7 @@ async function callback(env,q){
  const [act,key]=String(q.data||"").split(":");
  const action=String(q.data||"").startsWith("move:")?String(q.data).slice(5):key;
  if(act==="new")return answer(env,q.id,"لتحدي لاعب في "+(GAME_TYPES[key]?.name||"اللعبة")+", رد على رسالته واكتب اسم اللعبة.");
- if(act==="ai"){try{await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,"بدأت مباراة ضد الكمبيوتر 🤖");}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
+ if(act==="ai"){try{await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,["mines","memory","game2048"].includes(key)?"بدأت اللعبة الفردية 🎯":"بدأت مباراة ضد الكمبيوتر 🤖");}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
  if(act==="noop")return answer(env,q.id,"");
  if(act==="accept"||act==="decline"){
   const inv=await env.DB.prepare("SELECT * FROM invitations WHERE id=? AND status='pending' AND created_at>=datetime('now','-15 minutes')").bind(key).first();if(!inv){await env.DB.prepare("UPDATE invitations SET status='expired' WHERE id=? AND status='pending'").bind(key).run();return answer(env,q.id,"الدعوة انتهت صلاحيتها أو تم التعامل معها.");}
