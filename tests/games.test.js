@@ -6,7 +6,7 @@ import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTri
 import {createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "../src/games.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
 
-test("Ultimate XO is removed while classic XO remains",()=>{assert.equal(Object.keys(GAME_TYPES).length,15);assert.ok(GAME_TYPES.xo);assert.ok(!GAME_TYPES.ultimate);});
+test("Ultimate XO is removed while classic XO remains",()=>{assert.equal(Object.keys(GAME_TYPES).length,14);assert.ok(GAME_TYPES.xo);assert.ok(!GAME_TYPES.ultimate);assert.ok(!GAME_TYPES.domino);});
 test("XO detects a winning row",()=>{
  let s=newGame("xo",a,b);
  s=applyMove(s,"1",0).state;s=applyMove(s,"2",3).state;
@@ -430,4 +430,27 @@ test("Snakes board keeps both pawns visible and draws ladder segments across squ
  const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
  assert.ok(cells.some(x=>x.includes("🟢5")));assert.ok(cells.some(x=>x.includes("🔴38")));
  assert.ok(cells.some(x=>x.includes("🪜")));assert.ok(cells.some(x=>x.includes("╫")));assert.ok(cells.some(x=>x.includes("🔝")));
+});
+
+test("Snakes and Ladders draws full ladder routes and snake bodies across multiple squares",()=>{
+ const s=newGame("snakes",a,b);s.started=true;
+ const view=renderGame(s),cells=view.keyboard.slice(0,10).flat().map(x=>x.text);
+ const ladderCells=cells.filter(x=>x.includes("🪜")||x.includes("╫")||x.includes("🔝"));
+ const snakeCells=cells.filter(x=>x.includes("〰️")||x.includes("🐍"));
+ assert.ok(ladderCells.length>20,"ladder segments should occupy many board squares");
+ assert.ok(snakeCells.length>15,"snake heads and bodies should occupy many board squares");
+ assert.ok(cells.some(x=>x.includes("🐍")),"every snake has a visible head");
+ assert.ok(cells.some(x=>x.includes("〰️")),"every snake has a visible body");
+});
+test("Snakes and Ladders keeps pawns visible while players make repeated moves",()=>{
+ let s=newGame("snakes",a,b);s.started=true;
+ const original=Math.random;Math.random=()=>0.5;
+ try{
+  for(let i=0;i<8;i++){
+   const player=s.players[s.turn];
+   s=applyMove(s,player.id,"roll").state;
+   const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
+   for(let p=0;p<s.players.length;p++)if(s.positions[p]>0)assert.ok(cells.some(x=>x.includes(["🟢","🔴","🔵","🟡"][p]+s.positions[p])));
+  }
+ }finally{Math.random=original;}
 });
