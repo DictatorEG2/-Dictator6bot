@@ -37,7 +37,7 @@ async function playComputerTurns(state){
  return result||{state:s};
 }
 async function start(env,inv,msg){
- const s=activateGame(newGame(inv.game_type,{id:inv.challenger_id,name:inv.challenger_name},{id:inv.opponent_id,name:inv.opponent_name}));const game=uid(),v=renderGame(s);
+ const s=newGame(inv.game_type,{id:inv.challenger_id,name:inv.challenger_name},{id:inv.opponent_id,name:inv.opponent_name});const game=uid(),v=renderGame(s);
  const sent=await api(env,"sendMessage",{chat_id:inv.chat_id,text:v.text,reply_markup:{inline_keyboard:v.keyboard}});
  const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر إرسال لوحة اللعبة إلى تيليجرام");const mid=payload.result.message_id;
  await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(game,inv.chat_id,mid,inv.game_type,inv.challenger_id,inv.challenger_name,inv.opponent_id,inv.opponent_name,inv.challenger_id,JSON.stringify(s)).run();
