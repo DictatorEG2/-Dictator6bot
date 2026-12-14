@@ -6,12 +6,12 @@ const edit=(env,chat_id,message_id,v)=>api(env,"editMessageText",{chat_id,messag
 const uid=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
 const uname=u=>[u.first_name,u.last_name].filter(Boolean).join(" ")||u.username||String(u.id);
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-async function menu(env,chat){const rows=Object.entries(GAME_TYPES).map(([k,g])=>[{text:g.name,callback_data:"new:"+k}]);return send(env,chat,"🎮 الألعاب المتاحة\\n"+Object.values(GAME_TYPES).map(g=>"• "+g.name+": "+g.help).join("\\n"),rows);}
+async function menu(env,chat){const rows=Object.entries(GAME_TYPES).map(([k,g])=>[{text:g.name,callback_data:"new:"+k}]);return send(env,chat,"🎮 الألعاب المتاحة\n"+Object.values(GAME_TYPES).map(g=>"• "+g.name+": "+g.help).join("\n"),rows);}
 async function invite(env,m,type){
  const target=m.reply_to_message&&m.reply_to_message.from,from=m.from;if(!target)return send(env,m.chat.id,"رد على رسالة اللاعب الذي تريد تحديه.",[]);
  if(target.is_bot||String(target.id)===String(from.id))return send(env,m.chat.id,"اختار لاعبًا آخر.",[]);
  const key=uid();await env.DB.prepare("INSERT INTO invitations(id,chat_id,game_type,challenger_id,challenger_name,opponent_id,opponent_name) VALUES(?,?,?,?,?,?,?)").bind(key,String(m.chat.id),type,String(from.id),uname(from),String(target.id),uname(target)).run();
- return send(env,m.chat.id,"🎯 تحدي "+GAME_TYPES[type].name+"\\n"+esc(uname(from))+" يتحدى "+esc(uname(target))+".\\n"+GAME_TYPES[type].help+"\\nهل تقبل؟",[[{text:"✅ موافق",callback_data:"accept:"+key},{text:"❌ إلغاء",callback_data:"decline:"+key}]]);
+ return send(env,m.chat.id,"🎯 تحدي "+GAME_TYPES[type].name+"\n"+esc(uname(from))+" يتحدى "+esc(uname(target))+".\n"+GAME_TYPES[type].help+"\nهل تقبل؟",[[{text:"✅ موافق",callback_data:"accept:"+key},{text:"❌ إلغاء",callback_data:"decline:"+key}]]);
 }
 async function start(env,inv,msg){
  const s=newGame(inv.game_type,{id:inv.challenger_id,name:inv.challenger_name},{id:inv.opponent_id,name:inv.opponent_name}),game=uid(),v=renderGame(s);
@@ -36,7 +36,7 @@ async function callback(env,q){
    const res=applyMove(JSON.parse(g.state_json),q.from.id,key),done=res.result==="win"||res.result==="draw",next=res.state.players[res.state.turn].id;
    await env.DB.prepare("UPDATE games SET state_json=?,turn_id=?,status=?,winner_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(JSON.stringify(res.state),String(next),res.result==="win"?"finished":res.result==="draw"?"draw":"active",res.winner?.id||null,g.id).run();
    await answer(env,q.id,res.message||"تم.");
-   const v=renderGame(res.state);if(done){v.text+="\\n"+(res.result==="draw"?"🤝 تعادل":"🏆 الفائز: "+esc(res.winner.name));v.keyboard=[];if(res.winner)await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,wins) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET wins=wins+1,user_name=excluded.user_name").bind(g.chat_id,String(res.winner.id),res.winner.name).run();}
+   const v=renderGame(res.state);if(done){v.text+="\n"+(res.result==="draw"?"🤝 تعادل":"🏆 الفائز: "+esc(res.winner.name));v.keyboard=[];if(res.winner)await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,wins) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET wins=wins+1,user_name=excluded.user_name").bind(g.chat_id,String(res.winner.id),res.winner.name).run();}
    await edit(env,q.message.chat.id,q.message.message_id,v);
   }catch(e){await answer(env,q.id,e.message||"حركة غير صالحة");}
  }
