@@ -2,6 +2,7 @@ import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,getSnakesRouteSquar
 import {chooseComputerActions} from "./computer.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
 import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,getKnownReply} from "./ai.js";
+import {handleMiniAppRequest} from "./miniapp.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{}),...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
@@ -79,7 +80,8 @@ async function menu(env,chat){
   [{text:"👥 اللعب مع الأعضاء",callback_data:"menu:group"}],
   [{text:"🧠 الألعاب الفردية",callback_data:"menu:solo"}],
   [{text:"🏆 الترتيب والإنجازات",callback_data:"menu:rank"}],
-  [{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}]
+  [{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}],
+  [{text:"🎮 فتح Mini App",url:"https://t.me/"+(env.BOT_USERNAME||"Dictator6bot")+"?start=miniapp"}]
  ];
  return send(env,chat,"🎮 الديكتاتور 6 — اختر ساحة اللعب:",rows);
 }
@@ -340,9 +342,14 @@ const botReplies=["نعم؟ ارفع تقريرك، القائد الأعلى ي
 const warReplies=["أخيرًا! حالة التأهب القصوى. أيها الجنود، استعدوا… لن نعود إلا وقد حُسمت المعركة 😤","حرب؟ جهّزوا القوات وأعيدوا ترتيب الصفوف. القيادة العليا ستتولى الأمر 😏","إعلان التعبئة! لا تراجع قبل تحقيق الهدف 🙂"];
 const boastReplies=["نصف العالم؟ يبدو أنك تتحدث عن إنجازات القيادة العليا… لا عن إنجازاتك 😏","لا أعرفك؟ سجّل اسمك أولًا في سجلات التاريخ، ثم اطلب مقابلة القائد 🙂","احتلال نصف العالم؟ أرقام متواضعة… أعد حساباتك قبل التفاخر 😤"];
 const challengeReplies=["تتحدّى الديكتاتور؟ طلبك وصل إلى القيادة العليا… انتظر الرد إن كنت مستعدًا 😏","التحدي مقبول من حيث المبدأ؛ لكن لا تلُم القيادة إذا تحولت المواجهة إلى درس 🙂","ارفع مستوى استعدادك أولًا، فأنت تطلب مواجهة القائد الأعلى 😤"];
-async function message(env,m){
+async function message(env,m,baseUrl){
  if(!m.chat||!m.from||m.from.is_bot)return;
  if(m.chat.type==="private"){
+  const raw=String(m.text||"").trim();
+  if(/^\\/(?:start|app)(?:@\\w+)?(?:\\s|$)/i.test(raw)){
+   const appUrl=(baseUrl||"").replace(/\\/$/,"")+"/";
+   return send(env,m.chat.id,"مرحبًا بك في ساحة ألعاب الديكتاتور. افتح اللعبة من الزر التالي 🙂",[[{text:"🎮 فتح ساحة الألعاب",web_app:{url:appUrl}}]],m.message_id);
+  }
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
   if(!creator)return;
   const handled=await handleAiTraining(env,m);
@@ -363,11 +370,14 @@ async function message(env,m){
  if(m.reply_to_message&&gameType)return invite(env,m,gameType);
 }
 export default {async fetch(req,env){
+ const url=new URL(req.url);
+ if(req.method==="GET"&&env.ASSETS)return env.ASSETS.fetch(req);
+ if(req.method==="POST"&&url.pathname.startsWith("/api/"))return handleMiniAppRequest(req,env);
  if(req.method==="GET")return new Response("Dictator Games Bot is running.");
  if(req.method!=="POST")return new Response("Method not allowed",{status:405});
  if(!env.BOT_TOKEN||!env.DB||!env.WEBHOOK_SECRET)return new Response("Missing required Worker configuration",{status:500});
  if(req.headers.get("X-Telegram-Bot-Api-Secret-Token")!==env.WEBHOOK_SECRET)return new Response("Unauthorized",{status:401});
  let u;try{u=await req.json();}catch{return new Response("Bad JSON",{status:400});}
- try{if(u.callback_query)await callback(env,u.callback_query);else if(u.message)await message(env,u.message);}catch(e){console.error(e);if(u.callback_query?.id){try{await answer(env,u.callback_query.id,"حدث خطأ أثناء تنفيذ الأمر. حاول مرة أخرى.");}catch{}}}
+ try{if(u.callback_query)await callback(env,u.callback_query);else if(u.message)await message(env,u.message,url.origin);}catch(e){console.error(e);if(u.callback_query?.id){try{await answer(env,u.callback_query.id,"حدث خطأ أثناء تنفيذ الأمر. حاول مرة أخرى.");}catch{}}}
  return new Response("ok");
 }};
