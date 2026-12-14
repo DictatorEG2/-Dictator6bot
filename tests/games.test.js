@@ -94,8 +94,12 @@ test("computer chooses an immediate XO win",()=>{
  s.board=["O","O","","X","X","","","",""];s.turn=1;
  assert.deepEqual(chooseComputerActions(s),["2"]);
 });
-test("computer can choose a legal chess move",()=>{
- const s=newGame("chess",a,{id:"computer",name:"الكمبيوتر",isBot:true});s.turn=1;
+test("computer can choose a legal chess move after the human turn",()=>{
+ const computer={id:"computer",name:"الكمبيوتر",isBot:true};
+ let s=newGame("chess",a,computer);
+ s=applyMove(s,"1","e2").state;
+ s=applyMove(s,"1","e4").state;
+ assert.equal(s.turn,1);
  const actions=chooseComputerActions(s);
  assert.equal(actions.length,2);
  const selected=applyMove(s,"computer",actions[0]).state;
