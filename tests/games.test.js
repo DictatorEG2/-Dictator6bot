@@ -32,9 +32,9 @@ test("chess requires selecting then moving a piece",()=>{
 });
 test("checkers allows a basic diagonal opening move",()=>{
  let s=newGame("checkers",a,b);
- s=applyMove(s,"1",41).state;
- s=applyMove(s,"1",32).state;
- assert.equal(s.board[32],"r");assert.equal(s.turn,1);
+ s=applyMove(s,"1",40).state;
+ s=applyMove(s,"1",33).state;
+ assert.equal(s.board[33],"r");assert.equal(s.turn,1);
 });
 test("dots and boxes awards a completed square and grants another turn",()=>{
  let s=newGame("dots",a,b);
