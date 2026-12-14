@@ -7,7 +7,14 @@ export const GAME_TYPES = {
   checkers: { name: "الداما ⚫🔴", help: "حرّك قطعك قطريًا واقفز فوق قطع الخصم لالتقاطها. التقط كل قطعه للفوز." },
   dots: { name: "النقاط والمربعات ✏️", help: "اختر خطًا بين نقطتين؛ من يُكمل مربعًا يأخذه ويلعب مرة أخرى." },
   battleship: { name: "معركة السفن 🚢", help: "استهدف خانات شبكة خصمك المخفية. أغرق سفنه كلها لتفوز." },
-  word: { name: "تخمين الكلمات 🔤", help: "خمّن حروف الكلمة من التلميح قبل نفاد محاولاتك." },
+  word: { name: "المشنقة 🔤", help: "خمّن حروف الكلمة من التلميح قبل نفاد محاولاتك." },
+  ludo: { name: "لودو 🎲", help: "أخرج قطعك برمية 6، وحرّكها حتى تصل إلى البيت قبل خصمك." },
+  mines: { name: "كاسحة الألغام 💣", help: "افتح الخانات الآمنة واستخدم الأرقام لمعرفة أماكن الألغام." },
+  mastermind: { name: "فك الشفرة 🧠", help: "اكتشف تسلسل الألوان السري خلال 10 محاولات." },
+  memory: { name: "لعبة الذاكرة 🃏", help: "اكشف البطاقات وابحث عن الأزواج المتطابقة." },
+  game2048: { name: "2048 🔢", help: "ادمج الأرقام المتساوية باستخدام الأسهم حتى تصل إلى 2048." },
+  ultimate: { name: "Ultimate XO ❌⭕", help: "اربح اللوحات الصغيرة لتفوز باللوحة الكبيرة." },
+  rps: { name: "حجر ورقة مقص ✊", help: "اختر حجرًا أو ورقة أو مقصًا وتغلب على خصمك." },
   snakes: { name: "السلم والثعبان 🐍🪜", help: "ارمِ النرد واصعد السلالم؛ احذر الثعابين! أول لاعب يصل إلى 100 يفوز. من 2 إلى 4 لاعبين." }
 };
 
@@ -60,10 +67,23 @@ export function newGame(type, p1, p2) {
     snakesMap:{16:6,47:26,49:11,56:53,62:19,64:60,87:24,93:73,95:75,98:78},
     ladders:{1:38,4:14,9:31,21:42,28:84,36:44,51:67,71:91,80:100}};
   if(type==="word") {
-    const words=[["قمر","شيء نراه في السماء ليلًا"],["مدرسة","مكان نتعلم فيه"],["مفتاح","نستخدمه لفتح الباب"],["تفاحة","فاكهة قد تكون حمراء"],["حاسوب","جهاز للعمل والتعلم"]];
+    const words=[["قمر","شيء نراه في السماء ليلًا"],["مدرسة","مكان نتعلم فيه"],["مفتاح","نستخدمه لفتح الباب"],["تفاحة","فاكهة قد تكون حمراء"],["حاسوب","جهاز للعمل والتعلم"],["مكتبة","مكان مليء بالكتب"],["طائرة","وسيلة نقل تطير"],["برتقال","فاكهة حمضية"]];
     const [answer,hint]=words[Math.floor(Math.random()*words.length)];
     return {...base,answer,hint,guessed:[],mistakes:0};
   }
+  if(type==="ludo") return {...base,tokens:[[-1,-1,-1,-1],[-1,-1,-1,-1]],dice:null,finished:[0,0],trackLength:52,homeLength:6};
+  if(type==="mines") {
+    const cells=36,mines=[];
+    while(mines.length<6){const n=Math.floor(Math.random()*cells);if(!mines.includes(n))mines.push(n);}
+    const counts=Array(cells).fill(0);
+    for(const n of mines)for(let r=-1;r<=1;r++)for(let c=-1;c<=1;c++){const y=Math.floor(n/6)+r,x=n%6+c;if(y>=0&&y<6&&x>=0&&x<6)counts[y*6+x]++;}
+    return {...base,mines,counts,opened:[],flags:[],safeLeft:30};
+  }
+  if(type==="mastermind") return {...base,secret:Array.from({length:4},()=>Math.floor(Math.random()*6)),draft:[],guesses:[],maxGuesses:10};
+  if(type==="memory") {const cards=[0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7];for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}return {...base,cards,revealed:[],matched:[],moves:0};}
+  if(type==="game2048") {const board=Array(16).fill(0);for(let i=0;i<2;i++){let n=Math.floor(Math.random()*16);while(board[n])n=Math.floor(Math.random()*16);board[n]=Math.random()<0.9?2:4;}return {...base,board,score:0};}
+  if(type==="ultimate") return {...base,board:Array(81).fill(""),small:Array(9).fill(""),active:null};
+  if(type==="rps") return {...base,choices:[null,null],round:1,wins:[0,0]};
   throw new Error("لعبة غير معروفة");
 }
 
