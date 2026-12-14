@@ -13,7 +13,6 @@ export const GAME_TYPES = {
   mastermind: { name: "فك الشفرة 🧠", help: "اكتشف تسلسل الألوان السري خلال 10 محاولات." },
   memory: { name: "لعبة الذاكرة 🃏", help: "اكشف البطاقات وابحث عن الأزواج المتطابقة." },
   game2048: { name: "2048 🔢", help: "ادمج الأرقام المتساوية باستخدام الأسهم حتى تصل إلى 2048." },
-  ultimate: { name: "Ultimate XO ❌⭕", help: "اربح اللوحات الصغيرة لتفوز باللوحة الكبيرة." },
   rps: { name: "حجر ورقة مقص ✊", help: "اختر حجرًا أو ورقة أو مقصًا وتغلب على خصمك." },
   snakes: { name: "السلم والثعبان 🐍🪜", help: "ارمِ النرد واصعد السلالم؛ احذر الثعابين! أول لاعب يصل إلى 100 يفوز. من 2 إلى 4 لاعبين." }
 };
@@ -82,7 +81,6 @@ export function newGame(type, p1, p2) {
   if(type==="mastermind") return {...base,secret:Array.from({length:4},()=>Math.floor(Math.random()*6)),draft:[],guesses:[],maxGuesses:10};
   if(type==="memory") {const cards=[0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7];for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}return {...base,cards,revealed:[],matched:[],moves:0};}
   if(type==="game2048") {const board=Array(16).fill(0);for(let i=0;i<2;i++){let n=Math.floor(Math.random()*16);while(board[n])n=Math.floor(Math.random()*16);board[n]=Math.random()<0.9?2:4;}return {...base,board,score:0};}
-  if(type==="ultimate") return {...base,board:Array(81).fill(""),small:Array(9).fill(""),active:null};
   if(type==="rps") return {...base,choices:[null,null],round:1,wins:[0,0]};
   throw new Error("لعبة غير معروفة");
 }
@@ -281,17 +279,6 @@ export function applyMove(state, playerId, action) {
     const canMove=s.board.some(v=>!v)||s.board.some((v,i)=>(i%4<3&&v===s.board[i+1])||(Math.floor(i/4)<3&&v===s.board[i+4]));
     if(!canMove)return {state:s,result:"loss",loser:s.players[idx],message:"لا توجد حركات متاحة. انتهت اللعبة."};
     keepTurn=true;
-  } else if(s.type==="ultimate") {
-    const n=Number(action);if(!Number.isInteger(n)||n<0||n>=81)throw new Error("خانة غير صحيحة");
-    const board=Math.floor(n/9),cell=n%9;
-    if(s.small[board]||s.board[n])throw new Error("هذه الخانة غير متاحة");
-    if(s.active!==null&&s.active!==board)throw new Error("يجب اللعب في اللوحة المحددة");
-    s.board[n]=mark;
-    if(hasLine(s.board.slice(board*9,board*9+9),mark,3,3,3))s.small[board]=mark;
-    else if(s.board.slice(board*9,board*9+9).every(Boolean))s.small[board]="D";
-    if(hasLine(s.small,mark,3,3,3))return {state:s,result:"win",winner:s.players[idx]};
-    if(s.small.every(Boolean))return {state:s,result:"draw"};
-    s.active=s.small[cell]?null:cell;
   } else if(s.type==="rps") {
     const choice=String(action);if(!["rock","paper","scissors"].includes(choice))throw new Error("اختيار غير صحيح");
     if(s.choices[idx])throw new Error("اخترت بالفعل");
@@ -364,12 +351,12 @@ export function renderGame(s) {
   if(s.type==="ludo") {
     const track=Array(52).fill("");
     s.tokens.forEach((row,p)=>row.forEach(progress=>{
-      if(progress>=0&&progress<52){const cell=(progress+(p*13))%52;track[cell]+=(p===0?"🟢":"🔴");}
+      if(progress>=0&&progress<52){const cell=(progress+(p*13))%52;track[cell]+=(["🟢","🔴","🔵","🟡"][p]||"⚪");}
     }));
     const board=Array.from({length:4},(_,r)=>track.slice(r*13,r*13+13).map((v,c)=>({text:v||String(r*13+c+1),callback_data:"noop"})));
-    const tokens=s.tokens.map((row,i)=>"●"+(i+1)+" "+s.players[i].name+": "+row.map((p,j)=>p===-1?"🏠":p===57?"🏁":String(p)).join(" | ")).join("\\n");
+    const tokens=s.tokens.map((row,i)=>"●"+(i+1)+" "+s.players[i].name+": "+row.map((p,j)=>p===-1?"🏠":p===57?"🏁":String(p)).join(" | ")).join("\n");
     const controls=s.dice===null?[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]:[[ {text:"🎲 النرد: "+s.dice,callback_data:"noop"} ],s.tokens[s.turn].map((p,i)=>({text:"قطعة "+(i+1)+(p===-1?" 🏠":p===57?" 🏁":" ("+p+")"),callback_data:p===57||(p===-1&&s.dice!==6)?"noop":"move:token:"+i}))];
-    return {text:"🎲 لودو — مسار 52 خانة\\n"+tokens+"\\nالدور: "+turn+(s.dice===null?"":"\\nنتيجة النرد: "+s.dice+" — اختر القطعة."),keyboard:board.concat(controls)};
+    return {text:"🎲 لودو — مسار 52 خانة\n"+tokens+"\nالدور: "+turn+(s.dice===null?"\nاضغط رمي النرد، ثم اختر رقم القطعة من الأزرار.":"\nنتيجة النرد: "+s.dice+" — اختر القطعة المناسبة."),keyboard:board.concat(controls)};
   }
   if(s.type==="mines") return {text:"💣 كاسحة الألغام\nافتح الخانات الآمنة. الأرقام تخبرك بعدد الألغام المجاورة.\nالخانات المفتوحة: "+s.opened.length+"/30\n"+Array.from({length:6},(_,r)=>s.counts.slice(r*6,r*6+6).map((v,c)=>s.opened.includes(r*6+c)?(s.mines.includes(r*6+c)?"💥":v?" "+v+" ":"▫️"):(s.flags.includes(r*6+c)?"🚩":"⬜")).join(" ")).join("\n"),keyboard:Array.from({length:6},(_,r)=>Array.from({length:6},(_,col)=>{const n=r*6+col,shown=s.opened.includes(n),label=shown?(s.counts[n]||"·"):s.flags.includes(n)?"🚩":"⬜";return [{text:label,callback_data:"move:open:"+n},{text:"🚩",callback_data:"move:flag:"+n}];}).flat())};
   if(s.type==="mastermind") {
@@ -379,7 +366,6 @@ export function renderGame(s) {
   }
   if(s.type==="memory") return {text:"🃏 الذاكرة\nالحركات: "+s.moves+"\nالأزواج المكتشفة: "+(s.matched.length/2)+"/8\n"+(s.revealed.length?"البطاقات المكشوفة: "+s.revealed.map(n=>n+1).join(" و "):"اكشف بطاقتين للبحث عن زوج."),keyboard:Array.from({length:4},(_,r)=>Array.from({length:4},(_,col)=>{const n=r*4+col,shown=s.matched.includes(n)||s.revealed.includes(n);return {text:shown?["🍎","🍋","🍇","🍒","⭐","🌙","⚽","🎈"][s.cards[n]]:"🂠",callback_data:"move:"+n};}))};
   if(s.type==="game2048") return {text:"🔢 2048\nالنقاط: "+s.score+"\n"+Array.from({length:4},(_,r)=>s.board.slice(r*4,r*4+4).map(v=>v?String(v).padStart(4," "):"   ·").join(" | ")).join("\n"),keyboard:[[{text:"⬆️",callback_data:"move:up"}],[{text:"⬅️",callback_data:"move:left"},{text:"⬇️",callback_data:"move:down"},{text:"➡️",callback_data:"move:right"}]]};
-  if(s.type==="ultimate") return {text:"❌⭕ Ultimate XO\nالدور: "+turn+"\n"+Array.from({length:3},(_,br)=>Array.from({length:3},(_,bc)=>{const b=br*3+bc;return "【"+(s.small[b]||s.board.slice(b*9,b*9+9).map(v=>v||"·").join(""))+"】";}).join(" ")).join("\n")+"\n"+(s.active===null?"العب في أي لوحة متاحة.":"العب في اللوحة "+(s.active+1)),keyboard:Array.from({length:9},(_,r)=>Array.from({length:9},(_,col)=>{const n=r*9+col,b=Math.floor(n/9);return {text:s.board[n]||"·",callback_data:"move:"+n};}))};
   if(s.type==="rps") return {text:"✊ حجر ورقة مقص\nالجولة: "+s.round+"\nالنتيجة: "+s.players[0].name+" "+s.wins[0]+" - "+s.wins[1]+" "+s.players[1].name+"\n"+(s.choices[s.turn]?"في انتظار الخصم...":"اختر حركتك."),keyboard:[[{text:"✊ حجر",callback_data:"move:rock"},{text:"✋ ورقة",callback_data:"move:paper"},{text:"✌️ مقص",callback_data:"move:scissors"}]]};
   return {text:"لعبة",keyboard:[]};
 }
