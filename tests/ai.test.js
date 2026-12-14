@@ -36,6 +36,8 @@ test("AI prompt builder includes personality, training examples and recent conte
  assert.equal(messages[0].role,"system");
  assert.match(messages[0].content,/@Dictator_EG/);
  assert.match(messages[0].content,/كود ملك البوتات/);
+ assert.match(messages[0].content,/لست بوت الديكتاتور نفسه/);
+ assert.match(messages[0].content,/بوت الديكتاتور مجرد وسيلة/);
  assert.match(messages[0].content,/هيسوكا/);
  assert.match(messages[0].content,/ألمانيا/);
  assert.match(messages[0].content,/مصر/);
@@ -52,6 +54,8 @@ test("United Nations fictional lawbook returns exact numbered clauses",()=>{
  assert.match(getUnitedNationsLaw("البند 30"),/كود ملك البوتات/);
  assert.equal(getUnitedNationsLaw("البند 99").includes("غير موجود"),true);
  assert.equal(getUnitedNationsLaw("سؤال عادي"),null);
+ assert.match(getUnitedNationsLaw("بنود القانون"),/البند 20 من قانون الأمم المتحدة/);
+ assert.match(getUnitedNationsLaw("بنود القانون"),/البند 29 من قانون الأمم المتحدة/);
 });
 test("greeting replies welcome السلام عليكم and correct casual hi/hello",()=>{
  assert.match(getGreetingReply("السلام عليكم"),/وعليكم السلام ورحمة الله وبركاته/);
