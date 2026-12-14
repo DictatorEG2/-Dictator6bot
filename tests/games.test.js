@@ -238,7 +238,7 @@ test("Snakes and Ladders renders a 100-square board with an integrated dice cont
  assert.equal(view.keyboard.length,11);
  assert.equal(view.keyboard.slice(0,10).reduce((n,row)=>n+row.length,0),100);
  assert.equal(view.keyboard[10][0].callback_data,"move:roll");
- assert.equal(view.keyboard[0][0].callback_data,"noop");
+ assert.match(view.keyboard[0][0].callback_data,/^cell:\d+$/);
  assert.ok(!view.text.includes("\\n"));
 });
 
@@ -436,11 +436,11 @@ test("Snakes and Ladders draws full ladder routes and snake bodies across multip
  const s=newGame("snakes",a,b);s.started=true;
  const view=renderGame(s),cells=view.keyboard.slice(0,10).flat().map(x=>x.text);
  const ladderCells=cells.filter(x=>x.includes("🪜")||x.includes("╫")||x.includes("🔝"));
- const snakeCells=cells.filter(x=>x.includes("〰️")||x.includes("🐍"));
+ const snakeCells=cells.filter(x=>x.includes("╱")||x.includes("╲")||x.includes("🐍")||x.includes("◉"));
  assert.ok(ladderCells.length>20,"ladder segments should occupy many board squares");
  assert.ok(snakeCells.length>15,"snake heads and bodies should occupy many board squares");
  assert.ok(cells.some(x=>x.includes("🐍")),"every snake has a visible head");
- assert.ok(cells.some(x=>x.includes("〰️")),"every snake has a visible body");
+ assert.ok(cells.some(x=>x.includes("╱")||x.includes("╲")),"snake body is divided into visible segments");
 });
 test("Snakes and Ladders keeps pawns visible while players make repeated moves",()=>{
  let s=newGame("snakes",a,b);s.started=true;
