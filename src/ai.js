@@ -50,7 +50,7 @@ export const UNITED_NATIONS_LAWS = {
 
 export function getUnitedNationsLaw(value) {
   const input = String(value || "").trim();
-  if (/^(?:بنود القانون|قانون الأمم المتحدة|قانون الامم المتحدة|اعرض القانون)$/i.test(input)) return Object.values(UNITED_NATIONS_LAWS).join("\n");
+  if (/^(?:بنود القانون|قانون (?:الأمم|الامم) (?:المتحدة|المتحده)|اعرض القانون)$/i.test(input)) return Object.values(UNITED_NATIONS_LAWS).join("\n");
   const match = input.match(/^(?:قانون\s+الأمم\s+المتحدة\s+)?البند\s*(\d+)\s*[.!؟،]?$/i);
   if (!match) return null;
   const number = Number(match[1]);
@@ -59,7 +59,7 @@ export function getUnitedNationsLaw(value) {
 
 export function getGreetingReply(value) {
   const text = String(value || "").trim().toLowerCase().replace(/[!！?؟.,،؛;]+$/g, "").replace(/\s+/g, " ");
-  if (/^(السلام عليكم|سلام عليكم|السلام علیکم)$/.test(text)) return "وعليكم السلام ورحمة الله وبركاته 🙂 أهلًا بك في عالم البوتات.";
+  if (/^(السلام عليكم|سلام عليكم|السلام علیکم)(?: ورحمة الله وبركاته)?$/.test(text)) return "وعليكم السلام ورحمة الله وبركاته 🙂 أهلًا بك في عالم البوتات.";
   if (/^(هاي|هاى|هلو|هالو|hello|hi|hey|helo)$/.test(text)) return "هاي؟ هلو؟ 😤 عندنا تحية اسمها السلام عليكم… جرّب تدخل بأصول، وبعدها نتكلم.";
   return null;
 }
