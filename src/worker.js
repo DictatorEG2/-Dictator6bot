@@ -17,7 +17,7 @@ async function invite(env,m,type){
 async function startAgainstComputer(env,chat,user,type){
  const human={id:String(user.id),name:uname(user)},computer={id:"computer",name:"الكمبيوتر 🤖",isBot:true};
  const s=newGame(type,human,computer);
- if(type==="snakes")s.started=true;
+ if(type==="snakes"||type==="ludo")s.started=true;
  const game=uid(),v=renderGame(s);
  const sent=await api(env,"sendMessage",{chat_id:chat,text:"🤖 أنت تلعب ضد الكمبيوتر.\n"+v.text,reply_markup:{inline_keyboard:v.keyboard}});
  const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر بدء مباراة الكمبيوتر");
@@ -55,19 +55,19 @@ async function callback(env,q){
  }
  if(act==="join"||act==="joinbot"||act==="begin"){
   const g=await env.DB.prepare("SELECT * FROM games WHERE message_id=? AND chat_id=? AND status='active'").bind(q.message.message_id,String(q.message.chat.id)).first();
-  if(!g||g.game_type!=="snakes")return answer(env,q.id,"المباراة غير متاحة.");
+  if(!g||!["snakes","ludo"].includes(g.game_type))return answer(env,q.id,"المباراة غير متاحة.");
   const state=JSON.parse(g.state_json);
   if(state.started)return answer(env,q.id,"اللعبة بدأت بالفعل.");
   if(act==="join"){
    if(state.players.some(p=>String(p.id)===String(q.from.id)))return answer(env,q.id,"أنت منضم بالفعل.");
    if(state.players.length>=4)return answer(env,q.id,"اكتمل عدد اللاعبين (4).");
    if(q.from.is_bot)return answer(env,q.id,"البوتات لا يمكنها الانضمام.");
-   state.players.push({id:String(q.from.id),name:uname(q.from)});state.positions.push(0);
+   state.players.push({id:String(q.from.id),name:uname(q.from)});if(g.game_type==="snakes")state.positions.push(0);else state.tokens.push([-1,-1,-1,-1]);
   } else if(act==="joinbot"){
    if(String(q.from.id)!==String(state.players[0].id))return answer(env,q.id,"صاحب التحدي فقط يمكنه إضافة الكمبيوتر.");
    if(state.players.some(p=>p.isBot))return answer(env,q.id,"الكمبيوتر موجود بالفعل.");
    if(state.players.length>=4)return answer(env,q.id,"اكتمل عدد اللاعبين (4).");
-   state.players.push({id:"computer",name:"الكمبيوتر 🤖",isBot:true});state.positions.push(0);
+   state.players.push({id:"computer",name:"الكمبيوتر 🤖",isBot:true});if(g.game_type==="snakes")state.positions.push(0);else state.tokens.push([-1,-1,-1,-1]);
   } else {
    if(String(q.from.id)!==String(state.players[0].id))return answer(env,q.id,"صاحب التحدي فقط يمكنه بدء اللعب.");
    if(state.players.length<2)return answer(env,q.id,"يلزم لاعبان على الأقل.");
