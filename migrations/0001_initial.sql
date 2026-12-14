@@ -20,3 +20,7 @@ CREATE TABLE IF NOT EXISTS scores (
  wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, draws INTEGER NOT NULL DEFAULT 0,
  PRIMARY KEY(chat_id,user_id)
 );
+CREATE INDEX IF NOT EXISTS idx_invitations_expiry ON invitations(status,created_at);
+CREATE INDEX IF NOT EXISTS idx_games_message ON games(chat_id,message_id,status);
+CREATE INDEX IF NOT EXISTS idx_games_stale ON games(chat_id,status,updated_at);
+CREATE INDEX IF NOT EXISTS idx_scores_leaderboard ON scores(chat_id,wins DESC,losses ASC);
