@@ -35,7 +35,7 @@ export function extractAiPrompt(message, botUsername = "") {
   const bot = String(botUsername || "").replace(/^@/, "").trim().toLowerCase();
   const repliedToBot = bot && String(message?.reply_to_message?.from?.username || "").replace(/^@/, "").toLowerCase() === bot;
   if (repliedToBot) return text;
-  const direct = text.match(/^(?:يا\s+)?(?:ال)?(?:ديكتاتور|ديك)(?:\s*[,،:!؟-]\s*|\s+)([\s\S]+)$/i);
+  const direct = text.match(/^(?:يا\s+)?(?:ال)?(?:ديكتاتور|ديك)(?:\s*\+\s*|\s*[,،:!؟-]\s*|\s+)([\s\S]+)$/i);
   if (direct?.[1]?.trim()) return direct[1].trim();
   if (bot) {
     const mention = new RegExp("@"+bot.replace(/[.*+?^\$\{\}()|[\]\\\\]/g, "\\\\$&"), "ig");
