@@ -38,6 +38,11 @@ test("AI prompt builder includes personality, training examples and recent conte
  assert.match(messages[0].content,/كود ملك البوتات/);
  assert.match(messages[0].content,/لست بوت الديكتاتور نفسه/);
  assert.match(messages[0].content,/بوت الديكتاتور مجرد وسيلة/);
+ assert.match(messages[0].content,/كوكب البوتات/);
+ assert.match(messages[0].content,/البوت الأعظم/);
+ assert.match(messages[0].content,/شريك إيلون ماسك/);
+ assert.match(messages[0].content,/قطبي/);
+ assert.match(messages[0].content,/صديقك البشري/);
  assert.match(messages[0].content,/هيسوكا/);
  assert.match(messages[0].content,/ألمانيا/);
  assert.match(messages[0].content,/مصر/);
