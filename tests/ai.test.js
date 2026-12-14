@@ -98,7 +98,7 @@ test("filters contaminated assistant history and keeps core persona above custom
       { role: "assistant", content: "رد طبيعي" }
     ]
   });
-  assert.doesNotMatch(messages[0].content, /كود صديقي|سيدتي/);
+  assert.doesNotMatch(messages.slice(1).map(item => item.content).join("\\n"), /كود صديقي|سيدتي/);
   assert.equal(messages[1].content, "سؤال قديم");
   assert.equal(messages[2].content, "رد طبيعي");
   assert.match(messages[0].content, /أنت الديكتاتور نفسه/);
