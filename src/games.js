@@ -308,7 +308,7 @@ export function renderGame(s) {
     keyboard:[0,1,2].map(r=>s.board.slice(r*3,r*3+3).map((v,c)=>({text:v||"▫️",callback_data:"move:"+(r*3+c)})))
   };
   if(s.type==="connect4") return {
-    text:"🔴🟡 أربعة على التوالي\nالدور: "+turn+"\n"+[0,1,2,3,4,5].map(r=>s.board.slice(r*7,r*7+7).map(v=>v||"⚪").join("")).join("\n"),
+    text:"🔴🟡 أربعة على التوالي\nالدور: "+turn+"\nالأعمدة: 1  2  3  4  5  6  7\n"+[0,1,2,3,4,5].map(r=>s.board.slice(r*7,r*7+7).map(v=>v||"⚪").join("")).join("\n"),
     keyboard:[[0,1,2,3,4,5,6].map(c=>({text:String(c+1),callback_data:"move:"+c}))]
   };
   if(s.type==="chess") {
@@ -320,9 +320,14 @@ export function renderGame(s) {
     keyboard:Array.from({length:8},(_,r)=>s.board.slice(r*8,r*8+8).map((v,c)=>({text:v?(v.toLowerCase()==="r"?"🔴":"⚫"):"·",callback_data:"move:"+(r*8+c)})))
   };
   if(s.type==="dots") {
-    const keyboard=[];
-    for(let i=0;i<24;i+=4) keyboard.push(Array.from({length:4},(_,j)=>({text:s.lines.includes(i+j)?"━":(i+j<12?"─":"│"),callback_data:"move:"+(i+j)})));
-    return {text:"✏️ النقاط والمربعات\nالدور: "+turn+"\nالمربعات المكتملة: "+s.boxOwners.filter(Boolean).length+"/9\nالخطوط المرسومة: "+s.lines.length+"/24\nالأزرار: الخطوط الأفقية أولًا من أعلى لأسفل، ثم الخطوط الرأسية.",keyboard};
+    const keyboard=Array.from({length:7},(_,r)=>Array.from({length:7},(_,c)=>{
+      if(r%2===0&&c%2===0)return {text:"•",callback_data:"noop"};
+      if(r%2===0){const edge=(r/2)*3+Math.floor(c/2);return {text:s.lines.includes(edge)?"━━━━":"─",callback_data:"move:"+edge};}
+      if(c%2===0){const edge=12+Math.floor(r/2)*4+Math.floor(c/2);return {text:s.lines.includes(edge)?"┃":"│",callback_data:"move:"+edge};}
+      const owner=s.boxOwners[Math.floor(r/2)*3+Math.floor(c/2)];
+      return {text:owner==="X"?"🔴":owner==="O"?"🔵":"▫️",callback_data:"noop"};
+    }));
+    return {text:"✏️ النقاط والمربعات\nالدور: "+turn+"\n🔴 اللاعب الأول | 🔵 اللاعب الثاني\nالمربعات: "+s.boxOwners.filter(Boolean).length+"/9 — الخطوط: "+s.lines.length+"/24\nاضغط على الخط بين النقطتين لإضافته. من يُكمل مربعًا يأخذه ويلعب مرة أخرى.",keyboard};
   }
   if(s.type==="battleship") return {
     text:"🚢 معركة السفن\nالدور: "+turn+"\nاستهدف شبكة اللاعب الآخر:"+(s.lastShot?"\nآخر استهداف بواسطة "+s.players[s.lastShot.player].name+": "+(s.lastShot.hit?"💥 إصابة":"🌊 لم تصب"):""),
@@ -335,14 +340,14 @@ export function renderGame(s) {
     for(let row=9;row>=0;row--){
       const nums=Array.from({length:10},(_,i)=>row*10+i+1);if(row%2===1)nums.reverse();
       rows.push(nums.map(n=>{
-        const p=s.positions.map((v,i)=>v===n?"●"+(i+1):"").filter(Boolean).join("");
+        const p=s.positions.map((v,i)=>v===n?["🟢","🔴","🔵","🟡"][i]:"").filter(Boolean).join("");
         return p|| (s.ladders[n]?"🪜":s.snakesMap[n]?"🐍":String(n));
       }));
     }
     const keyboard=rows.map(r=>r.map(label=>({text:String(label),callback_data:"noop"})));
     keyboard[0][0]={text:"🎲100",callback_data:"move:roll"};
     const status=s.lastRoll?s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" وانتقل إلى "+s.lastRoll.to+(s.lastRoll.overshoot?" (تحتاج رقمًا مضبوطًا)":""):"لم يبدأ الرمي بعد";
-    return {text:"🐍🪜 السلم والثعبان\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"●"+(i+1)+" ")+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n🪜 السلالم: "+ladders+"\n🐍 الثعابين: "+snakes+"\nاختر زر النرد للعب.",keyboard};
+    return {text:"🐍🪜 السلم والثعبان\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n🪜 السلالم: "+ladders+"\n🐍 الثعابين: "+snakes+"\nاختر زر النرد للعب.",keyboard};
   }
   if(s.type==="word") {
     const letters=["ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
