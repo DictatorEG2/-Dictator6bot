@@ -23,3 +23,6 @@ export function isCreatorTrigger(value) {
   const normalized=normalizeArabic(value);
   return normalized==="المطور"||normalized==="مطوّر"||normalized==="الصانع";
 }
+
+export function isBotTrigger(value) { return normalizeArabic(value)==="بوت"; }
+export function isWarTrigger(value) { return normalizeArabic(value)==="حرب"; }
