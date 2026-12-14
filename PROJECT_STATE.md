@@ -79,3 +79,9 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - [x] Fixed RPS round feedback: preserve both moves, show the round winner or tie, and keep match score until first-to-three.
 - [x] Reworked Dots and Boxes into a 7×7 dot/edge board, added Connect Four column labels, and colored Snakes player markers.
 - [x] Checkers mandatory capture, chained jumps and no-legal-move victory rules added.\n- [x] Exact standalone trigger for “الديكتاتور” / “ديكتاتور” added with randomized replies; longer sentences do not trigger it.\n- [x] CI verification: 39 tests passed, 0 failed (run #148).\n- [ ] Ludo cross-shaped board/home areas pending.\n- [ ] Live Telegram verification pending.
+
+## Approved personality and creator callouts
+- [x] Standalone `الديكتاتور` / `ديكتاتور` uses the five user-approved legacy lines; longer sentences do not trigger it.
+- [x] Standalone `المطور` / `الصانع` praises and credits `@Dictator_EG` with varied playful, provocative replies.
+- [x] Both callouts are sent as replies to the triggering message; the Worker contains no Telegram delete-message action, and these callouts do not delete the user's message.
+- [ ] Recheck reports of disappearing messages in a live Telegram group; group auto-delete settings or other admins/bots may also be responsible.
