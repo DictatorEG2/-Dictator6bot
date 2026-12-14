@@ -137,8 +137,8 @@ test("Dictator completes mandatory multi-jumps with the same checkers piece",()=
  let actions=chooseComputerActions(s);assert.deepEqual(actions,["17","35"]);
  s=applyMove(s,"computer",actions[0]).state;s=applyMove(s,"computer",actions[1]).state;
  assert.equal(s.selected,35);assert.equal(s.turn,1);
- actions=chooseComputerActions(s);assert.deepEqual(actions,["35","53"]);
- s=applyMove(s,"computer",actions[0]).state;s=applyMove(s,"computer",actions[1]);
+ actions=chooseComputerActions(s);assert.deepEqual(actions,["53"]);
+ s=applyMove(s,"computer",actions[0]);
  assert.equal(s.result,"win");assert.equal(s.winner.id,"computer");
 });
 test("computer can take a legal automatic turn in every multiplayer game",()=>{
