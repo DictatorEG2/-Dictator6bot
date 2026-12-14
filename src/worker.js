@@ -46,6 +46,8 @@ async function handleAiTraining(env,m){
  return false;
 }
 async function answerWithAi(env,m,prompt){
+ const knownReply=getKnownReply(prompt);
+ if(knownReply)return send(env,m.chat.id,knownReply,[],m.message_id);
  if(!env.AI)return send(env,m.chat.id,"خدمة الذكاء الاصطناعي غير مفعّلة بعد. اربط AI Binding في إعدادات Worker.");
  await ensureAiSchema(env);
  const chatId=String(m.chat.id),userId=String(m.from.id);
