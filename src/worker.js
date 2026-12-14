@@ -1,16 +1,35 @@
-import {GAME_TYPES,newGame,applyMove,renderGame} from "./games.js";
+import {GAME_TYPES,newGame,applyMove,renderGame} from "./games.js";\nimport {chooseComputerActions} from "./computer.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
 const edit=(env,chat_id,message_id,v)=>api(env,"editMessageText",{chat_id,message_id,text:v.text,reply_markup:{inline_keyboard:v.keyboard}});
 const uid=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
 const uname=u=>[u.first_name,u.last_name].filter(Boolean).join(" ")||u.username||String(u.id);
-async function menu(env,chat){const rows=Object.entries(GAME_TYPES).map(([k,g])=>[{text:g.name,callback_data:"new:"+k}]);return send(env,chat,"🎮 الألعاب المتاحة\nلتحدي لاعب: رد على رسالته واكتب اسم اللعبة.\n"+Object.values(GAME_TYPES).map(g=>"• "+g.name+": "+g.help).join("\n"),rows);}
+async function menu(env,chat){const rows=Object.entries(GAME_TYPES).map(([k,g])=>[{text:g.name,callback_data:"new:"+k},{text:"🤖 ضد الكمبيوتر",callback_data:"ai:"+k}]);return send(env,chat,"🎮 الألعاب المتاحة\nلتحدي لاعب: رد على رسالته واكتب اسم اللعبة.\n"+Object.values(GAME_TYPES).map(g=>"• "+g.name+": "+g.help).join("\n"),rows);}
 async function invite(env,m,type){
  const target=m.reply_to_message&&m.reply_to_message.from,from=m.from;if(!target)return send(env,m.chat.id,"رد على رسالة اللاعب الذي تريد تحديه.",[]);
  if(target.is_bot||String(target.id)===String(from.id))return send(env,m.chat.id,"اختار لاعبًا آخر.",[]);
  const key=uid();await env.DB.prepare("INSERT INTO invitations(id,chat_id,game_type,challenger_id,challenger_name,opponent_id,opponent_name) VALUES(?,?,?,?,?,?,?)").bind(key,String(m.chat.id),type,String(from.id),uname(from),String(target.id),uname(target)).run();
  return send(env,m.chat.id,"🎯 تحدي "+GAME_TYPES[type].name+"\n"+uname(from)+" يتحدى "+uname(target)+".\n"+GAME_TYPES[type].help+"\nهل تقبل؟",[[{text:"✅ موافق",callback_data:"accept:"+key},{text:"❌ إلغاء",callback_data:"decline:"+key}]]);
+}
+async function startAgainstComputer(env,chat,user,type){
+ const human={id:String(user.id),name:uname(user)},computer={id:"computer",name:"الكمبيوتر 🤖",isBot:true};
+ const s=newGame(type,human,computer);
+ if(type==="snakes")s.started=true;
+ const game=uid(),v=renderGame(s);
+ const sent=await api(env,"sendMessage",{chat_id:chat,text:"🤖 أنت تلعب ضد الكمبيوتر.\\n"+v.text,reply_markup:{inline_keyboard:v.keyboard}});
+ const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر بدء مباراة الكمبيوتر");
+ await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(game,String(chat),payload.result.message_id,type,human.id,human.name,computer.id,computer.name,human.id,JSON.stringify(s)).run();
+}
+async function playComputerTurns(state){
+ let s=state,result=null,steps=0;
+ while(s.players[s.turn]?.isBot&&steps++<3){
+  const actions=chooseComputerActions(s);
+  if(!actions.length)break;
+  for(const action of actions){const r=applyMove(s,s.players[s.turn].id,action);s=r.state;if(r.result){result=r;break;}}
+  if(result)break;
+ }
+ return result||{state:s};
 }
 async function start(env,inv,msg){
  const s=newGame(inv.game_type,{id:inv.challenger_id,name:inv.challenger_name},{id:inv.opponent_id,name:inv.opponent_name}),game=uid(),v=renderGame(s);
@@ -20,7 +39,7 @@ async function start(env,inv,msg){
 }
 async function callback(env,q){
  const [act,key]=String(q.data||"").split(":");
- if(act==="new")return answer(env,q.id,"لتحدي لاعب، رد على رسالته باسم اللعبة.");
+ if(act==="new")return answer(env,q.id,"لتحدي لاعب، رد على رسالته باسم اللعبة.");\n if(act==="ai"){try{await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,"بدأت مباراة ضد الكمبيوتر 🤖");}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
  if(act==="noop")return answer(env,q.id,"");
  if(act==="accept"||act==="decline"){
   const inv=await env.DB.prepare("SELECT * FROM invitations WHERE id=? AND status='pending' AND created_at>=datetime('now','-15 minutes')").bind(key).first();if(!inv){await env.DB.prepare("UPDATE invitations SET status='expired' WHERE id=? AND status='pending'").bind(key).run();return answer(env,q.id,"الدعوة انتهت صلاحيتها أو تم التعامل معها.");}
@@ -54,16 +73,16 @@ async function callback(env,q){
   await env.DB.prepare("UPDATE games SET status='cancelled' WHERE chat_id=? AND status='active' AND updated_at<datetime('now','-1 day')").bind(String(q.message.chat.id)).run();
   const g=await env.DB.prepare("SELECT * FROM games WHERE message_id=? AND chat_id=? AND status='active'").bind(q.message.message_id,String(q.message.chat.id)).first();if(!g)return answer(env,q.id,"المباراة انتهت.");
   try{
-   const res=applyMove(JSON.parse(g.state_json),q.from.id,key),done=res.result==="win"||res.result==="draw",next=res.state.players[res.state.turn].id;
+   let res=applyMove(JSON.parse(g.state_json),q.from.id,key);if(res.state.players[res.state.turn]?.isBot)res=await playComputerTurns(res.state);const done=res.result==="win"||res.result==="draw",next=res.state.players[res.state.turn].id;
    const saved=await env.DB.prepare("UPDATE games SET state_json=?,turn_id=?,status=?,winner_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(res.state),String(next),res.result==="win"?"finished":res.result==="draw"?"draw":"active",res.winner?.id||null,g.id,g.state_json).run();
    if(!saved.meta?.changes)return answer(env,q.id,"تم تسجيل حركة أخرى قبل حركتك؛ حدّث اللوحة وحاول من جديد.");
    await answer(env,q.id,res.message||"تم.");
    const v=renderGame(res.state);if(done){v.text+="\n"+(res.result==="draw"?"🤝 تعادل":"🏆 الفائز: "+res.winner.name);v.keyboard=[];if(res.winner){
     await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,wins) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET wins=wins+1,user_name=excluded.user_name").bind(g.chat_id,String(res.winner.id),res.winner.name).run();
-    for(const loser of res.state.players.filter(p=>String(p.id)!==String(res.winner.id)))
+    for(const loser of res.state.players.filter(p=>String(p.id)!==String(res.winner.id)&&!p.isBot))
      await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,losses) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET losses=losses+1,user_name=excluded.user_name").bind(g.chat_id,String(loser.id),loser.name).run();
    } else {
-    for(const player of res.state.players)await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,draws) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET draws=draws+1,user_name=excluded.user_name").bind(g.chat_id,String(player.id),player.name).run();
+    for(const player of res.state.players.filter(p=>!p.isBot))await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,draws) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET draws=draws+1,user_name=excluded.user_name").bind(g.chat_id,String(player.id),player.name).run();
    }}
    await edit(env,q.message.chat.id,q.message.message_id,v);
   }catch(e){await answer(env,q.id,e.message||"حركة غير صالحة");}
