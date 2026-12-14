@@ -5,7 +5,7 @@ import {chooseComputerActions} from "../src/computer.js";
 import {normalizeArabic} from "../src/normalize.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
 
-test("all fifteen approved games are registered",()=>assert.equal(Object.keys(GAME_TYPES).length,15));
+test("Ultimate XO is removed while classic XO remains",()=>{assert.equal(Object.keys(GAME_TYPES).length,14);assert.ok(GAME_TYPES.xo);assert.ok(!GAME_TYPES.ultimate);});
 test("XO detects a winning row",()=>{
  let s=newGame("xo",a,b);
  s=applyMove(s,"1",0).state;s=applyMove(s,"2",3).state;
@@ -127,7 +127,6 @@ test("computer can take a legal automatic turn in every multiplayer game",()=>{
   if(type==="word")s=applyMove(s,"1","ز").state;
   if(type==="ludo"){s.started=true;s.turn=1;s.dice=1;s.tokens[1][0]=0;}
   if(type==="mastermind")s.turn=1;
-  if(type==="ultimate")s=applyMove(s,"1",0).state;
   if(type==="rps")s=applyMove(s,"1","rock").state;
   assert.equal(s.turn,1,type+" should pass to the computer");
   for(let guard=0;guard<24&&s.players[s.turn].isBot&&!result;guard++){
@@ -170,10 +169,6 @@ test("2048 merges adjacent equal tiles",()=>{
  let s=newGame("game2048",a,b);s.board=[2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
  s=applyMove(s,"1","left").state;assert.equal(s.board[0],4);assert.equal(s.score,4);
 });
-test("Ultimate XO restricts the next move to the matching small board",()=>{
- let s=newGame("ultimate",a,b);s=applyMove(s,"1",0).state;assert.equal(s.active,0);
- assert.throws(()=>applyMove(s,"2",10),/اللوحة المحددة/);
-});
 test("Rock Paper Scissors resolves a round and updates score",()=>{
  let s=newGame("rps",a,b);s=applyMove(s,"1","rock").state;
  const r=applyMove(s,"2","scissors");assert.equal(r.state.wins[0],1);
@@ -187,3 +182,9 @@ test("Snakes and Ladders renders a 100-square board with an integrated dice cont
  assert.equal(view.keyboard[0][0].callback_data,"move:roll");
  assert.ok(!view.text.includes("\\n"));
 });
+
+
+test("accepted player challenges start Snakes and Ladders and Ludo immediately",()=>{
+ for(const type of ["snakes","ludo"]){const s=newGame(type,a,b);s.started=true;const action=type==="snakes"?"roll":"roll";const original=Math.random;Math.random=()=>0.999;try{const r=applyMove(s,"1",action);assert.ok(r.state.lastRoll||r.state.dice!==null);assert.notEqual(r.state.started,false);}finally{Math.random=original;}}
+});
+test("Ludo board shows colored pieces and actual newline-separated player status",()=>{const s=newGame("ludo",a,b);s.tokens[0][0]=0;s.tokens[1][1]=0;const v=renderGame(s);assert.match(v.text,/🟢/);assert.match(v.text,/🔴/);assert.ok(!v.text.includes("\\\\n"));});
