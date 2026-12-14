@@ -103,3 +103,9 @@ test("filters contaminated assistant history and keeps core persona above custom
   assert.equal(messages[2].content, "رد طبيعي");
   assert.match(messages[0].content, /أنت الديكتاتور نفسه/);
 });
+
+
+test("avoids stiff formal address and artificial gratitude", () => {
+  assert.match(DICTATOR_SYSTEM_PROMPT, /ممنوع استخدام «سيدي» أو «سيدتي»/);
+  assert.match(getKnownReply("ممتاز"), /تسلم/);
+});
