@@ -5,6 +5,7 @@ import {
   extractAiPrompt,
   buildAiMessages,
   getGreetingReply,
+  getKnownReply,
   getUnitedNationsLaw
 } from "../src/ai.js";
 
@@ -28,9 +29,9 @@ test("does not treat a bare name as an AI question", () => {
 });
 
 test("uses the Dictator persona rather than the Code persona", () => {
-  assert.match(DICTATOR_SYSTEM_PROMPT, /الذكاء الاصطناعي الرسمي لبوت «الديكتاتور»/);
-  assert.match(DICTATOR_SYSTEM_PROMPT, /كود صديق مستقل للمطوّر/);
-  assert.doesNotMatch(DICTATOR_SYSTEM_PROMPT, /أنت «كود»/);
+  assert.match(DICTATOR_SYSTEM_PROMPT, /أنت الديكتاتور نفسه/);
+  assert.match(DICTATOR_SYSTEM_PROMPT, /صانعك ومبرمجك هو @Dictator_EG وحده/);
+  assert.doesNotMatch(DICTATOR_SYSTEM_PROMPT, /كود/);
 });
 
 test("keeps the system persona in generated AI messages", () => {
