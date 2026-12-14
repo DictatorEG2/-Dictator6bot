@@ -42,5 +42,20 @@ test("keeps the system persona in generated AI messages", () => {
 
 test("preserves the greeting and United Nations law shortcuts", () => {
   assert.match(getGreetingReply("السلام عليكم"), /وعليكم السلام/);
-  assert.match(getUnitedNationsLaw("البند 30"), /كود ملك البوتات/);
+  assert.match(getUnitedNationsLaw("البند 30"), /الديكتاتور هو القائد الأعلى/);
+});
+
+test("answers creator identity without AI hallucination", () => {
+  assert.match(getKnownReply("من صنعك"), /@Dictator_EG/);
+  assert.match(getKnownReply("من برمجك"), /@Dictator_EG/);
+  assert.doesNotMatch(getKnownReply("من مطورك"), /كود/i);
+});
+
+test("answers stable general knowledge accurately", () => {
+  assert.match(getKnownReply("ما هي الوان قوس قزح"), /الأحمر، البرتقالي، الأصفر، الأخضر، الأزرق، النيلي، والبنفسجي/);
+});
+
+test("returns Germany local time from the runtime clock", () => {
+  const result = getKnownReply("الساعة كام في المانيا دلوقتي", new Date("2026-12-14T12:00:00Z"));
+  assert.match(result, /الساعة الآن في ألمانيا/);
 });
