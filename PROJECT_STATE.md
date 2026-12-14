@@ -21,7 +21,7 @@
 11. Mastermind (فك الشفرة)
 12. Memory
 13. 2048
-15. Rock Paper Scissors
+14. Rock Paper Scissors
 
 ## Group interaction
 - `العاب`, `ألعاب`, `الالعاب`, `/العاب`, and `games` open the game menu.
@@ -49,7 +49,7 @@
 - [x] Automated syntax checks and unit tests.
 
 ## Verification
-- Latest recorded CI run before the final board-control refinement: 26 tests passed, 0 failed.
+- Latest previously recorded CI run: 27 tests passed, 0 failed; this refinement still needs a fresh run.
 - A new CI run is required for the final board-control refinement.
 - Telegram live testing is still required for every new inline keyboard and game flow.
 - Ultimate XO removed by user request. Full official Checkers rules (forced captures and multi-jumps) remain outstanding.
