@@ -131,6 +131,16 @@ test("computer rolls the dice in Snakes and Ladders",()=>{
  assert.deepEqual(chooseComputerActions(s),["roll"]);
 });
 
+test("Dictator completes mandatory multi-jumps with the same checkers piece",()=>{
+ const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
+ let s=newGame("checkers",a,computer);s.board=Array(64).fill("");s.board[17]="b";s.board[16]="b";s.board[26]="r";s.board[44]="r";s.turn=1;
+ let actions=chooseComputerActions(s);assert.deepEqual(actions,["17","35"]);
+ s=applyMove(s,"computer",actions[0]).state;s=applyMove(s,"computer",actions[1]).state;
+ assert.equal(s.selected,35);assert.equal(s.turn,1);
+ actions=chooseComputerActions(s);assert.deepEqual(actions,["35","53"]);
+ s=applyMove(s,"computer",actions[0]).state;s=applyMove(s,"computer",actions[1]);
+ assert.equal(s.result,"win");assert.equal(s.winner.id,"computer");
+});
 test("computer can take a legal automatic turn in every multiplayer game",()=>{
  const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
  for(const type of Object.keys(GAME_TYPES)){
