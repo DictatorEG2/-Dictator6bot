@@ -31,10 +31,10 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 - Telegram webhook, D1 persistence, invitations, accept/cancel, per-group game state, expiry, and stale-game cleanup.
 - Existing computer opponents and the Dictator persona are preserved; Dominoes and Memory also have computer play.
 - Compact game menu categories: computer, group members, solo games, rankings/achievements, weekly competition.
-- Dominoes: shuffled Double-Six set, seven tiles per player, hidden hands in the public group UI, legal left/right ends, draw/pass flow, blocked-game pip comparison, computer opponent, replay/exit.
+- Dominoes: shuffled Double-Six set, seven tiles per player, private per-player tile inspection via callback popup, legal left/right ends, draw/pass flow, blocked-game pip comparison, computer opponent, replay/exit. A player can no longer be forced to play without seeing their own hand; draw/pass remains available when no legal tile exists.
 - Hide-and-seek: group-only lobby, all players hide in unique numbered boxes, all players search, ephemeral callback acknowledgements, hidden assignments kept out of the public board, D1 compare-and-swap protection, replay/exit.
-- Memory expanded from 16 to 24 cards; solo, human-vs-human and computer modes; matching keeps the turn, misses pass the turn.
-- Snakes and Ladders: square-by-square message updates, separate ladder/snake transition display, and a short D1 animation lock against overlapping moves.
+- Memory expanded from 16 to 24 cards; solo, human-vs-human and computer modes; matching keeps the turn, misses pass the turn.\n- Minesweeper uses a compact 6×6 grid with a separate flag-mode toggle instead of 12 tiny buttons per row.\n- Checkers board buttons distinguish kings from regular pieces.
+- Snakes and Ladders: the engine now records each traversed square and ladder/snake transitions; human and computer rolls animate step by step. Dice control is outside the 10×10 board, preserving square 100; stale animation state is cleared safely.
 - Points: human win 10, computer/solo win 5, draw 3, loss 0; each new achievement adds 5.
 - Achievements: first win, five wins, ten matches, three draws.
 - Local group leaderboard, global top 10 with distinct top-three titles, and weekly group standings using ISO UTC weeks.
