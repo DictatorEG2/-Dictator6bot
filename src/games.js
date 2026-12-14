@@ -211,6 +211,7 @@ export function applyMove(state, playerId, action) {
       const next=old===-1?0:old+dice;
       if(next>57)throw new Error("تحتاج رقمًا مضبوطًا للوصول إلى البيت");
       s.tokens[idx][token]=next;s.dice=null;
+      let captured=false;
       if(next<52){
         const absolute=(next+(idx*13))%52,safe=[0,8,13,21,26,34,39,47];
         if(!safe.includes(absolute))for(let p=0;p<s.players.length;p++)if(p!==idx)for(let t=0;t<4;t++){
