@@ -40,7 +40,7 @@ async function start(env,inv,msg){
 }
 async function callback(env,q){
  const [act,key]=String(q.data||"").split(":");
- if(act==="new")return answer(env,q.id,"لتحدي لاعب، رد على رسالته باسم اللعبة.");
+ if(act==="new"){const names={chess:"شطرنج",xo:"XO",connect4:"أربعة على التوالي",checkers:"داما",dots:"النقاط",battleship:"السفن",word:"الكلمات",snakes:"السلم والثعبان"};return answer(env,q.id,"لتحدي لاعب في "+(names[key]||"اللعبة")+", رد على رسالته واكتب اسم اللعبة.");}
  if(act==="ai"){try{await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,"بدأت مباراة ضد الكمبيوتر 🤖");}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
  if(act==="noop")return answer(env,q.id,"");
  if(act==="accept"||act==="decline"){
