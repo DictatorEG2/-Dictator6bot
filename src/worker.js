@@ -7,7 +7,7 @@ const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,
 const edit=(env,chat_id,message_id,v)=>api(env,"editMessageText",{chat_id,message_id,text:v.text,reply_markup:{inline_keyboard:v.keyboard}});
 const uid=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
 const uname=u=>[u.first_name,u.last_name].filter(Boolean).join(" ")||u.username||String(u.id);
-async function menu(env,chat){const rows=Object.entries(GAME_TYPES).map(([k,g])=>[{text:g.name,callback_data:"new:"+k},{text:"🤖 ضد الكمبيوتر",callback_data:"ai:"+k}]);return send(env,chat,"🎮 الألعاب المتاحة\nلتحدي لاعب: رد على رسالته واكتب اسم اللعبة.\n"+Object.values(GAME_TYPES).map(g=>"• "+g.name+": "+g.help).join("\n"),rows);}
+async function menu(env,chat){const solo=["mines","memory","game2048"];const rows=Object.entries(GAME_TYPES).map(([k,g])=>[{text:g.name,callback_data:"new:"+k},{text:solo.includes(k)?"🎯 فردية":"🤖 ضد الكمبيوتر",callback_data:"ai:"+k}]);return send(env,chat,"🎮 الألعاب المتاحة\nلتحدي لاعب: رد على رسالته واكتب اسم اللعبة.\n"+Object.values(GAME_TYPES).map(g=>"• "+g.name+": "+g.help).join("\n"),rows);}
 async function invite(env,m,type){
  const target=m.reply_to_message&&m.reply_to_message.from,from=m.from;if(!target)return send(env,m.chat.id,"رد على رسالة اللاعب الذي تريد تحديه.",[]);
  if(target.is_bot||String(target.id)===String(from.id))return send(env,m.chat.id,"اختار لاعبًا آخر.",[]);
