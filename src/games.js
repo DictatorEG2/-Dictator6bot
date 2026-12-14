@@ -118,7 +118,7 @@ export function applyMove(state, playerId, action) {
     const piece=s.board[from],king=piece===piece.toUpperCase();
     const dr=tr-fr,dc=tc-fc,forward=idx===0?-1:1;
     if(s.board[to]||Math.abs(dr)!==Math.abs(dc)||![1,2].includes(Math.abs(dr))) throw new Error("نقلة غير متاحة");
-    if(!king&&Math.sign(dr)!==forward&&Math.abs(dr)===1) throw new Error("لا تتحرك للخلف إلا بالملك");
+    if(!king&&Math.sign(dr)!==forward) throw new Error("لا تتحرك للخلف إلا بالملك");
     if(Math.abs(dr)===2) {
       const mid=((fr+tr)/2)*8+(fc+tc)/2;
       if(!s.board[mid]||s.board[mid].toLowerCase()===piece.toLowerCase()) throw new Error("لا توجد قطعة خصم للقفز");
@@ -183,7 +183,7 @@ export function renderGame(s) {
   if(s.type==="dots") {
     const keyboard=[];
     for(let i=0;i<24;i+=4) keyboard.push(Array.from({length:4},(_,j)=>({text:s.lines.includes(i+j)?"━":(i+j<12?"─":"│"),callback_data:"move:"+(i+j)})));
-    return {text:"✏️ النقاط والمربعات\nالدور: "+turn+"\nالمربعات المكتملة: "+s.boxOwners.filter(Boolean).length+"/9\nالخطوط المرسومة: "+s.lines.length+"/24",keyboard};
+    return {text:"✏️ النقاط والمربعات\nالدور: "+turn+"\nالمربعات المكتملة: "+s.boxOwners.filter(Boolean).length+"/9\nالخطوط المرسومة: "+s.lines.length+"/24\nالأزرار: الخطوط الأفقية أولًا من أعلى لأسفل، ثم الخطوط الرأسية.",keyboard};
   }
   if(s.type==="battleship") return {
     text:"🚢 معركة السفن\nالدور: "+turn+"\nاستهدف شبكة اللاعب الآخر:",
