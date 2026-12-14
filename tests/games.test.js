@@ -39,8 +39,8 @@ test("checkers allows a basic diagonal opening move",()=>{
  assert.equal(s.board[33],"r");assert.equal(s.turn,1);
 });
 test("checkers forces a capture even when another piece can move normally",()=>{
- let s=newGame("checkers",a,b);s.board=Array(64).fill("");s.board[42]="r";s.board[40]="r";s.board[33]="b";
- assert.throws(()=>applyMove(s,"1",40),/أسر إجباري/);
+ let s=newGame("checkers",a,b);s.board=Array(64).fill("");s.board[42]="r";s.board[46]="r";s.board[33]="b";
+ assert.throws(()=>applyMove(s,"1",46),/أسر إجباري/);
  s=applyMove(s,"1",42).state;
  s=applyMove(s,"1",24).state;
  assert.equal(s.board[24],"r");assert.equal(s.board[33],"");
@@ -50,11 +50,11 @@ test("checkers requires the same piece to complete a multiple jump",()=>{
  s=applyMove(s,"1",42).state;s=applyMove(s,"1",24).state;
  assert.equal(s.turn,0);assert.equal(s.selected,24);
  s=applyMove(s,"1",10);
- assert.equal(s.state.board[17],"");assert.equal(s.state.board[10],"r");assert.equal(s.state.turn,1);
+ assert.equal(s.result,"win");assert.equal(s.winner.id,"1");assert.equal(s.state.board[17],"");assert.equal(s.state.board[10],"r");
 });
 test("checkers wins when the opponent has no legal move",()=>{
  let s=newGame("checkers",a,b);s.board=Array(64).fill("");s.board[40]="r";s.board[63]="b";
- s=applyMove(s,"1",40).state;const r=applyMove(s,"1",32);
+ s=applyMove(s,"1",40).state;const r=applyMove(s,"1",33);
  assert.equal(r.result,"win");assert.equal(r.winner.id,"1");
 });
 test("dots and boxes awards a completed square and grants another turn",()=>{
