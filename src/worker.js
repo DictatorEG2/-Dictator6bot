@@ -24,7 +24,7 @@ async function startAgainstComputer(env,chat,user,type){
  if(type==="snakes"||type==="ludo")s.started=true;
  const game=uid(),v=renderGame(s),solo=["mines","memory","game2048"].includes(type);
  const sent=await api(env,"sendMessage",{chat_id:chat,text:(solo?"🎯 لعبة فردية — حاول تحقيق أفضل نتيجة.\\n":"🤖 أنت تلعب ضد الديكتاتور 🤖.\\n")+v.text,reply_markup:{inline_keyboard:v.keyboard}});
- const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر بدء مباراة الكمبيوتر");
+ const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر بدء مباراة الديكتاتور");
  await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(game,String(chat),payload.result.message_id,type,human.id,human.name,computer.id,computer.name,human.id,JSON.stringify(s)).run();
 }
 async function playComputerTurns(state){
@@ -68,7 +68,7 @@ async function callback(env,q){
    if(q.from.is_bot)return answer(env,q.id,"البوتات لا يمكنها الانضمام.");
    state.players.push({id:String(q.from.id),name:uname(q.from)});if(g.game_type==="snakes")state.positions.push(0);else state.tokens.push([-1,-1,-1,-1]);
   } else if(act==="joinbot"){
-   if(String(q.from.id)!==String(state.players[0].id))return answer(env,q.id,"صاحب التحدي فقط يمكنه إضافة الكمبيوتر.");
+   if(String(q.from.id)!==String(state.players[0].id))return answer(env,q.id,"صاحب التحدي فقط يمكنه إضافة الديكتاتور.");
    if(state.players.some(p=>p.isBot))return answer(env,q.id,"الديكتاتور موجود بالفعل.");
    if(state.players.length>=4)return answer(env,q.id,"اكتمل عدد اللاعبين (4).");
    state.players.push({id:"computer",name:"الديكتاتور 🤖",isBot:true});if(g.game_type==="snakes")state.positions.push(0);else state.tokens.push([-1,-1,-1,-1]);
