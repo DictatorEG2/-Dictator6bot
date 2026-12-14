@@ -288,7 +288,7 @@ test("boast and challenge replies trigger only on clear phrases",()=>{
 
 test("dominoes deals double-six hands and keeps tile values hidden in the group board",()=>{
  let s=newGame("domino",a,b);assert.equal(s.hands[0].length,7);assert.equal(s.hands[1].length,7);assert.equal(s.stock.length,14);
- const view=renderGame(s);assert.match(view.text,/قيم القطع مخفية/);assert.ok(view.keyboard.length>0);assert.ok(view.keyboard.flat().every(x=>!String(x.text).includes("|")));
+ const view=renderGame(s);assert.match(view.text,/اكشف قيمة أي قطعة/);assert.ok(view.keyboard.length>0);assert.ok(view.keyboard.flat().every(x=>!String(x.text).includes("|")));
 });
 test("dominoes rejects illegal ends and non-current players",()=>{
  let s=newGame("domino",a,b);s.chain=[[0,0]];s.hands[0]=[[1,2]];
@@ -333,4 +333,11 @@ test("dominoes lets the current player privately inspect each tile before playin
  assert.ok(view.keyboard.flat().some(x=>x.callback_data==="peek:0"));
  assert.ok(view.keyboard.flat().some(x=>x.callback_data==="move:tile:0:start"));
  assert.ok(view.keyboard.flat().every(x=>!String(x.text).includes("|")));
+});
+
+test("dominoes still offers draw or pass when the hand has no legal move",()=>{
+ const s=newGame("domino",a,b);s.chain=[[2,2]];s.hands[0]=[[0,0],[1,1]];s.stock=[[2,3]];
+ const view=renderGame(s);
+ assert.ok(view.keyboard.flat().some(x=>x.callback_data==="move:draw"));
+ assert.ok(view.keyboard.flat().some(x=>x.callback_data==="peek:0"));
 });
