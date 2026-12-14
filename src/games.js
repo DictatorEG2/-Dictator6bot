@@ -20,6 +20,12 @@ export const GAME_TYPES = {
 const clone = value => JSON.parse(JSON.stringify(value));
 const other = i => 1 - i;
 
+export function activateGame(state) {
+  const s=clone(state);
+  if (s.type === "snakes" || s.type === "ludo") s.started = true;
+  return s;
+}
+
 function hasLine(board, mark, needed, rows, cols) {
   for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
     for (let r=0; r<rows; r++) for (let c=0; c<cols; c++) {
