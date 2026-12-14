@@ -13,7 +13,7 @@
 4. Checkers
 5. Dots and Boxes
 6. Battleship
-7. Word Guess
+7. Word Guess\n8. Snakes and Ladders (2–4 players)
 
 ## Approved group interaction
 - A user writes \`العاب\` (or \`/العاب\`) to display the game list and short rules.
@@ -33,7 +33,7 @@
 - [x] Basic checkers movement, captures, and promotion
 - [x] Dots and Boxes edge/box scoring and extra turn after completing a box
 - [x] Battleship with independently generated fleets and hit/miss tracking
-- [x] Word guessing with alternating turns and limited mistakes
+- [x] Word guessing with alternating turns and limited mistakes\n- [x] Snakes and Ladders with a 2–4 player lobby, dice, snakes, ladders, and exact finish\n- [x] Multiplayer turn rotation and per-player loss scoring for the group game
 - [x] Optimistic state update guard against simultaneous move overwrites
 - [x] Per-group leaderboard with wins, losses, and draws
 - [x] Invitation expiration after 15 minutes
@@ -44,7 +44,7 @@
 ## Not yet verified / remaining
 - [ ] Confirm GitHub Actions CI actually runs and passes (no run result confirmed yet)
 - [ ] Execute all game tests and fix failures
-- [ ] Complete full official checkers rules (forced captures and multi-jumps)
+- [ ] Complete full official checkers rules (forced captures and multi-jumps)\n- [ ] Verify Snakes and Ladders lobby and four-player gameplay in a live Telegram group
 - [ ] Improve Dots and Boxes board presentation
 - [ ] Test Telegram callback behavior and message edit limits in a real test group
 
