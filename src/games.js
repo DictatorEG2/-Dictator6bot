@@ -7,7 +7,8 @@ export const GAME_TYPES = {
   checkers: { name: "الداما ⚫🔴", help: "حرّك قطعك قطريًا واقفز فوق قطع الخصم لالتقاطها. التقط كل قطعه للفوز." },
   dots: { name: "النقاط والمربعات ✏️", help: "اختر خطًا بين نقطتين؛ من يُكمل مربعًا يأخذه ويلعب مرة أخرى." },
   battleship: { name: "معركة السفن 🚢", help: "استهدف خانات شبكة خصمك المخفية. أغرق سفنه كلها لتفوز." },
-  word: { name: "تخمين الكلمات 🔤", help: "خمّن حروف الكلمة من التلميح قبل نفاد محاولاتك." }
+  word: { name: "تخمين الكلمات 🔤", help: "خمّن حروف الكلمة من التلميح قبل نفاد محاولاتك." },
+  snakes: { name: "السلم والثعبان 🐍🪜", help: "ارمِ النرد واصعد السلالم؛ احذر الثعابين! أول لاعب يصل إلى 100 يفوز. من 2 إلى 4 لاعبين." }
 };
 
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -55,6 +56,9 @@ export function newGame(type, p1, p2) {
   }
   if(type==="dots") return {...base,lines:[],boxOwners:Array(9).fill("")};
   if(type==="battleship") return {...base,ships:[makeFleet(),makeFleet()],shots:[Array(25).fill(false),Array(25).fill(false)],lastShot:null};
+  if(type==="snakes") return {...base,positions:[0,0],started:false,lastRoll:null,lastMove:null,
+    snakesMap:{16:6,47:26,49:11,56:53,62:19,64:60,87:24,93:73,95:75,98:78},
+    ladders:{1:38,4:14,9:31,21:42,28:84,36:44,51:67,71:91,80:100}};
   if(type==="word") {
     const words=[["قمر","شيء نراه في السماء ليلًا"],["مدرسة","مكان نتعلم فيه"],["مفتاح","نستخدمه لفتح الباب"],["تفاحة","فاكهة قد تكون حمراء"],["حاسوب","جهاز للعمل والتعلم"]];
     const [answer,hint]=words[Math.floor(Math.random()*words.length)];
@@ -152,6 +156,18 @@ export function applyMove(state, playerId, action) {
     const enemy=other(idx);
     s.lastShot={player:idx,cell,hit:s.ships[enemy][cell]};
     if(s.ships[enemy].every((occupied,n)=>!occupied||s.shots[idx][n])) return {state:s,result:"win",winner:s.players[idx]};
+  } else if(s.type==="snakes") {
+    if(!s.started) throw new Error("انتظر حتى يبدأ صاحب التحدي المباراة");
+    if(action!=="roll") throw new Error("اضغط زر رمي النرد");
+    const roll=1+Math.floor(Math.random()*6),from=s.positions[idx];
+    let to=from+roll;
+    if(to<=100) {
+      if(s.ladders[to]) to=s.ladders[to];
+      else if(s.snakesMap[to]) to=s.snakesMap[to];
+      s.positions[idx]=to;
+    } else to=from;
+    s.lastRoll={player:idx,roll,from,to,overshoot:from+roll>100};
+    if(to===100) return {state:s,result:"win",winner:s.players[idx]};
   } else if(s.type==="word") {
     const letter=String(action);
     if([...letter].length!==1||s.guessed.includes(letter)) throw new Error("اختر حرفًا جديدًا");
