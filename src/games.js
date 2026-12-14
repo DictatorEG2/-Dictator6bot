@@ -219,7 +219,7 @@ export function renderGame(s) {
     }
     const status=s.lastRoll?("\\n"+s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" وانتقل من "+s.lastRoll.from+" إلى "+s.lastRoll.to+(s.lastRoll.overshoot?" (تحتاج رقمًا مضبوطًا للوصول إلى 100)":"")):"";
     if(!s.started) return {text:"🐍🪜 السلم والثعبان\\nاللاعبون: "+s.players.map((p,i)=>"●"+(i+1)+" "+p.name).join(" | ")+" ("+s.players.length+"/4)\\nينضم اللاعبون أولًا، ثم يبدأ صاحب التحدي."+status,
-      keyboard:[[{text:"➕ انضمام للمباراة",callback_data:"join:game"},{text:"▶️ ابدأ اللعب",callback_data:"begin:game"}]]};
+      keyboard:[[{text:"➕ انضمام للمباراة",callback_data:"join:game"},{text:"🤖 أضف الكمبيوتر",callback_data:"joinbot:game"}],[{text:"▶️ ابدأ اللعب",callback_data:"begin:game"}]]};
     return {text:"🐍🪜 السلم والثعبان\\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"●"+(i+1)+" ")+p.name+": "+s.positions[i]+"/100").join("\\n")+status+"\\n\\n"+board.join("\\n")+"\\n\\nالدور: "+turn,
       keyboard:[[{text:"🎲 ارْمِ النرد",callback_data:"move:roll"}]]};
   }
