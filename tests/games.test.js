@@ -267,7 +267,7 @@ test("creator trigger recognizes only standalone developer and maker calls",()=>
 
 
 test("checkers promotes immediately and continues a capture chain as a king",()=>{
- let s=newGame("checkers",a,b);s.board=Array(64).fill("");s.board[16]="r";s.board[9]="b";s.board[11]="b";s.board[63]="b";
+ let s=newGame("checkers",a,b);s.board=Array(64).fill("");s.board[16]="r";s.board[9]="b";s.board[11]="b";s.board[54]="b";
  s=applyMove(s,"1",16).state;s=applyMove(s,"1",2).state;
  assert.equal(s.board[2],"R");assert.equal(s.selected,2);assert.equal(s.turn,0);
  s=applyMove(s,"1",20);
