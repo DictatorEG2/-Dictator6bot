@@ -40,7 +40,8 @@ async function start(env,inv,msg){
 }
 async function callback(env,q){
  const [act,key]=String(q.data||"").split(":");
- if(act==="new")return answer(env,q.id,"لتحدي لاعب، رد على رسالته باسم اللعبة.");\n if(act==="ai"){try{await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,"بدأت مباراة ضد الكمبيوتر 🤖");}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
+ if(act==="new")return answer(env,q.id,"لتحدي لاعب، رد على رسالته باسم اللعبة.");
+ if(act==="ai"){try{await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,"بدأت مباراة ضد الكمبيوتر 🤖");}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
  if(act==="noop")return answer(env,q.id,"");
  if(act==="accept"||act==="decline"){
   const inv=await env.DB.prepare("SELECT * FROM invitations WHERE id=? AND status='pending' AND created_at>=datetime('now','-15 minutes')").bind(key).first();if(!inv){await env.DB.prepare("UPDATE invitations SET status='expired' WHERE id=? AND status='pending'").bind(key).run();return answer(env,q.id,"الدعوة انتهت صلاحيتها أو تم التعامل معها.");}
@@ -60,6 +61,11 @@ async function callback(env,q){
    if(state.players.length>=4)return answer(env,q.id,"اكتمل عدد اللاعبين (4).");
    if(q.from.is_bot)return answer(env,q.id,"البوتات لا يمكنها الانضمام.");
    state.players.push({id:String(q.from.id),name:uname(q.from)});state.positions.push(0);
+  } else if(act==="joinbot"){
+   if(String(q.from.id)!==String(state.players[0].id))return answer(env,q.id,"صاحب التحدي فقط يمكنه إضافة الكمبيوتر.");
+   if(state.players.some(p=>p.isBot))return answer(env,q.id,"الكمبيوتر موجود بالفعل.");
+   if(state.players.length>=4)return answer(env,q.id,"اكتمل عدد اللاعبين (4).");
+   state.players.push({id:"computer",name:"الكمبيوتر 🤖",isBot:true});state.positions.push(0);
   } else {
    if(String(q.from.id)!==String(state.players[0].id))return answer(env,q.id,"صاحب التحدي فقط يمكنه بدء اللعب.");
    if(state.players.length<2)return answer(env,q.id,"يلزم لاعبان على الأقل.");
