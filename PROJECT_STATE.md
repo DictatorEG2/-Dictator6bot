@@ -16,7 +16,7 @@
 6. Battleship
 7. Hangman (المشنقة)
 8. Snakes and Ladders (2–4 player lobby supported)
-9. Ludo (2–4 player lobby supported; cross-shaped board still pending)
+9. Ludo (temporarily unavailable in the bot menu and new matches; engine retained for redesign)
 10. Minesweeper
 11. Mastermind (فك الشفرة)
 12. Memory
@@ -41,7 +41,7 @@
 - [x] Added Ludo, Minesweeper, Mastermind, Memory, 2048, and Rock Paper Scissors.
 - [x] Battleship and Dots and Boxes retained and integrated in the same menu.
 - [x] Snakes and Ladders 10×10 square board, 100 buttons maximum, dice control integrated into the board; 2–4 player lobby with join, add-robot, and begin controls.
-- [x] Ludo token movement, safe squares, captures, extra turns and exact finish; 2–4 player lobby and per-player four-token state are supported. The current board is still a simplified track, not the requested cross-shaped Ludo board.
+- [ ] Ludo temporarily removed from the public menu and new-match entry points; its engine and existing code are retained pending a proper cross-shaped board redesign.
 - [x] Minesweeper flags and zero-region reveal.
 - [x] Hangman uses the full Arabic alphabet.
 - [x] Computer strategies added for supported head-to-head games (solo puzzle modes are labelled individually).
@@ -84,4 +84,4 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - [x] Standalone `الديكتاتور` / `ديكتاتور` uses the five user-approved legacy lines; longer sentences do not trigger it.
 - [x] Standalone `المطور` / `الصانع` praises and credits `@Dictator_EG` with varied playful, provocative replies.
 - [x] Both callouts are sent as replies to the triggering message; the Worker contains no Telegram delete-message action, and these callouts do not delete the user's message.
-- [ ] Recheck reports of disappearing messages in a live Telegram group; group auto-delete settings or other admins/bots may also be responsible.
+- [ ] Recheck reports of disappearing messages in a live Telegram group; group auto-delete settings or other admins/bots may also be responsible.\n- [ ] Run CI and live Telegram smoke tests for the new standalone `بوت` / `حرب` triggers, personality replies, and temporary Ludo block.
