@@ -5,7 +5,7 @@ const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,
 const edit=(env,chat_id,message_id,v)=>api(env,"editMessageText",{chat_id,message_id,text:v.text,reply_markup:{inline_keyboard:v.keyboard}});
 const uid=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
 const uname=u=>[u.first_name,u.last_name].filter(Boolean).join(" ")||u.username||String(u.id);
-async function menu(env,chat){const rows=Object.entries(GAME_TYPES).map(([k,g])=>[{text:g.name,callback_data:"new:"+k}]);return send(env,chat,"🎮 الألعاب المتاحة\n"+Object.values(GAME_TYPES).map(g=>"• "+g.name+": "+g.help).join("\n"),rows);}
+async function menu(env,chat){const rows=Object.entries(GAME_TYPES).map(([k,g])=>[{text:g.name,callback_data:"new:"+k}]);return send(env,chat,"🎮 الألعاب المتاحة\nلتحدي لاعب: رد على رسالته واكتب اسم اللعبة.\n"+Object.values(GAME_TYPES).map(g=>"• "+g.name+": "+g.help).join("\n"),rows);}
 async function invite(env,m,type){
  const target=m.reply_to_message&&m.reply_to_message.from,from=m.from;if(!target)return send(env,m.chat.id,"رد على رسالة اللاعب الذي تريد تحديه.",[]);
  if(target.is_bot||String(target.id)===String(from.id))return send(env,m.chat.id,"اختار لاعبًا آخر.",[]);
@@ -52,7 +52,7 @@ async function message(env,m){
  if(!m.chat||m.chat.type==="private"||!m.from||m.from.is_bot)return;
  await env.DB.prepare("INSERT INTO groups(chat_id,title) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title").bind(String(m.chat.id),m.chat.title||"").run();
  let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=t.toLowerCase();if(["العاب","ألعاب","games"].includes(t))return menu(env,m.chat.id);
- const aliases={"شطرنج":"chess","الشطرنج":"chess","xo":"xo","اكس او":"xo","إكس أو":"xo","أكس أو":"xo","أربعة على التوالي":"connect4","اربعة على التوالي":"connect4","الداما":"checkers","داما":"checkers","النقاط والمربعات":"dots","النقاط":"dots","معركة السفن":"battleship","السفن":"battleship","تخمين الكلمات":"word","الكلمات":"word"};
+ const aliases={"شطرنج":"chess","الشطرنج":"chess","xo":"xo","اكس او":"xo","إكس أو":"xo","أكس أو":"xo","أربعة على التوالي":"connect4","اربعة على التوالي":"connect4","أربع كرات":"connect4","اربع كرات":"connect4","الداما":"checkers","داما":"checkers","النقاط والمربعات":"dots","النقاط":"dots","معركة السفن":"battleship","السفن":"battleship","تخمين الكلمات":"word","الكلمات":"word"};
  if(m.reply_to_message&&aliases[t])return invite(env,m,aliases[t]);
 }
 export default {async fetch(req,env){
