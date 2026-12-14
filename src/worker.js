@@ -112,6 +112,7 @@ async function showCategory(env,q,key){
  }
  if(key==="rank")return edit(env,chat,msg,{text:"🏆 الترتيب والإنجازات",keyboard:[[{text:"🏅 ترتيب المجموعة",callback_data:"rank:local"}],[{text:"🌍 الترتيب العالمي",callback_data:"rank:global"}],[{text:"🎖️ إنجازاتي",callback_data:"rank:achievements"}],[{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]]});
  if(key==="weekly"){
+  await ensureScoringSchema(env);
   const week=isoWeekKey(),rows=await env.DB.prepare("SELECT user_name,points FROM weekly_scores WHERE chat_id=? AND week_key=? ORDER BY points DESC LIMIT 10").bind(String(chat),week).all();
   const body=(rows.results||[]).map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة").join("\n")||"لا توجد نقاط في المسابقة هذا الأسبوع بعد.";
   return edit(env,chat,msg,{text:"📅 المسابقة الأسبوعية — "+week+"\n"+body,keyboard:[[{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]]});
@@ -173,7 +174,8 @@ async function callback(env,q){
  if(act==="exit"){await env.DB.prepare("UPDATE games SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND chat_id=? AND status IN ('active','finished','draw')").bind(key,String(q.message.chat.id)).run();await answer(env,q.id,"تم إغلاق المباراة.");return edit(env,q.message.chat.id,q.message.message_id,{text:"🚪 تم إغلاق المباراة.",keyboard:[]});}
  const action=String(q.data||"").startsWith("move:")?String(q.data).slice(5):key;
 
- if(act==="new")return answer(env,q.id,key==="ludo"?"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.":"لتحدي لاعب في "+(GAME_TYPES[key]?.name||"اللعبة")+", رد على رسالته واكتب اسم اللعبة.");
+ if(["new","ai","solo"].includes(act)&&key==="domino")return answer(env,q.id,"الدومينو متوقفة مؤقتًا.");
+  if(act==="new")return answer(env,q.id,key==="ludo"?"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.":"لتحدي لاعب في "+(GAME_TYPES[key]?.name||"اللعبة")+", رد على رسالته واكتب اسم اللعبة.");
  if(act==="ai"){if(key==="ludo")return answer(env,q.id,"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.");try{await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,["mines","game2048"].includes(key)?"بدأت اللعبة الفردية 🎯":"بدأت مباراة ضد الديكتاتور 🤖");}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
  if(act==="solo"){try{await startSoloGame(env,q.message.chat.id,q.from,key);return answer(env,q.id,"بدأت اللعبة الفردية 🎯");}catch(e){return answer(env,q.id,e.message||"تعذر بدء اللعبة");}}
  if(act==="noop")return answer(env,q.id,"");
