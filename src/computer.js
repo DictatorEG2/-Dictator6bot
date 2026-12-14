@@ -42,7 +42,7 @@ export function chooseComputerActions(s){
     else {const jr=r+2*dr,jc=c+2*dc;if(s.board[to].toLowerCase()===enemy&&jr>=0&&jr<8&&jc>=0&&jc<8&&!s.board[jr*8+jc])moves.unshift([from,jr*8+jc]);}
    }
   }
-  return moves.length?moves[0].map(String):[];
+  return moves.length?(s.selected!==null?[String(moves[0][1])]:moves[0].map(String)):[];
  }
  if(s.type==="dots"){
   const edges=Array.from({length:24},(_,n)=>n).filter(n=>!s.lines.includes(n));
