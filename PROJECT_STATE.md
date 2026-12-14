@@ -3,7 +3,8 @@
 ## Project boundaries
 - Standalone Telegram group-games bot in this repository.
 - No Tomvia or Dictator_gram code, integration, deletion, replacement, or modification.
-- Runtime: Cloudflare Workers + D1. Free-tier services only; no R2, Mini App, private-chat game flow, or paid service.
+- Runtime: Cloudflare Workers + the existing D1 database. Free-tier services only; no R2, VPS, or paid service.
+- Approved addition (2026-12-14): Dictator Mini App hosted as static assets on the existing Worker, with Telegram WebApp authentication and an additive Mini App game table in the existing D1 database.
 - Never commit Telegram tokens, webhook secrets, or Cloudflare credentials.
 - Development branch: `feature/group-games-v1`. Keep `main` untouched.
 
@@ -65,6 +66,13 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 - The latest development branch changes have not been deployed; the existing deployed Worker remains unchanged.
 - No deployment performed by this update. `main` remains untouched.
 - Before shipping: apply D1 migration 0002, deploy only after explicit approval, then run the Telegram group smoke-test checklist.
+
+## Mini App addition — development branch
+- `public/` contains the Telegram Mini App frontend; `src/miniapp.js` contains its API and server-authoritative Snakes and Ladders room state.
+- Existing Worker serves the static assets and routes `/api/*` to the Mini App API.
+- `/app` and `/start` in the private bot chat return a Telegram Web App launch button; the group games menu links users to the bot's private start flow.
+- Mini App authentication validates Telegram `initData` with the existing `BOT_TOKEN`; game rooms and turns use the existing `DB` binding. No second database or separate server.
+- Not deployed. Before live use, verify the Worker assets build and Telegram Web App launch URL, then test with a real Telegram account and group.
 
 ## Remaining work
 - Live Telegram verification of every new callback and game flow.
