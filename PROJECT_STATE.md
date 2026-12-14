@@ -49,7 +49,7 @@
 - [x] Automated syntax checks and unit tests.
 
 ## Verification
-- Latest previously recorded CI run: 27 tests passed, 0 failed; this refinement still needs a fresh run.
+- Latest recorded CI run #128: 31 tests passed, 0 failed, including the refreshed game boards. A final CI run is still required after the last Worker text/personality refinement.
 - A new CI run is required for the final board-control refinement.
 - Telegram live testing is still required for every new inline keyboard and game flow.
 - Ultimate XO removed by user request. Full official Checkers rules (forced captures and multi-jumps) remain outstanding.
@@ -72,5 +72,5 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - [x] Added randomized playful dictator win/loss taunts.
 - [x] Accepted player challenges for Snakes and Ludo start immediately (started=true).
 - [x] Removed Ultimate XO from menu, engine, AI, and aliases.
-- [x] Improved Ludo player status with colored player markers and clearer move prompt.
+- [x] Improved Ludo player status with colored player markers and clearer move prompt.\n- [x] Reworked Dots and Boxes into a 7×7 dot/edge board, added Connect Four column labels, and colored Snakes player markers.
 - [ ] CI and live Telegram verification pending.
