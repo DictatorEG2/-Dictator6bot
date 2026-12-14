@@ -504,7 +504,7 @@ export function renderGame(s) {
       return {text:(s.selectedTile===index?"☑️ ":"")+dominoGlyph(tile),callback_data:"move:select:"+index};
     }));
     const controls=[];
-    if(s.selectedTile!==null&&hand[s.selectedTile]){
+    if(Number.isInteger(s.selectedTile)&&hand[s.selectedTile]){
       if(!s.chain.length)controls.push([{text:"⬇️ وضع القطعة في بداية السلسلة",callback_data:"move:place:start"}]);
       else {
         const tile=hand[s.selectedTile],canLeft=tile.includes(s.chain[0][0]),canRight=tile.includes(s.chain.at(-1)[1]);
@@ -513,7 +513,7 @@ export function renderGame(s) {
     }
     const legal=hand.some(tile=>!s.chain.length||tile.includes(s.chain[0][0])||tile.includes(s.chain.at(-1)[1]));
     if(!legal)controls.push([{text:s.stock.length?"🎴 سحب قطعة":"⏭️ تمرير الدور",callback_data:"move:draw"}]);
-    return {text:"🁣 الدومينو — لوحة القطع\n"+(s.chain.length?"السلسلة المرئية بالأعلى":"ابدأ السلسلة باختيار قطعة من يدك.")+"\nقطعك: "+hand.length+" | قطع الخصم: "+s.hands[1-s.turn].length+" | المخزون: "+s.stock.length+"\n"+(s.selectedTile!==null?"تم اختيار قطعة؛ حدد الطرف المناسب لوضعها.":"اضغط على مربع القطعة لاختيارها، ثم حدد مكان وضعها.")+"\nالدور: "+turn,keyboard:[...chainRows,...handRows,...controls]};
+    return {text:"🁣 الدومينو — لوحة القطع\n"+(s.chain.length?"السلسلة المرئية بالأعلى":"ابدأ السلسلة باختيار قطعة من يدك.")+"\nقطعك: "+hand.length+" | قطع الخصم: "+s.hands[1-s.turn].length+" | المخزون: "+s.stock.length+"\n"+(Number.isInteger(s.selectedTile)?"تم اختيار قطعة؛ حدد الطرف المناسب لوضعها.":"اضغط على مربع القطعة لاختيارها، ثم حدد مكان وضعها.")+"\nالدور: "+turn,keyboard:[...chainRows,...handRows,...controls]};
   }
   if(s.type==="rps") {
     const labels={rock:"✊ حجر",paper:"✋ ورقة",scissors:"✌️ مقص"};
