@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,activateGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
 import {chooseComputerActions} from "../src/computer.js";
-import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger} from "../src/normalize.js";
+import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "../src/normalize.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
 
 test("Ultimate XO is removed while classic XO remains",()=>{assert.equal(Object.keys(GAME_TYPES).length,14);assert.ok(GAME_TYPES.xo);assert.ok(!GAME_TYPES.ultimate);});
@@ -263,4 +263,23 @@ test("creator trigger recognizes only standalone developer and maker calls",()=>
  assert.equal(isCreatorTrigger("يا مطور"),false);
  assert.equal(isCreatorTrigger("فين المطور"),false);
  assert.equal(isCreatorTrigger("المطور وصل"),false);
+});
+
+
+test("checkers promotes immediately and continues a capture chain as a king",()=>{
+ let s=newGame("checkers",a,b);s.board=Array(64).fill("");s.board[16]="r";s.board[9]="b";s.board[11]="b";s.board[63]="b";
+ s=applyMove(s,"1",16).state;s=applyMove(s,"1",2).state;
+ assert.equal(s.board[2],"R");assert.equal(s.selected,2);assert.equal(s.turn,0);
+ s=applyMove(s,"1",20);
+ assert.equal(s.state.board[20],"R");assert.equal(s.state.board[11],"");assert.equal(s.state.turn,1);
+});
+test("checkers kings can capture backwards",()=>{
+ let s=newGame("checkers",a,b);s.board=Array(64).fill("");s.board[27]="R";s.board[36]="b";
+ s=applyMove(s,"1",27).state;s=applyMove(s,"1",45);
+ assert.equal(s.result,"win");assert.equal(s.winner.id,"1");assert.equal(s.state.board[45],"R");
+});
+test("boast and challenge replies trigger only on clear phrases",()=>{
+ assert.equal(isBragTrigger("اسمي احتل نصف العالم ولا تعرفه ديكتاتور"),true);
+ assert.equal(isBragTrigger("من انت؟"),true);assert.equal(isBragTrigger("صباح الخير"),false);
+ assert.equal(isChallengeTrigger("أنا بتحداك"),true);assert.equal(isChallengeTrigger("واجهني"),true);assert.equal(isChallengeTrigger("عامل ايه"),false);
 });
