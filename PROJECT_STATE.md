@@ -51,7 +51,7 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 - Migration 0002 is committed but has not yet been applied to the remote D1 database. Do not deploy the new Worker code before applying pending migrations.
 
 ## Verification
-- GitHub Actions run #184 passed on commit `9594914b6a3245660d2e1993429abc0f52d3da52`.
+- GitHub Actions run #185 passed on commit `be4c7a771ecea0115a166fdfd20bd0c3ffe5b02a`.
 - `npm run check` passed.
 - `npm test`: 52 passed, 0 failed.
 - Telegram live smoke tests have not yet been performed for the new menu, Dominoes, hide-and-seek, scoring, replay/exit, and animated Snakes turns.

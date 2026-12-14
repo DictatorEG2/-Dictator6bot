@@ -23,7 +23,7 @@
 2. استخدم `npm install` للتثبيت وأمر النشر `npx wrangler deploy --config wrangler.test.toml`.
 3. إذا كان إعداد Cloudflare يطلب ملف إعداد Wrangler، اختر `wrangler.test.toml`.
 4. لا تغيّر إعدادات الإنتاج أو فرع `main`.
-3. لا تغيّر إعدادات الإنتاج أو فرع `main`.
+4. لا تغيّر إعدادات الإنتاج أو فرع `main`.
 
 ## 5) الأسرار
 من Worker > Settings > Variables and Secrets أضف كـ Secret:
