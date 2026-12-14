@@ -48,8 +48,8 @@
 - [x] Snakes and Ladders supports a solo human vs computer match and a computer seat in group lobbies
 
 ## Not yet verified / remaining
-- [ ] Confirm GitHub Actions CI actually runs and passes (no run result confirmed yet)
-- [ ] Execute all game tests and fix failures
+- [x] GitHub Actions CI passes on the development branch (18 tests green)
+- [x] Execute all 18 automated tests successfully
 - [ ] Complete full official checkers rules (forced captures and multi-jumps)
 - [ ] Verify Snakes and Ladders lobby and four-player gameplay in a live Telegram group
 - [ ] Improve Dots and Boxes board presentation
