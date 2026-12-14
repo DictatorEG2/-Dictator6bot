@@ -35,6 +35,7 @@
 - [x] Battleship with independently generated fleets and hit/miss tracking
 - [x] Word guessing with alternating turns and limited mistakes
 - [x] Optimistic state update guard against simultaneous move overwrites
+- [x] Per-group leaderboard with wins, losses, and draws
 - [x] Automated test cases authored for all seven game types
 - [x] CI workflow added
 
@@ -45,7 +46,7 @@
 - [ ] Improve Dots and Boxes board presentation
 - [ ] Test Telegram callback behavior and message edit limits in a real test group
 - [ ] Add invitation expiry and stale-game cleanup
-- [ ] Add a leaderboard command and complete score views
+- [ ] Add invitation expiry and stale-game cleanup
 - [ ] Create D1 database, configure secrets, set Telegram webhook
 - [ ] Deploy and perform end-to-end testing
 
