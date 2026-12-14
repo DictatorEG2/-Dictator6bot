@@ -43,7 +43,18 @@ async function animateRoll(next){
 $("roll").onclick=async()=>{try{const next=(await api("/api/games/"+game.id+"/roll")).game;await animateRoll(next)}catch(e){notice(e.message)}};
 $("share").onclick=()=>{const url=shareUrl||("https://t.me/share/url?url="+encodeURIComponent("https://t.me/"+botUsername+"?start=room_"+game.id));if(tg.openTelegramLink)tg.openTelegramLink(url);else navigator.clipboard?.writeText(url).then(()=>notice("تم نسخ رابط الغرفة."))};
 $("back").onclick=()=>{$("game-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
-document.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("click",()=>{
+let xoCells=Array(9).fill(""),xoOver=false;
+function showLocalXo(){ $("welcome").classList.add("hidden");$("game-panel").classList.add("hidden");$("local-panel").classList.remove("hidden");resetXo(); }
+function resetXo(){xoCells=Array(9).fill("");xoOver=false;$("local-status").textContent="دورك الآن — أنت X." ;renderXo();}
+function renderXo(){const board=$("local-board");board.innerHTML="";xoCells.forEach((mark,index)=>{const cell=document.createElement("button");cell.className="xo-cell "+(mark==="O"?"o":"");cell.textContent=mark;cell.disabled=!!mark||xoOver;cell.setAttribute("aria-label","مربع "+(index+1));cell.onclick=()=>playXo(index);board.append(cell)});}
+const xoLines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function xoWinner(board){for(const line of xoLines){const [a,b,c]=line;if(board[a]&&board[a]===board[b]&&board[a]===board[c])return board[a]}return board.every(Boolean)?"draw":null;}
+function minimax(board,turn){const result=xoWinner(board);if(result==="O")return {score:10};if(result==="X")return {score:-10};if(result==="draw")return {score:0};let best={score:turn==="O"?-Infinity:Infinity,index:-1};for(let i=0;i<9;i++){if(board[i])continue;board[i]=turn;const score=minimax(board,turn==="O"?"X":"O").score;board[i]="";if((turn==="O"&&score>best.score)||(turn==="X"&&score<best.score))best={score,index:i};}return best;}
+function finishXo(result){xoOver=true;$("local-status").textContent=result==="X"?"أحسنت! فزت على الكمبيوتر 🙂":result==="O"?"الكمبيوتر فاز هذه الجولة. جرّب مرة أخرى 😏":"تعادل! مباراة متكافئة.";renderXo();}
+function playXo(index){if(xoCells[index]||xoOver)return;xoCells[index]="X";let result=xoWinner(xoCells);if(result){finishXo(result);return;}const move=minimax(xoCells,"O").index;if(move>=0)xoCells[move]="O";result=xoWinner(xoCells);if(result)finishXo(result);else{$("local-status").textContent="دورك الآن — أنت X.";renderXo();}}
+$("local-reset").onclick=resetXo;
+$("local-back").onclick=()=>{$("local-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
+\ndocument.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("click",()=>{
  const selected=card.dataset.game;
  if(selected!=="snakes"){notice("اللعبة دي ضمن خطة التطوير، ولسه مش متاحة للتجربة.");return}
  createSnakesRoom();
