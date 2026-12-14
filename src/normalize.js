@@ -18,3 +18,8 @@ export function isDictatorTrigger(value) {
   const normalized=normalizeArabic(value);
   return normalized==="الديكتاتور"||normalized==="ديكتاتور";
 }
+
+export function isCreatorTrigger(value) {
+  const normalized=normalizeArabic(value);
+  return normalized==="المطور"||normalized==="مطوّر"||normalized==="الصانع";
+}
