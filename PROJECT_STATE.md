@@ -27,7 +27,7 @@
 - `العاب`, `ألعاب`, `الالعاب`, `/العاب`, and `games` open the game menu.
 - Reply to another player's message with a game name or supported alias to challenge them.
 - Opponents receive Accept / Cancel controls.
-- Snakes and Ladders and Ludo support 2–4 player lobbies.
+- Snakes and Ladders and Ludo currently start as two-player matches; the join/begin lobby callbacks exist but are not exposed by the board UI.
 - Boards use Telegram inline keyboards and update the original game message.
 - Each group has isolated match state and leaderboards.
 - Computer seats are excluded from human leaderboard entries.
@@ -40,8 +40,8 @@
 - [x] Existing eight games retained.
 - [x] Added Ludo, Minesweeper, Mastermind, Memory, 2048, and Rock Paper Scissors.
 - [x] Battleship and Dots and Boxes retained and integrated in the same menu.
-- [x] Snakes and Ladders 10×10 square board, 100 buttons maximum, dice control integrated into the board.
-- [x] Ludo 52-square track, 2–4 player lobby, token movement, safe squares, captures, extra turns and exact finish.
+- [x] Snakes and Ladders 10×10 square board, 100 buttons maximum, dice control integrated into the board; 3–4 player lobby UI remains pending.
+- [x] Ludo token movement, safe squares, captures, extra turns and exact finish for the current two-player flow. The current board is still a simplified track, not the requested cross-shaped Ludo board.
 - [x] Minesweeper flags and zero-region reveal.
 - [x] Hangman uses the full Arabic alphabet.
 - [x] Computer strategies added for supported head-to-head games (solo puzzle modes are labelled individually).
@@ -49,11 +49,11 @@
 - [x] Automated syntax checks and unit tests.
 
 ## Verification
-- Latest recorded CI run #128: 31 tests passed, 0 failed, including the refreshed game boards. CI runs #131 and #132 both completed successfully after the activation-helper and Worker changes. The latest 31-test run passed with 0 failures; Telegram live smoke tests are still pending.
-- A new CI run is required for the final board-control refinement.
+- Latest CI run #136: 34 tests passed, 0 failed. Includes Rock Paper Scissors round history, tie handling, best-of-five completion, and turn validation. CI run #136 completed successfully; Telegram live smoke tests remain pending.
+- RPS now stores and displays the previous round choices and winner/tie; the match is first-to-three (best of five).
 - Telegram live testing is still required for every new inline keyboard and game flow.
 - Ultimate XO removed by user request. Full official Checkers rules (forced captures and multi-jumps) remain outstanding.
-- Dots and Boxes presentation can still be improved.
+- Dots and Boxes presentation can still be improved.\n- Ludo still needs the cross-shaped board/home areas requested by the user.\n- Checkers still lacks mandatory captures, multi-jumps, and no-legal-move loss detection.\n- Snakes/Ludo 3–4 player lobby buttons are not exposed; current flow is two-player.
 
 ## Deployment
 - Existing Worker: `dictator6bot`.
@@ -72,5 +72,5 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - [x] Added randomized playful dictator win/loss taunts.
 - [x] Accepted player challenges for Snakes and Ludo start immediately (started=true).
 - [x] Removed Ultimate XO from menu, engine, AI, and aliases.
-- [x] Improved Ludo player status with colored player markers and clearer move prompt.\n- [x] Reworked Dots and Boxes into a 7×7 dot/edge board, added Connect Four column labels, and colored Snakes player markers.
+- [x] Improved Ludo player status with colored player markers and clearer move prompt.\n- [x] Fixed RPS round feedback: preserve both moves, show the round winner or tie, and keep match score until first-to-three.\n- [x] Reworked Dots and Boxes into a 7×7 dot/edge board, added Connect Four column labels, and colored Snakes player markers.
 - [ ] CI and live Telegram verification pending.
