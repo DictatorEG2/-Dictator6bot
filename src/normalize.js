@@ -1,0 +1,15 @@
+const stripMarks = value => String(value ?? "").normalize("NFKD").replace(/[\u064B-\u065F\u0670\u0640]/g, "");
+export function normalizeArabic(value) {
+  return stripMarks(value)
+    .replace(/[أإآٱ]/g,"ا")
+    .replace(/[ىئ]/g,"ي")
+    .replace(/ؤ/g,"و")
+    .replace(/ة/g,"ه")
+    .replace(/[ـ]/g,"")
+    .replace(/[ًٌٍَُِّْ]/g,"")
+    .toLocaleLowerCase("ar")
+    .replace(/[ًٌٍَُِّْـ]/g,"")
+    .replace(/[.,،؛:!?؟()[\]{}"'`~_+=\\/|<>@#$%^&*-]/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+}
