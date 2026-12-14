@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  DICTATOR_SYSTEM_PROMPT,
+  extractAiPrompt,
+  buildAiMessages,
+  getGreetingReply,
+  getUnitedNationsLaw
+} from "../src/ai.js";
+
+test("addresses the AI by the full Dictator name and keeps the question", () => {
+  assert.equal(extractAiPrompt({ text: "ديكتاتور كيف حالك" }, "Dictator6bot"), "كيف حالك");
+});
+
+test("accepts the short Dictator address", () => {
+  assert.equal(extractAiPrompt({ text: "ديك وسؤال مهم" }, "Dictator6bot"), "وسؤال مهم");
+});
+
+test("answers when the user replies directly to the bot", () => {
+  assert.equal(extractAiPrompt({
+    text: "كيف حالك؟",
+    reply_to_message: { from: { username: "Dictator6bot" } }
+  }, "Dictator6bot"), "كيف حالك؟");
+});
+
+test("does not treat a bare name as an AI question", () => {
+  assert.equal(extractAiPrompt({ text: "ديكتاتور" }, "Dictator6bot"), "");
+});
+
+test("uses the Dictator persona rather than the Code persona", () => {
+  assert.match(DICTATOR_SYSTEM_PROMPT, /الذكاء الاصطناعي الرسمي لبوت «الديكتاتور»/);
+  assert.match(DICTATOR_SYSTEM_PROMPT, /كود صديق مستقل للمطوّر/);
+  assert.doesNotMatch(DICTATOR_SYSTEM_PROMPT, /أنت «كود»/);
+});
+
+test("keeps the system persona in generated AI messages", () => {
+  const messages = buildAiMessages({ prompt: "كيف حالك؟" });
+  assert.equal(messages[0].role, "system");
+  assert.match(messages[0].content, /القائد الأعلى/);
+  assert.equal(messages.at(-1).content, "كيف حالك؟");
+});
+
+test("preserves the greeting and United Nations law shortcuts", () => {
+  assert.match(getGreetingReply("السلام عليكم"), /وعليكم السلام/);
+  assert.match(getUnitedNationsLaw("البند 30"), /كود ملك البوتات/);
+});

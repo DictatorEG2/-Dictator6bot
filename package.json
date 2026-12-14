@@ -1,1 +1,16 @@
-{"name":"dictator-group-games","version":"0.1.0","private":true,"type":"module","scripts":{"test":"node --test","check":"node --check src/worker.js && node --check src/games.js && node --check src/computer.js && node --check src/normalize.js"},"dependencies":{"chess.js":"^1.4.0"},"devDependencies":{"wrangler":"^4.0.0"}}
+{
+  "name": "dictator-group-games",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/worker.js && node --check src/games.js && node --check src/computer.js && node --check src/normalize.js && node --check src/ai.js"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
