@@ -327,3 +327,10 @@ test("dominoes orients tiles correctly at both ends",()=>{
  s=applyMove(s,"1","tile:0:left").state;assert.deepEqual(s.chain[0],[5,2]);
  s.hands[1]=[[3,6]];s=applyMove(s,"2","tile:0:right").state;assert.deepEqual(s.chain.at(-1),[3,6]);
 });
+
+test("dominoes lets the current player privately inspect each tile before playing",()=>{
+ const view=renderGame(newGame("domino",a,b));
+ assert.ok(view.keyboard.flat().some(x=>x.callback_data==="peek:0"));
+ assert.ok(view.keyboard.flat().some(x=>x.callback_data==="move:tile:0:start"));
+ assert.ok(view.keyboard.flat().every(x=>!String(x.text).includes("|")));
+});
