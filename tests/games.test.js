@@ -1,0 +1,285 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {newGame,activateGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
+import {chooseComputerActions} from "../src/computer.js";
+import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "../src/normalize.js";
+const a={id:"1",name:"A"},b={id:"2",name:"B"};
+
+test("Ultimate XO is removed while classic XO remains",()=>{assert.equal(Object.keys(GAME_TYPES).length,14);assert.ok(GAME_TYPES.xo);assert.ok(!GAME_TYPES.ultimate);});
+test("XO detects a winning row",()=>{
+ let s=newGame("xo",a,b);
+ s=applyMove(s,"1",0).state;s=applyMove(s,"2",3).state;
+ s=applyMove(s,"1",1).state;s=applyMove(s,"2",4).state;
+ const r=applyMove(s,"1",2);assert.equal(r.result,"win");assert.equal(r.winner.id,"1");
+});
+test("XO rejects occupied cells",()=>{
+ let s=applyMove(newGame("xo",a,b),"1",0).state;
+ assert.throws(()=>applyMove(s,"2",0),/غير متاحة/);
+});
+test("Connect Four applies gravity and detects vertical win",()=>{
+ let s=newGame("connect4",a,b);
+ for(const move of [0,1,0,1,0,1]) {const player=s.turn===0?"1":"2";s=applyMove(s,player,move).state;}
+ const r=applyMove(s,"1",0);
+ assert.equal(r.result,"win");assert.equal(r.winner.id,"1");assert.equal(r.state.board[35],"🔴");
+});
+test("turn protection rejects a non-current player",()=>{
+ assert.throws(()=>applyMove(newGame("xo",a,b),"2",0),/ليس دورك/);
+});
+test("chess requires selecting then moving a piece",()=>{
+ let s=newGame("chess",a,b);
+ s=applyMove(s,"1","e2").state;
+ assert.equal(s.turn,0);
+ s=applyMove(s,"1","e4").state;
+ assert.equal(s.turn,1);
+});
+test("checkers allows a basic diagonal opening move",()=>{
+ let s=newGame("checkers",a,b);
+ s=applyMove(s,"1",40).state;
+ s=applyMove(s,"1",33).state;
+ assert.equal(s.board[33],"r");assert.equal(s.turn,1);
+});
+test("checkers forces a capture even when another piece can move normally",()=>{
+ let s=newGame("checkers",a,b);s.board=Array(64).fill("");s.board[42]="r";s.board[46]="r";s.board[33]="b";
+ assert.throws(()=>applyMove(s,"1",46),/أسر إجباري/);
+ s=applyMove(s,"1",42).state;
+ s=applyMove(s,"1",24).state;
+ assert.equal(s.board[24],"r");assert.equal(s.board[33],"");
+});
+test("checkers requires the same piece to complete a multiple jump",()=>{
+ let s=newGame("checkers",a,b);s.board=Array(64).fill("");s.board[42]="r";s.board[33]="b";s.board[17]="b";
+ s=applyMove(s,"1",42).state;s=applyMove(s,"1",24).state;
+ assert.equal(s.turn,0);assert.equal(s.selected,24);
+ s=applyMove(s,"1",10);
+ assert.equal(s.result,"win");assert.equal(s.winner.id,"1");assert.equal(s.state.board[17],"");assert.equal(s.state.board[10],"r");
+});
+test("checkers wins when the opponent has no legal move",()=>{
+ let s=newGame("checkers",a,b);s.board=Array(64).fill("");s.board[40]="r";s.board[63]="b";
+ s=applyMove(s,"1",40).state;const r=applyMove(s,"1",33);
+ assert.equal(r.result,"win");assert.equal(r.winner.id,"1");
+});
+test("dots and boxes awards a completed square and grants another turn",()=>{
+ let s=newGame("dots",a,b);
+ s=applyMove(s,"1",0).state;
+ s=applyMove(s,"2",12).state;
+ s=applyMove(s,"1",13).state;
+ s=applyMove(s,"2",3).state;
+ assert.equal(s.boxOwners[0],"O");assert.equal(s.turn,1);
+});
+test("battleship creates separate hidden fleets and accepts a shot",()=>{
+ let s=newGame("battleship",a,b);
+ assert.equal(s.ships.length,2);assert.equal(s.ships[0].filter(Boolean).length,7);assert.equal(s.ships[1].filter(Boolean).length,7);
+ const target=s.ships[1].findIndex(Boolean);
+ s=applyMove(s,"1",target).state;
+ assert.equal(s.shots[0][target],true);assert.equal(s.turn,1);
+});
+test("word game accepts a new letter and alternates turns",()=>{
+ let s=newGame("word",a,b);
+ s=applyMove(s,"1",s.answer[0]).state;
+ assert.ok(s.guessed.includes(s.answer[0]));assert.equal(s.turn,1);
+});
+test("every game can render a Telegram keyboard",()=>{
+ for(const type of Object.keys(GAME_TYPES)) {
+  const view=renderGame(newGame(type,a,b));
+  assert.equal(typeof view.text,"string");assert.ok(Array.isArray(view.keyboard));
+ }
+});
+
+test("Snakes and Ladders supports four players and cycles turns",()=>{
+ const players=[a,b,{id:"3",name:"C"},{id:"4",name:"D"}];
+ let s=newGame("snakes",a,b);
+ s.players.push(...players.slice(2));s.started=true;
+ const original=Math.random;Math.random=()=>0;
+ try {
+  s=applyMove(s,"1","roll").state;
+  assert.equal(s.positions[0],38);assert.equal(s.turn,1);
+  s=applyMove(s,"2","roll").state;
+  assert.equal(s.turn,2);
+  s=applyMove(s,"3","roll").state;
+  assert.equal(s.turn,3);
+ } finally {Math.random=original;}
+});
+test("Snakes and Ladders requires an exact finish at 100",()=>{
+ let s=newGame("snakes",a,b);s.started=true;s.positions[0]=99;
+ const original=Math.random;Math.random=()=>0;
+ try {const r=applyMove(s,"1","roll");assert.equal(r.result,"win");assert.equal(r.winner.id,"1");}
+ finally {Math.random=original;}
+});
+test("Snakes and Ladders rejects rolling before the lobby starts",()=>{
+ const s=newGame("snakes",a,b);
+ assert.throws(()=>applyMove(s,"1","roll"),/انتظر/);
+});
+
+test("computer chooses an immediate XO win",()=>{
+ let s=newGame("xo",a,{id:"computer",name:"الديكتاتور 🤖",isBot:true});
+ s.board=["O","O","","X","X","","","",""];s.turn=1;
+ assert.deepEqual(chooseComputerActions(s),["2"]);
+});
+test("computer can choose a legal chess move after the human turn",()=>{
+ const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
+ let s=newGame("chess",a,computer);
+ s=applyMove(s,"1","e2").state;
+ s=applyMove(s,"1","e4").state;
+ assert.equal(s.turn,1);
+ const actions=chooseComputerActions(s);
+ assert.equal(actions.length,2);
+ const selected=applyMove(s,"computer",actions[0]).state;
+ const moved=applyMove(selected,"computer",actions[1]).state;
+ assert.equal(moved.turn,0);
+});
+test("computer rolls the dice in Snakes and Ladders",()=>{
+ const s=newGame("snakes",a,{id:"computer",name:"الديكتاتور 🤖",isBot:true});s.started=true;s.turn=1;
+ assert.deepEqual(chooseComputerActions(s),["roll"]);
+});
+
+test("Dictator completes mandatory multi-jumps with the same checkers piece",()=>{
+ const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
+ let s=newGame("checkers",a,computer);s.board=Array(64).fill("");s.board[17]="b";s.board[16]="b";s.board[26]="r";s.board[44]="r";s.turn=1;
+ let actions=chooseComputerActions(s);assert.deepEqual(actions,["17","35"]);
+ s=applyMove(s,"computer",actions[0]).state;s=applyMove(s,"computer",actions[1]).state;
+ assert.equal(s.selected,35);assert.equal(s.turn,1);
+ actions=chooseComputerActions(s);assert.deepEqual(actions,["53"]);
+ s=applyMove(s,"computer",actions[0]);
+ assert.equal(s.result,"win");assert.equal(s.winner.id,"computer");
+});
+test("computer can take a legal automatic turn in every multiplayer game",()=>{
+ const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
+ for(const type of Object.keys(GAME_TYPES)){
+  if(["mines","memory","game2048"].includes(type))continue;
+  let s=newGame(type,a,computer),result=null;
+  if(type==="snakes"){s.started=true;s.turn=1;}
+  if(type==="xo")s=applyMove(s,"1",0).state;
+  if(type==="connect4")s=applyMove(s,"1",3).state;
+  if(type==="chess"){s=applyMove(s,"1","e2").state;s=applyMove(s,"1","e4").state;}
+  if(type==="checkers"){s=applyMove(s,"1",40).state;s=applyMove(s,"1",33).state;}
+  if(type==="dots")s=applyMove(s,"1",0).state;
+  if(type==="battleship")s=applyMove(s,"1",0).state;
+  if(type==="word")s=applyMove(s,"1","ز").state;
+  if(type==="ludo"){s.started=true;s.turn=1;s.dice=1;s.tokens[1][0]=0;}
+  if(type==="mastermind")s.turn=1;
+  if(type==="rps")s=applyMove(s,"1","rock").state;
+  assert.equal(s.turn,1,type+" should pass to the computer");
+  for(let guard=0;guard<24&&s.players[s.turn].isBot&&!result;guard++){
+   const actions=chooseComputerActions(s);assert.ok(actions.length>0,type+" computer must provide an action");
+   for(const action of actions){const move=applyMove(s,"computer",action);s=move.state;if(move.result){result=move;break;}}
+  }
+  assert.ok(result||s.turn===0,type+" computer must finish its turn or end the game");
+ }
+});
+
+test("dictator reply triggers only when the standalone word is sent",()=>{
+ assert.equal(isDictatorTrigger("الديكتاتور"),true);
+ assert.equal(isDictatorTrigger("ديكتاتور"),true);
+ assert.equal(isDictatorTrigger("الديكتاتور!"),true);
+ assert.equal(isDictatorTrigger("يا ديكتاتور"),false);
+ assert.equal(isDictatorTrigger("فين الديكتاتور"),false);
+ assert.equal(isDictatorTrigger("الديكتاتور حاضر"),false);
+});
+test("Arabic command normalization accepts alef hamza, yaa variants and diacritics",()=>{
+ assert.equal(normalizeArabic("أَلْعَاب"),"العاب");
+ assert.equal(normalizeArabic("إكس أو"),"اكس او");
+ assert.equal(normalizeArabic("على"),"علي");
+});
+test("Ludo requires six to leave the yard and allows a legal token move",()=>{
+ const original=Math.random;Math.random=()=>0.999;
+ try{
+  let s=newGame("ludo",a,b);
+  s=applyMove(s,"1","roll").state;assert.equal(s.dice,6);
+  s=applyMove(s,"1","token:0").state;assert.equal(s.tokens[0][0],0);assert.equal(s.turn,0);
+ }finally{Math.random=original;}
+});
+test("Minesweeper rejects opening the same cell twice",()=>{
+ let s=newGame("mines",a,b);const safe=Array.from({length:36},(_,n)=>n).find(n=>!s.mines.includes(n));
+ s=applyMove(s,"1","open:"+safe).state;
+ assert.throws(()=>applyMove(s,"1","open:"+safe),/غير متاحة/);
+});
+test("Mastermind accepts four colors and scores a correct code",()=>{
+ let s=newGame("mastermind",a,b);s.secret=[0,1,2,3];
+ for(const n of [0,1,2,3])s=applyMove(s,"1","color:"+n).state;
+ const r=applyMove(s,"1","submit");assert.equal(r.result,"win");
+});
+test("Memory recognizes matching pairs",()=>{
+ let s=newGame("memory",a,b);const first=0,second=s.cards.findIndex((v,i)=>i!==first&&v===s.cards[first]);
+ s=applyMove(s,"1",first).state;s=applyMove(s,"1",second).state;
+ assert.equal(s.matched.length,2);
+});
+test("2048 merges adjacent equal tiles",()=>{
+ let s=newGame("game2048",a,b);s.board=[2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+ s=applyMove(s,"1","left").state;assert.equal(s.board[0],4);assert.equal(s.score,4);
+});
+test("Rock Paper Scissors records both choices and shows the round winner",()=>{
+ let s=newGame("rps",a,b);s=applyMove(s,"1","rock").state;
+ const r=applyMove(s,"2","scissors");assert.equal(r.state.wins[0],1);
+ assert.deepEqual(r.state.lastRound,{round:1,choices:["rock","scissors"],winner:0,draw:false});
+ assert.match(renderGame(r.state).text,/فاز A بالجولة/);
+ assert.match(renderGame(r.state).text,/✊ حجر — ✌️ مقص/);
+ assert.equal(r.state.round,2);assert.deepEqual(r.state.choices,[null,null]);
+});
+test("Rock Paper Scissors records a tied round without awarding a point",()=>{
+ let s=newGame("rps",a,b);s=applyMove(s,"1","paper").state;
+ const r=applyMove(s,"2","paper");
+ assert.deepEqual(r.state.wins,[0,0]);assert.equal(r.state.lastRound.draw,true);
+ assert.match(renderGame(r.state).text,/تعادل في الجولة/);
+});
+test("Rock Paper Scissors ends only when a player reaches three points",()=>{
+ let s=newGame("rps",a,b);s.wins=[2,1];s=applyMove(s,"1","rock").state;
+ const r=applyMove(s,"2","scissors");assert.equal(r.result,"win");assert.equal(r.winner.id,"1");
+ assert.deepEqual(r.state.lastRound.choices,["rock","scissors"]);
+});
+test("Rock Paper Scissors rejects a second choice in the same turn",()=>{
+ let s=applyMove(newGame("rps",a,b),"1","rock").state;
+ assert.throws(()=>applyMove(s,"1","paper"),/ليس دورك/);
+});
+
+test("Snakes and Ladders renders a 100-square board with an integrated dice control",()=>{
+ const s=newGame("snakes",a,b);s.started=true;
+ const view=renderGame(s);
+ assert.equal(view.keyboard.length,10);
+ assert.equal(view.keyboard.reduce((n,row)=>n+row.length,0),100);
+ assert.equal(view.keyboard[0][0].callback_data,"move:roll");
+ assert.ok(!view.text.includes("\\n"));
+});
+
+
+test("Snakes and Ladders and Ludo expose a 2–4 player lobby before starting",()=>{
+ for(const type of ["snakes","ludo"]){const s=newGame(type,a,b);assert.equal(s.started,false);const v=renderGame(s);assert.ok(v.keyboard.flat().some(x=>x.callback_data==="join"));assert.ok(v.keyboard.flat().some(x=>x.callback_data==="joinbot"));assert.ok(v.keyboard.flat().some(x=>x.callback_data==="begin"));const started=activateGame(s);assert.equal(started.started,true);}
+});
+test("Ludo state supports four players with four tokens each",()=>{const s=newGame("ludo",a,b);for(const p of [{id:"3",name:"C"},{id:"4",name:"D"}]){s.players.push(p);s.tokens.push([-1,-1,-1,-1]);}assert.equal(s.tokens.length,4);assert.ok(s.tokens.every(row=>row.length===4));});
+test("Ludo board shows colored pieces and actual newline-separated player status",()=>{const s=newGame("ludo",a,b);s.tokens[0][0]=0;s.tokens[1][1]=0;const v=renderGame(s);assert.match(v.text,/🟢/);assert.match(v.text,/🔴/);assert.ok(!v.text.includes("\\\\n"));});
+
+
+test("Dots and Boxes renders a clear 7x7 interactive dot-and-edge board",()=>{const v=renderGame(newGame("dots",a,b));assert.equal(v.keyboard.length,7);assert.ok(v.keyboard.every(row=>row.length===7));assert.ok(v.text.includes("اضغط على الخط"));});
+test("Connect Four labels all seven columns",()=>{const v=renderGame(newGame("connect4",a,b));assert.ok(v.text.includes("1  2  3  4  5  6  7"));assert.deepEqual(v.keyboard[0].map(x=>x.text),["1","2","3","4","5","6","7"]);});
+test("Snakes and Ladders shows player-colored pieces",()=>{const s=newGame("snakes",a,b);s.started=true;s.positions=[1,1];const v=renderGame(s);assert.ok(v.text.includes("🟢"));assert.ok(v.text.includes("🔴"));});
+
+test("bot and war callouts trigger only on standalone words",()=>{
+ assert.equal(isBotTrigger("بوت"),true);assert.equal(isBotTrigger("بوت!"),true);assert.equal(isBotTrigger("يا بوت"),false);assert.equal(isBotTrigger("البوت"),false);
+ assert.equal(isWarTrigger("حرب"),true);assert.equal(isWarTrigger("حرب!"),true);assert.equal(isWarTrigger("عايزين حرب"),false);
+});
+
+test("creator trigger recognizes only standalone developer and maker calls",()=>{
+ assert.equal(isCreatorTrigger("المطور"),true);
+ assert.equal(isCreatorTrigger("المطور!"),true);
+ assert.equal(isCreatorTrigger("الصانع"),true);
+ assert.equal(isCreatorTrigger("يا مطور"),false);
+ assert.equal(isCreatorTrigger("فين المطور"),false);
+ assert.equal(isCreatorTrigger("المطور وصل"),false);
+});
+
+
+test("checkers promotes immediately and continues a capture chain as a king",()=>{
+ let s=newGame("checkers",a,b);s.board=Array(64).fill("");s.board[16]="r";s.board[9]="b";s.board[11]="b";s.board[54]="b";
+ s=applyMove(s,"1",16).state;s=applyMove(s,"1",2).state;
+ assert.equal(s.board[2],"R");assert.equal(s.selected,2);assert.equal(s.turn,0);
+ s=applyMove(s,"1",20);
+ assert.equal(s.state.board[20],"R");assert.equal(s.state.board[11],"");assert.equal(s.state.turn,1);
+});
+test("checkers kings can capture backwards",()=>{
+ let s=newGame("checkers",a,b);s.board=Array(64).fill("");s.board[27]="R";s.board[36]="b";
+ s=applyMove(s,"1",27).state;s=applyMove(s,"1",45);
+ assert.equal(s.result,"win");assert.equal(s.winner.id,"1");assert.equal(s.state.board[45],"R");
+});
+test("boast and challenge replies trigger only on clear phrases",()=>{
+ assert.equal(isBragTrigger("اسمي احتل نصف العالم ولا تعرفه ديكتاتور"),true);
+ assert.equal(isBragTrigger("من انت؟"),true);assert.equal(isBragTrigger("صباح الخير"),false);
+ assert.equal(isChallengeTrigger("أنا بتحداك"),true);assert.equal(isChallengeTrigger("واجهني"),true);assert.equal(isChallengeTrigger("عامل ايه"),false);
+});
