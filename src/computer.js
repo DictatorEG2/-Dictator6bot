@@ -71,11 +71,11 @@ export function chooseComputerActions(s){
  if(s.type==="ultimate"){
   const allowed=Array.from({length:81},(_,n)=>n).filter(n=>!s.board[n]&&!s.small[Math.floor(n/9)]&&(s.active===null||Math.floor(n/9)===s.active));
   const mark=i===0?"X":"O",opp=i===0?"O":"X";
-  for(const target of [mark,opp])for(const n of allowed){const b=Math.floor(n/9),cell=n%9,copy=s.board.slice(b*9,b*9+9);copy[cell]=target;if(connectWinner(copy,target))return [String(n)];}
+  for(const target of [mark,opp])for(const n of allowed){const b=Math.floor(n/9),cell=n%9,copy=s.board.slice(b*9,b*9+9);copy[cell]=target;if(winningCell(copy,target)!==null)return [String(n)];}
   return allowed.length?[String(allowed[Math.floor(Math.random()*allowed.length)])]:[];
  }
  if(s.type==="rps")return [["rock","paper","scissors"][Math.floor(Math.random()*3)]];
- if(s.type==="mastermind")return ["submit"];
+ if(s.type==="mastermind")return [0,1,2,3].map(()=> "color:"+Math.floor(Math.random()*6)).concat("submit");
  if(s.type==="word"){
   const letters=["ا","ل","م","ن","ر","ت","ي","و","ب","س","ف","ك","ه","د","ع","ق","ح","ج"];
   return [letters.find(ch=>!s.guessed.includes(ch))||"ا"];
