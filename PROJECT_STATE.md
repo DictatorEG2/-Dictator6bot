@@ -17,7 +17,7 @@
 8. Snakes and Ladders (1–4 total participants)
 
 ## Approved group interaction
-- A user writes \`العاب\` (or \`/العاب\`) to display the game list and short rules.
+- A user writes `العاب` (or `/العاب`) to display the game list and short rules.
 - A user replies to another player's message with a game name to challenge them.
 - The opponent receives Accept / Cancel buttons.
 - The match starts in the group after acceptance.
@@ -41,7 +41,7 @@
 - [x] Per-group leaderboard with wins, losses, and draws
 - [x] Invitation expiration after 15 minutes
 - [x] Automatic cancellation of inactive games after 24 hours
-- [x] Automated test cases authored for all seven game types
+- [x] Automated test cases authored for all eight game types
 - [x] CI workflow added
 
 - [x] Computer-opponent mode and automatic turns for supported games
@@ -55,17 +55,16 @@
 - [ ] Improve Dots and Boxes board presentation
 - [ ] Test Telegram callback behavior and message edit limits in a real test group
 
-- [ ] Add invitation expiry and stale-game cleanup
 - [ ] Create D1 database, configure secrets, set Telegram webhook
 - [ ] Deploy and perform end-to-end testing
 
 ## Deployment status
-Not deployed. \`wrangler.toml\` still has a placeholder D1 database ID.
+Not deployed. `wrangler.toml` still has a placeholder D1 database ID.
 Connect the repository to Cloudflare after the current code/test pass is stable; do not enable production deployment until D1 and secrets are configured and end-to-end tests pass.
 
 ## Required secrets
-- \`BOT_TOKEN\`
-- \`WEBHOOK_SECRET\`
+- `BOT_TOKEN`
+- `WEBHOOK_SECRET`
 
 ## Workflow
 SPEC → PLAN → BUILD → TEST → REVIEW → SHIP. Do not call the bot production-ready until the outstanding checks pass.
