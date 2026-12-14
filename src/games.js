@@ -212,9 +212,9 @@ export function applyMove(state, playerId, action) {
       if(next>57)throw new Error("تحتاج رقمًا مضبوطًا للوصول إلى البيت");
       s.tokens[idx][token]=next;s.dice=null;
       if(next<52){
-        const absolute=(next+(idx===0?0:26))%52,safe=[0,8,13,21,26,34,39,47];
+        const absolute=(next+(idx*13))%52,safe=[0,8,13,21,26,34,39,47];
         if(!safe.includes(absolute))for(let p=0;p<s.players.length;p++)if(p!==idx)for(let t=0;t<4;t++){
-          const op=s.tokens[p][t];if(op>=0&&op<52&&(op+(p===0?0:26))%52===absolute)s.tokens[p][t]=-1;
+          const op=s.tokens[p][t];if(op>=0&&op<52&&(op+(p*13))%52===absolute)s.tokens[p][t]=-1;
         }
       }
       if(s.tokens[idx].every(p=>p===57))return {state:s,result:"win",winner:s.players[idx]};
