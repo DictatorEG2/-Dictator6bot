@@ -329,10 +329,10 @@ test("dominoes orients tiles correctly at both ends",()=>{
  s.hands[1]=[[3,6]];s=applyMove(s,"2","tile:0:right").state;assert.deepEqual(s.chain.at(-1),[3,6]);
 });
 
-test("dominoes lets the current player privately inspect each tile before playing",()=>{
+test("dominoes shows actual visual tiles that can be selected to play",()=>{
  const view=renderGame(newGame("domino",a,b));
- assert.ok(view.keyboard.flat().some(x=>x.callback_data==="peek:0"));
- assert.ok(view.keyboard.flat().some(x=>x.callback_data==="move:tile:0:start"));
+ assert.ok(view.keyboard.flat().some(x=>x.callback_data==="move:select:0"));
+ assert.ok(view.keyboard.flat().every(x=>!String(x.callback_data).startsWith("peek:")));
  assert.ok(view.keyboard.flat().every(x=>!String(x.text).includes("|")));
 });
 
@@ -340,7 +340,7 @@ test("dominoes still offers draw or pass when the hand has no legal move",()=>{
  const s=newGame("domino",a,b);s.chain=[[2,2]];s.hands[0]=[[0,0],[1,1]];s.stock=[[2,3]];
  const view=renderGame(s);
  assert.ok(view.keyboard.flat().some(x=>x.callback_data==="move:draw"));
- assert.ok(view.keyboard.flat().some(x=>x.callback_data==="peek:0"));
+ assert.ok(view.keyboard.flat().some(x=>x.callback_data==="move:select:0"));
 });
 
 test("Snakes and Ladders records each step and a ladder transition",()=>{
