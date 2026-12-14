@@ -291,7 +291,9 @@ export function applyMove(state, playerId, action) {
     s.choices[idx]=choice;
     if(s.choices.every(Boolean)){
       const [a,b]=s.choices;
-      if(a!==b){const win=(a==="rock"&&b==="scissors")||(a==="paper"&&b==="rock")||(a==="scissors"&&b==="paper")?0:1;s.wins[win]++;}
+      const winnerIndex=a===b?null:(a==="rock"&&b==="scissors")||(a==="paper"&&b==="rock")||(a==="scissors"&&b==="paper")?0:1;
+      if(winnerIndex!==null)s.wins[winnerIndex]++;
+      s.lastRound={round:s.round,choices:[a,b],winner:winnerIndex,draw:winnerIndex===null};
       if(Math.max(...s.wins)>=3)return {state:s,result:"win",winner:s.players[s.wins[0]>s.wins[1]?0:1]};
       s.choices=[null,null];s.round++;
     }
@@ -378,6 +380,11 @@ export function renderGame(s) {
   }
   if(s.type==="memory") return {text:"🃏 الذاكرة\nالحركات: "+s.moves+"\nالأزواج المكتشفة: "+(s.matched.length/2)+"/8\n"+(s.revealed.length?"البطاقات المكشوفة: "+s.revealed.map(n=>n+1).join(" و "):"اكشف بطاقتين للبحث عن زوج."),keyboard:Array.from({length:4},(_,r)=>Array.from({length:4},(_,col)=>{const n=r*4+col,shown=s.matched.includes(n)||s.revealed.includes(n);return {text:shown?["🍎","🍋","🍇","🍒","⭐","🌙","⚽","🎈"][s.cards[n]]:"🂠",callback_data:"move:"+n};}))};
   if(s.type==="game2048") return {text:"🔢 2048\nالنقاط: "+s.score+"\n"+Array.from({length:4},(_,r)=>s.board.slice(r*4,r*4+4).map(v=>v?String(v).padStart(4," "):"   ·").join(" | ")).join("\n"),keyboard:[[{text:"⬆️",callback_data:"move:up"}],[{text:"⬅️",callback_data:"move:left"},{text:"⬇️",callback_data:"move:down"},{text:"➡️",callback_data:"move:right"}]]};
-  if(s.type==="rps") return {text:"✊ حجر ورقة مقص\nالجولة: "+s.round+"\nالنتيجة: "+s.players[0].name+" "+s.wins[0]+" - "+s.wins[1]+" "+s.players[1].name+"\n"+(s.choices[s.turn]?"في انتظار الخصم...":"اختر حركتك."),keyboard:[[{text:"✊ حجر",callback_data:"move:rock"},{text:"✋ ورقة",callback_data:"move:paper"},{text:"✌️ مقص",callback_data:"move:scissors"}]]};
+  if(s.type==="rps") {
+    const labels={rock:"✊ حجر",paper:"✋ ورقة",scissors:"✌️ مقص"};
+    const last=s.lastRound?"\nالجولة السابقة: "+labels[s.lastRound.choices[0]]+" — "+labels[s.lastRound.choices[1]]+"\n"+(s.lastRound.draw?"🤝 تعادل في الجولة": "🏅 فاز "+s.players[s.lastRound.winner].name+" بالجولة"):"";
+    const waiting=s.choices[s.turn]?"تم تسجيل اختيارك، في انتظار "+s.players[1-s.turn].name+"...":"دور "+turn+" — اختر حركتك.";
+    return {text:"✊ حجر ورقة مقص — الأفضل من 5\nالجولة: "+s.round+"\nالنتيجة: "+s.players[0].name+" "+s.wins[0]+" - "+s.wins[1]+" "+s.players[1].name+last+"\n"+waiting+"\nأول لاعب يصل إلى 3 نقاط يفوز بالمباراة.",keyboard:[[{text:"✊ حجر",callback_data:"move:rock"},{text:"✋ ورقة",callback_data:"move:paper"},{text:"✌️ مقص",callback_data:"move:scissors"}]]};
+  }
   return {text:"لعبة",keyboard:[]};
 }
