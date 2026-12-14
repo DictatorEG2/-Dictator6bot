@@ -57,7 +57,7 @@ function makeFleet() {
 }
 
 export function newGame(type, p1, p2) {
-  const base={type,players:[p1,p2],turn:0};
+  const base={type,players:p2?[p1,p2]:[p1],turn:0};
   if(type==="xo") return {...base,board:Array(9).fill("")};
   if(type==="connect4") return {...base,board:Array(42).fill("")};
   if(type==="chess") return {...base,fen:new Chess().fen(),selected:null};
@@ -225,8 +225,8 @@ export function applyMove(state, playerId, action) {
       const tileIndex=Number(match[1]),side=match[2],tile=s.hands[idx][tileIndex];if(!tile)throw new Error("هذه القطعة غير موجودة");
       let oriented=tile.slice();
       if(!s.chain.length){if(side!=="start")throw new Error("ابدأ السلسلة بقطعة");s.chain.push(oriented);}
-      else if(side==="left"&&tile.includes(s.chain[0][0])){if(oriented[1]===s.chain[0][0])oriented.reverse();s.chain.unshift(oriented);}
-      else if(side==="right"&&tile.includes(s.chain.at(-1)[1])){if(oriented[0]===s.chain.at(-1)[1])oriented.reverse();s.chain.push(oriented);}
+      else if(side==="left"&&tile.includes(s.chain[0][0])){if(oriented[0]===s.chain[0][0])oriented.reverse();s.chain.unshift(oriented);}
+      else if(side==="right"&&tile.includes(s.chain.at(-1)[1])){if(oriented[1]===s.chain.at(-1)[1])oriented.reverse();s.chain.push(oriented);}
       else throw new Error("القطعة لا تطابق طرف السلسلة");
       s.hands[idx].splice(tileIndex,1);s.passes=0;s.lastMove={player:idx,type:"play"};
       if(!s.hands[idx].length)return {state:s,result:"win",winner:s.players[idx]};
@@ -303,9 +303,8 @@ export function applyMove(state, playerId, action) {
     if(s.revealed.length===2)s.revealed=[];
     if(s.revealed.includes(n))throw new Error("البطاقة مكشوفة بالفعل");
     s.revealed.push(n);s.moves++;
-    if(s.revealed.length===2&&s.cards[s.revealed[0]]===s.cards[s.revealed[1]]){s.matched.push(...s.revealed);s.revealed=[];}
+    if(s.revealed.length===2){if(s.cards[s.revealed[0]]===s.cards[s.revealed[1]]){s.matched.push(...s.revealed);s.revealed=[];keepTurn=true;}else keepTurn=false;}else keepTurn=true;
     if(s.matched.length===24)return {state:s,result:"win",winner:s.players[idx]};
-    keepTurn=true;
   } else if(s.type==="game2048") {
     const dir=String(action);if(!["up","down","left","right"].includes(dir))throw new Error("اتجاه غير صحيح");
     const before=s.board.join(",");
@@ -437,7 +436,7 @@ export function renderHideSeek(s) {
     }
     const keyboard=rows.map(r=>r.map(label=>({text:String(label),callback_data:"noop"})));
     keyboard[0][0]={text:"🎲100",callback_data:"move:roll"};
-    const status=s.lastRoll?s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" وانتقل إلى "+s.lastRoll.to+(s.lastRoll.overshoot?" (تحتاج رقمًا مضبوطًا)":""):"لم يبدأ الرمي بعد";
+    const status=s.lastRoll?s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" وانتقل إلى "+s.lastRoll.to+(s.lastRoll.transition?(s.lastRoll.transition.type==="ladder"?" — صعد السلم إلى "+s.lastRoll.transition.to:" — هبط مع الثعبان إلى "+s.lastRoll.transition.to):"")+(s.lastRoll.overshoot?" (تحتاج رقمًا مضبوطًا)":""):"لم يبدأ الرمي بعد";
     return {text:"🐍🪜 السلم والثعبان\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n🪜 السلالم: "+ladders+"\n🐍 الثعابين: "+snakes+"\nاختر زر النرد للعب.",keyboard};
   }
   if(s.type==="word") {
