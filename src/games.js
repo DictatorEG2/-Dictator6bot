@@ -356,9 +356,14 @@ export function renderGame(s) {
     return {text:"🔤 تخمين الكلمات\nالتلميح: "+s.hint+"\nالكلمة: "+[...s.answer].map(ch=>s.guessed.includes(ch)?ch:"＿").join(" ")+"\nالأخطاء: "+s.mistakes+"/6\nالدور: "+turn,keyboard:Array.from({length:3},(_,r)=>letters.slice(r*8,r*8+8).map(ch=>({text:s.guessed.includes(ch)?"·":ch,callback_data:"move:"+ch})))};
   }
   if(s.type==="ludo") {
-    const tokens=s.tokens.map((row,i)=>"●"+(i+1)+" "+s.players[i].name+": "+row.map((p,j)=>p===-1?"🏠":p===57?"🏁":String(p)).join(" | ")).join("\n");
-    const buttons=s.dice===null?[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]:[[ {text:"🎲 النرد: "+s.dice,callback_data:"noop"} ],s.tokens[s.turn].map((p,i)=>({text:"قطعة "+(i+1)+(p===-1?" 🏠":p===57?" 🏁":" ("+p+")"),callback_data:"move:token:"+i}))];
-    return {text:"🎲 لودو\n"+tokens+"\nالدور: "+turn+(s.dice===null?"":"\nنتيجة النرد: "+s.dice+" — اختر القطعة."),keyboard:buttons};
+    const track=Array(52).fill("");
+    s.tokens.forEach((row,p)=>row.forEach(progress=>{
+      if(progress>=0&&progress<52){const cell=(progress+(p===0?0:26))%52;track[cell]+=(p===0?"🟢":"🔴");}
+    }));
+    const board=Array.from({length:4},(_,r)=>track.slice(r*13,r*13+13).map((v,c)=>({text:v||String(r*13+c+1),callback_data:"noop"})));
+    const tokens=s.tokens.map((row,i)=>"●"+(i+1)+" "+s.players[i].name+": "+row.map((p,j)=>p===-1?"🏠":p===57?"🏁":String(p)).join(" | ")).join("\\n");
+    const controls=s.dice===null?[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]:[[ {text:"🎲 النرد: "+s.dice,callback_data:"noop"} ],s.tokens[s.turn].map((p,i)=>({text:"قطعة "+(i+1)+(p===-1?" 🏠":p===57?" 🏁":" ("+p+")"),callback_data:"move:token:"+i}))];
+    return {text:"🎲 لودو — مسار 52 خانة\\n"+tokens+"\\nالدور: "+turn+(s.dice===null?"":"\\nنتيجة النرد: "+s.dice+" — اختر القطعة."),keyboard:board.concat(controls)};
   }
   if(s.type==="mines") return {text:"💣 كاسحة الألغام\nافتح الخانات الآمنة. الأرقام تخبرك بعدد الألغام المجاورة.\nالخانات المفتوحة: "+s.opened.length+"/30\n"+Array.from({length:6},(_,r)=>s.counts.slice(r*6,r*6+6).map((v,c)=>s.opened.includes(r*6+c)?(s.mines.includes(r*6+c)?"💥":v?" "+v+" ":"▫️"):(s.flags.includes(r*6+c)?"🚩":"⬜")).join(" ")).join("\n"),keyboard:Array.from({length:6},(_,r)=>Array.from({length:6},(_,col)=>{const n=r*6+col,shown=s.opened.includes(n),label=shown?(s.counts[n]||"·"):s.flags.includes(n)?"🚩":"⬜";return [{text:label,callback_data:"move:open:"+n},{text:"🚩",callback_data:"move:flag:"+n}];}).flat())};
   if(s.type==="mastermind") {
