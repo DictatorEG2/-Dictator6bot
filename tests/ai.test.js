@@ -56,9 +56,11 @@ test("United Nations fictional lawbook returns exact numbered clauses",()=>{
  assert.equal(getUnitedNationsLaw("سؤال عادي"),null);
  assert.match(getUnitedNationsLaw("بنود القانون"),/البند 20 من قانون الأمم المتحدة/);
  assert.match(getUnitedNationsLaw("بنود القانون"),/البند 29 من قانون الأمم المتحدة/);
+ assert.match(getUnitedNationsLaw("قانون الامم المتحده"),/البند 1 من قانون الأمم المتحدة/);
 });
 test("greeting replies welcome السلام عليكم and correct casual hi/hello",()=>{
  assert.match(getGreetingReply("السلام عليكم"),/وعليكم السلام ورحمة الله وبركاته/);
+ assert.match(getGreetingReply("السلام عليكم ورحمة الله وبركاته"),/وعليكم السلام ورحمة الله وبركاته/);
  assert.match(getGreetingReply("هاي"),/قول|السلام عليكم|تحية/);
  assert.match(getGreetingReply("hello"),/السلام عليكم/);
  assert.equal(getGreetingReply("صباح الخير"),null);
