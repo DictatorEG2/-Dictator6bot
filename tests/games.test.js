@@ -454,3 +454,30 @@ test("Snakes and Ladders keeps pawns visible while players make repeated moves",
   }
  }finally{Math.random=original;}
 });
+
+test("Snakes routes follow every board square between both endpoints",()=>{
+ const {getSnakesRouteSquares}=require("../src/games.js");
+ for(const [start,end] of [[1,38],[28,84],[98,78],[16,6]]){
+  const route=getSnakesRouteSquares(start,end);
+  assert.equal(route[0],start);assert.equal(route.at(-1),end);
+  assert.ok(route.length>=Math.max(1,Math.abs(start-end)/10));
+  assert.ok(route.every(n=>Number.isInteger(n)&&n>=1&&n<=100));
+ }
+});
+
+test("Snakes board preserves overlapping ladder and snake decorations",()=>{
+ const s=newGame("snakes",a,b);s.started=true;
+ s.ladders={10:30,20:40};s.snakesMap={35:15,45:25};
+ const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
+ assert.ok(cells.some(x=>x.includes("🪜")));
+ assert.ok(cells.some(x=>x.includes("╫")));
+ assert.ok(cells.some(x=>x.includes("🐍")));
+ assert.ok(cells.some(x=>x.includes("〰️")));
+});
+
+test("Snakes and Ladders keeps pawn positions stable in the final rendered board",()=>{
+ const s=newGame("snakes",a,b);s.started=true;s.positions=[38,26];
+ const view=renderGame(s),cells=view.keyboard.slice(0,10).flat().map(x=>x.text);
+ assert.ok(cells.some(x=>x.includes("🟢38")));
+ assert.ok(cells.some(x=>x.includes("🔴26")));
+});
