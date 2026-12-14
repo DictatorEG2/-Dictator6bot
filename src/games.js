@@ -205,15 +205,18 @@ export function applyMove(state, playerId, action) {
   } else if(s.type==="snakes") {
     if(!s.started) throw new Error("انتظر حتى يبدأ صاحب التحدي المباراة");
     if(action!=="roll") throw new Error("اضغط زر رمي النرد");
-    const roll=1+Math.floor(Math.random()*6),from=s.positions[idx];
-    let to=from+roll;
-    if(to<=100) {
-      if(s.ladders[to]) to=s.ladders[to];
-      else if(s.snakesMap[to]) to=s.snakesMap[to];
-      s.positions[idx]=to;
-    } else to=from;
-    s.lastRoll={player:idx,roll,from,to,overshoot:from+roll>100};
-    if(to===100) return {state:s,result:"win",winner:s.players[idx]};
+    const roll=1+Math.floor(Math.random()*6),from=s.positions[idx],rawLanding=from+roll;
+    let landed=from,transition=null,path=[];
+    if(rawLanding<=100){
+      path=Array.from({length:roll},(_,step)=>from+step+1);
+      landed=rawLanding;
+      if(s.ladders[rawLanding]){transition={type:"ladder",from:rawLanding,to:s.ladders[rawLanding]};landed=s.ladders[rawLanding];}
+      else if(s.snakesMap[rawLanding]){transition={type:"snake",from:rawLanding,to:s.snakesMap[rawLanding]};landed=s.snakesMap[rawLanding];}
+      s.positions[idx]=landed;
+    }
+    const overshoot=rawLanding>100;
+    s.lastRoll={player:idx,roll,from,to:landed,landed:rawLanding<=100?rawLanding:from,overshoot,path,transition};
+    if(landed===100)return {state:s,result:"win",winner:s.players[idx]};
   } else if(s.type==="domino") {
     if(action==="draw") {
       const legal=s.hands[idx].some(([a,b])=>!s.chain.length||a===s.chain[0][0]||b===s.chain[0][0]||a===s.chain.at(-1)[1]||b===s.chain.at(-1)[1]);
@@ -436,7 +439,7 @@ export function renderGame(s) {
       }));
     }
     const keyboard=rows.map(r=>r.map(label=>({text:String(label),callback_data:"noop"})));
-    keyboard[0][0]={text:"🎲100",callback_data:"move:roll"};
+    keyboard.push([{text:"🎲 رمي النرد",callback_data:"move:roll"}]);
     const status=s.lastRoll?s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" وانتقل إلى "+s.lastRoll.to+(s.lastRoll.transition?(s.lastRoll.transition.type==="ladder"?" — صعد السلم إلى "+s.lastRoll.transition.to:" — هبط مع الثعبان إلى "+s.lastRoll.transition.to):"")+(s.lastRoll.overshoot?" (تحتاج رقمًا مضبوطًا)":""):"لم يبدأ الرمي بعد";
     return {text:"🐍🪜 السلم والثعبان\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n🪜 السلالم: "+ladders+"\n🐍 الثعابين: "+snakes+"\nاختر زر النرد للعب.",keyboard};
   }
