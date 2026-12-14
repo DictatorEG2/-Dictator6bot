@@ -44,7 +44,7 @@
 - [x] Automated test cases authored for all eight game types
 - [x] CI workflow added
 
-- [x] Computer-opponent mode and automatic automatic turns implemented for all eight games: chess, XO, Connect Four, checkers, Dots and Boxes, Battleship, Word Guess, and Snakes and Ladders
+- [x] Computer-opponent mode and automatic turns implemented for all eight games: chess, XO, Connect Four, checkers, Dots and Boxes, Battleship, Word Guess, and Snakes and Ladders
 - [x] Snakes and Ladders supports a solo human vs computer match and a computer seat in group lobbies
 
 ## Not yet verified / remaining
