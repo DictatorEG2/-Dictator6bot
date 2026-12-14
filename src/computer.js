@@ -34,7 +34,7 @@ export function chooseComputerActions(s){
  }
  if(s.type==="checkers"){
   const mine=i===0?"r":"b",enemy=i===0?"b":"r",forward=i===0?-1:1,moves=[];
-  for(let from=0;from<64;from++)if(s.board[from].toLowerCase()===mine){
+  for(let from=0;from<64;from++)if((s.selected===null||from===s.selected)&&s.board[from].toLowerCase()===mine){
    const r=Math.floor(from/8),c=from%8,king=s.board[from]===mine.toUpperCase();
    for(const dr of (king?[-1,1]:[forward]))for(const dc of [-1,1]){
     const nr=r+dr,nc=c+dc;if(nr<0||nr>7||nc<0||nc>7)continue;const to=nr*8+nc;
