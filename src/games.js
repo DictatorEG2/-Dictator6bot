@@ -54,7 +54,7 @@ export function newGame(type, p1, p2) {
     return {...base,board,selected:null};
   }
   if(type==="dots") return {...base,lines:[],boxOwners:Array(9).fill("")};
-  if(type==="battleship") return {...base,ships:[makeFleet(),makeFleet()],shots:[Array(25).fill(false),Array(25).fill(false)]};
+  if(type==="battleship") return {...base,ships:[makeFleet(),makeFleet()],shots:[Array(25).fill(false),Array(25).fill(false)],lastShot:null};
   if(type==="word") {
     const words=[["قمر","شيء نراه في السماء ليلًا"],["مدرسة","مكان نتعلم فيه"],["مفتاح","نستخدمه لفتح الباب"],["تفاحة","فاكهة قد تكون حمراء"],["حاسوب","جهاز للعمل والتعلم"]];
     const [answer,hint]=words[Math.floor(Math.random()*words.length)];
@@ -150,6 +150,7 @@ export function applyMove(state, playerId, action) {
     if(!Number.isInteger(cell)||cell<0||cell>24||s.shots[idx][cell]) throw new Error("الخانة غير متاحة أو تم استهدافها من قبل");
     s.shots[idx][cell]=true;
     const enemy=other(idx);
+    s.lastShot={player:idx,cell,hit:s.ships[enemy][cell]};
     if(s.ships[enemy].every((occupied,n)=>!occupied||s.shots[idx][n])) return {state:s,result:"win",winner:s.players[idx]};
   } else if(s.type==="word") {
     const letter=String(action);
@@ -187,7 +188,7 @@ export function renderGame(s) {
     return {text:"✏️ النقاط والمربعات\nالدور: "+turn+"\nالمربعات المكتملة: "+s.boxOwners.filter(Boolean).length+"/9\nالخطوط المرسومة: "+s.lines.length+"/24\nالأزرار: الخطوط الأفقية أولًا من أعلى لأسفل، ثم الخطوط الرأسية.",keyboard};
   }
   if(s.type==="battleship") return {
-    text:"🚢 معركة السفن\nالدور: "+turn+"\nاستهدف شبكة اللاعب الآخر:",
+    text:"🚢 معركة السفن\nالدور: "+turn+"\nاستهدف شبكة اللاعب الآخر:"+(s.lastShot?"\nآخر استهداف بواسطة "+s.players[s.lastShot.player].name+": "+(s.lastShot.hit?"💥 إصابة":"🌊 لم تصب"):""),
     keyboard:Array.from({length:5},(_,r)=>Array.from({length:5},(_,c)=>({text:s.shots[s.turn][r*5+c]?(s.ships[other(s.turn)][r*5+c]?"💥":"🌊"):"▫️",callback_data:"move:"+(r*5+c)})))
   };
   if(s.type==="word") {
