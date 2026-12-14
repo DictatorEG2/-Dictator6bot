@@ -1,1 +1,131 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101014"><title>Dictator Games</title><link rel="stylesheet" href="/app.css"><script src="https://telegram.org/js/telegram-web-app.js"></script></head><body><div class="app-shell"><header class="topbar"><div><span class="eyebrow">DICTATOR BOT · GAME CENTER</span><h1>ساحة الألعاب</h1><p class="top-subtitle">اختر لعبتك وابدأ التحدي.</p></div><span class="live-dot">داخل تيليجرام</span></header><main><section id="welcome" class="home"><div class="hero panel"><div class="hero-top"><span class="hero-mark">D</span><span class="hero-tag">MULTIPLAYER ARENA</span></div><p class="eyebrow">THE GAME ROOM</p><h2>المنافسة تبدأ بخطوة.</h2><p class="muted">تحدَّ أصدقاءك، كوّن غرفتك، واصعد إلى قمة الترتيب.</p><div class="hero-stats"><div><b>10</b><span>ألعاب مخططة</span></div><div><b>01</b><span>نموذج متاح الآن</span></div><div><b>∞</b><span>تحديات قادمة</span></div></div></div><div class="section-heading"><div><span class="eyebrow">GAME LIBRARY</span><h2>اختر اللعبة</h2></div><span class="library-count">01 / 10 متاح</span></div><div class="game-grid"><button class="game-card available" data-game="snakes"><span class="game-icon">🐍</span><span class="game-name">السلم والثعبان</span><span class="game-en">SNAKES & LADDERS</span><span class="game-state">متاحة للتجربة</span></button><button class="game-card available" data-game="xo"><span class="game-icon">⭕</span><span class="game-name">إكس أو</span><span class="game-en">TIC TAC TOE</span><span class="game-state">ضد الكمبيوتر</span></button><button class="game-card" data-game="uno"><span class="game-icon">🃏</span><span class="game-name">أونو</span><span class="game-en">UNO</span><span class="game-state">قيد التطوير</span></button><button class="game-card" data-game="domino"><span class="game-icon">🁣</span><span class="game-name">الدومينو</span><span class="game-en">DOMINO</span><span class="game-state">قيد التطوير</span></button><button class="game-card" data-game="chess"><span class="game-icon">♟</span><span class="game-name">الشطرنج</span><span class="game-en">CHESS</span><span class="game-state">قيد التطوير</span></button><button class="game-card" data-game="checkers"><span class="game-icon">🔴</span><span class="game-name">الداما</span><span class="game-en">CHECKERS</span><span class="game-state">قيد التطوير</span></button><button class="game-card" data-game="tug"><span class="game-icon">🪢</span><span class="game-name">شد الحبل</span><span class="game-en">TUG OF WAR</span><span class="game-state">قيد التطوير</span></button><button class="game-card" data-game="connect4"><span class="game-icon">🔵</span><span class="game-name">أربعة على التوالي</span><span class="game-en">CONNECT FOUR</span><span class="game-state">قيد التطوير</span></button><button class="game-card" data-game="memory"><span class="game-icon">🧠</span><span class="game-name">لعبة الذاكرة</span><span class="game-en">MEMORY</span><span class="game-state">قيد التطوير</span></button><button class="game-card" data-game="quiz"><span class="game-icon">❔</span><span class="game-name">تحدي المعلومات</span><span class="game-en">QUIZ</span><span class="game-state">قيد التطوير</span></button></div><div class="coming-note"><span>✦</span><p>سيتم تفعيل الألعاب تدريجيًا بعد بناء واختبار كل لوحة لعب.</p></div></section><section id="game-panel" class="panel hidden"><div class="game-head"><div><span class="eyebrow">SNAKES & LADDERS</span><h2>السلم والثعبان</h2></div><span id="game-state" class="state-pill">غرفة انتظار</span></div><div id="players" class="players"></div><div id="board" class="board" aria-label="لوحة السلم والثعبان"></div><p id="game-status" class="game-status">أنشئ غرفة وشارك رابطها مع أصدقائك.</p><div class="actions"><button id="join-game" class="secondary hidden">انضمام للغرفة</button><button id="start-game" class="secondary hidden">بدء المباراة</button><button id="roll" class="primary hidden">🎲 ارْمِ النرد</button><button id="share" class="ghost hidden">مشاركة الغرفة</button></div><button id="back" class="back">← العودة إلى ساحة الألعاب</button></section><section id="local-panel" class="panel hidden"><div class="game-head"><div><span class="eyebrow">QUICK MATCH · VS COMPUTER</span><h2 id="local-title">إكس أو</h2></div><span class="state-pill">ضد الكمبيوتر</span></div><p id="local-status" class="game-status">دورك الآن — أنت X.</p><div id="local-board" class="xo-board"></div><div class="actions"><button id="local-reset" class="primary">لعبة جديدة</button><button id="local-back" class="secondary">العودة للساحة</button></div></section><div id="notice" class="notice" role="status"></div></main><footer>DICTATOR BOT <span>•</span> PLAY FAIR. PLAY SMART.</footer></div><script src="/app.js"></script></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="ساحة ألعاب ديكتاتور — العب وتحدَّ أصدقاءك داخل تيليجرام.">
+  <title>Dictator Games</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="/app.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Dictator Games">
+        <span class="brand-mark">D<span>.</span></span>
+        <span class="brand-copy"><strong>DICTATOR</strong><small>GAME ARENA</small></span>
+      </a>
+      <div class="topbar-meta"><span class="online-indicator"></span><span>داخل تيليجرام</span></div>
+    </header>
+
+    <main>
+      <section id="welcome" class="home">
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-content">
+            <span class="hero-kicker"><span></span> ساحة التحدي</span>
+            <h1 id="hero-title">اللعب أحلى<br><em>لما يكون بينكم.</em></h1>
+            <p>اجمع أصحابك، اختار لعبتك، وابدأ المنافسة من داخل تيليجرام.</p>
+            <div class="hero-meta">
+              <span class="hero-count"><b>02</b> لعبتان متاحتان الآن</span>
+              <span class="hero-separator"></span>
+              <span>تجربة جماعية مستمرة</span>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+            <div class="hero-piece piece-main">D</div>
+            <div class="hero-piece piece-small">✦</div>
+            <div class="hero-chip chip-one"></div><div class="hero-chip chip-two"></div>
+          </div>
+          <div class="hero-index">01 <span>/</span> 10</div>
+        </section>
+
+        <div class="section-heading">
+          <div><span class="section-kicker">اكتشف والعب</span><h2>مكتبة الألعاب</h2></div>
+          <span class="availability">2 متاحة الآن</span>
+        </div>
+
+        <div class="game-grid">
+          <button class="game-card available featured-card" data-game="snakes" type="button">
+            <span class="game-art art-snakes"><img src="/games/snakes.svg" alt="" loading="lazy"><span class="art-label">MULTIPLAYER</span></span>
+            <span class="game-info"><span class="game-title">السلم والثعبان</span><span class="game-subtitle">Snakes &amp; Ladders</span><span class="game-status"><i></i> متاحة للعب الجماعي</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card available" data-game="xo" type="button">
+            <span class="game-art art-xo"><img src="/games/xo.svg" alt="" loading="lazy"></span>
+            <span class="game-info"><span class="game-title">إكس أو</span><span class="game-subtitle">Tic Tac Toe</span><span class="game-status"><i></i> ضد الكمبيوتر</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card" data-game="uno" type="button">
+            <span class="game-art art-uno"><img src="/games/uno.svg" alt="" loading="lazy"></span>
+            <span class="game-info"><span class="game-title">أونو</span><span class="game-subtitle">UNO</span><span class="game-status upcoming">قريبًا</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card" data-game="domino" type="button">
+            <span class="game-art art-domino"><img src="/games/domino.svg" alt="" loading="lazy"></span>
+            <span class="game-info"><span class="game-title">الدومينو</span><span class="game-subtitle">Dominoes</span><span class="game-status upcoming">قريبًا</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card" data-game="chess" type="button">
+            <span class="game-art art-chess"><img src="/games/chess.svg" alt="" loading="lazy"></span>
+            <span class="game-info"><span class="game-title">الشطرنج</span><span class="game-subtitle">Chess</span><span class="game-status upcoming">قريبًا</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card" data-game="checkers" type="button">
+            <span class="game-art art-checkers"><img src="/games/checkers.svg" alt="" loading="lazy"></span>
+            <span class="game-info"><span class="game-title">الداما</span><span class="game-subtitle">Checkers</span><span class="game-status upcoming">قريبًا</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card" data-game="tug" type="button">
+            <span class="game-art art-tug"><img src="/games/tug.svg" alt="" loading="lazy"></span>
+            <span class="game-info"><span class="game-title">شد الحبل</span><span class="game-subtitle">Tug of War</span><span class="game-status upcoming">قريبًا</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card" data-game="connect4" type="button">
+            <span class="game-art art-connect"><img src="/games/connect4.svg" alt="" loading="lazy"></span>
+            <span class="game-info"><span class="game-title">أربعة على التوالي</span><span class="game-subtitle">Connect Four</span><span class="game-status upcoming">قريبًا</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card" data-game="memory" type="button">
+            <span class="game-art art-memory"><img src="/games/memory.svg" alt="" loading="lazy"></span>
+            <span class="game-info"><span class="game-title">لعبة الذاكرة</span><span class="game-subtitle">Memory Match</span><span class="game-status upcoming">قريبًا</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card" data-game="quiz" type="button">
+            <span class="game-art art-quiz"><img src="/games/quiz.svg" alt="" loading="lazy"></span>
+            <span class="game-info"><span class="game-title">تحدي المعلومات</span><span class="game-subtitle">Quiz Challenge</span><span class="game-status upcoming">قريبًا</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+        </div>
+        <div class="library-foot"><span class="foot-mark">✳</span><span>كل لعبة لها لوحة مستقلة، وقواعد واضحة، وتجربة مصممة للمنافسة.</span></div>
+      </section>
+
+      <section id="game-panel" class="game-panel hidden">
+        <div class="game-head"><div><span class="section-kicker">MULTIPLAYER ROOM</span><h2>السلم والثعبان</h2></div><span id="game-state" class="state-pill">غرفة انتظار</span></div>
+        <div id="players" class="players"></div>
+        <div id="board" class="board" aria-label="لوحة السلم والثعبان"></div>
+        <p id="game-status" class="game-status">أنشئ غرفة وشارك رابطها مع أصدقائك.</p>
+        <div class="actions">
+          <button id="join-game" class="secondary hidden" type="button">انضمام للغرفة</button>
+          <button id="start-game" class="secondary hidden" type="button">بدء المباراة</button>
+          <button id="roll" class="primary hidden" type="button">ارمِ النرد</button>
+          <button id="share" class="ghost hidden" type="button">مشاركة الغرفة</button>
+        </div>
+        <button id="back" class="back" type="button">العودة إلى مكتبة الألعاب</button>
+      </section>
+
+      <section id="local-panel" class="game-panel hidden">
+        <div class="game-head"><div><span class="section-kicker">QUICK MATCH · VS COMPUTER</span><h2 id="local-title">إكس أو</h2></div><span class="state-pill">ضد الكمبيوتر</span></div>
+        <p id="local-status" class="game-status">دورك الآن — أنت X.</p>
+        <div id="local-board" class="xo-board"></div>
+        <div class="actions"><button id="local-reset" class="primary" type="button">لعبة جديدة</button><button id="local-back" class="secondary" type="button">العودة للساحة</button></div>
+      </section>
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+    </main>
+    <footer><span class="footer-brand">DICTATOR GAMES</span><span>مصممة للعب معًا</span></footer>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
