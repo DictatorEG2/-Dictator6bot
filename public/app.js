@@ -54,9 +54,11 @@ function finishXo(result){xoOver=true;$("local-status").textContent=result==="X"
 function playXo(index){if(xoCells[index]||xoOver)return;xoCells[index]="X";let result=xoWinner(xoCells);if(result){finishXo(result);return;}const move=minimax(xoCells,"O").index;if(move>=0)xoCells[move]="O";result=xoWinner(xoCells);if(result)finishXo(result);else{$("local-status").textContent="دورك الآن — أنت X.";renderXo();}}
 $("local-reset").onclick=resetXo;
 $("local-back").onclick=()=>{$("local-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
-\ndocument.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("click",()=>{
+
+document.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("click",()=>{
  const selected=card.dataset.game;
- if(selected!=="snakes"){notice("اللعبة دي ضمن خطة التطوير، ولسه مش متاحة للتجربة.");return}
- createSnakesRoom();
+ if(selected==="xo"){showLocalXo();return}
+ if(selected==="snakes"){createSnakesRoom();return}
+ notice("اللعبة دي ضمن خطة التطوير، ولسه مش متاحة للتجربة.");
 }));
 init();setInterval(()=>{if(game&&game.status!=="finished")refresh().catch(()=>{})},3500);
