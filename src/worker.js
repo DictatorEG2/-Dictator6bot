@@ -23,7 +23,7 @@ async function startAgainstComputer(env,chat,user,type){
  const s=newGame(type,human,computer);
  if(type==="snakes"||type==="ludo")s.started=true;
  const game=uid(),v=renderGame(s),solo=["mines","memory","game2048"].includes(type);
- const sent=await api(env,"sendMessage",{chat_id:chat,text:(solo?"🎯 لعبة فردية — حاول تحقيق أفضل نتيجة.\\n":"🤖 أنت تلعب ضد الديكتاتور 🤖.\\n")+v.text,reply_markup:{inline_keyboard:v.keyboard}});
+ const sent=await api(env,"sendMessage",{chat_id:chat,text:(solo?"🎯 لعبة فردية — حاول تحقيق أفضل نتيجة.\n":"🤖 أنت تلعب ضد الديكتاتور 🤖.\n")+v.text,reply_markup:{inline_keyboard:v.keyboard}});
  const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر بدء مباراة الديكتاتور");
  await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(game,String(chat),payload.result.message_id,type,human.id,human.name,computer.id,computer.name,human.id,JSON.stringify(s)).run();
 }
@@ -94,7 +94,7 @@ async function callback(env,q){
     v.text+="\n"+(res.result==="draw"?"🤝 تعادل":res.result==="loss"?(res.message||"❌ انتهت الجولة بخسارتك"):"🏆 الفائز: "+(res.winner?.name||"الخصم"));
     if(res.winner?.isBot)v.text+="\n"+dictatorLine(dictatorWinLines);
     else if(res.winner&&res.state.players.some(p=>p.isBot))v.text+="\n"+dictatorLine(dictatorLoseLines);
-    else if(res.result==="loss"&&res.loser&&!res.loser.isBot&&res.state.players.some(p=>p.isBot))v.text+="\n"+dictatorLine(dictatorWinLines);
+    else if(res.result==="loss"&&res.loser&&!res.loser.isBot&&res.state.players.some(p=>p.isBot)&&!["mines","memory","game2048"].includes(res.state.type))v.text+="\n"+dictatorLine(dictatorWinLines);
     v.keyboard=[];
     if(res.winner&&!res.winner.isBot){
      await env.DB.prepare("INSERT INTO scores(chat_id,user_id,user_name,wins) VALUES(?,?,?,1) ON CONFLICT(chat_id,user_id) DO UPDATE SET wins=wins+1,user_name=excluded.user_name").bind(g.chat_id,String(res.winner.id),res.winner.name).run();
