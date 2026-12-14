@@ -41,7 +41,7 @@
 - [x] Added Ludo, Minesweeper, Mastermind, Memory, 2048, and Rock Paper Scissors.
 - [x] Battleship and Dots and Boxes retained and integrated in the same menu.
 - [x] Snakes and Ladders 10×10 square board, 100 buttons maximum, dice control integrated into the board; 2–4 player lobby with join, add-robot, and begin controls.
-- [ ] Ludo temporarily removed from the public menu and new-match entry points; its engine and existing code are retained pending a proper cross-shaped board redesign.
+- [x] Ludo temporarily removed from the public menu and new-match entry points; its engine and existing code are retained pending a proper cross-shaped board redesign.
 - [x] Minesweeper flags and zero-region reveal.
 - [x] Hangman uses the full Arabic alphabet.
 - [x] Computer strategies added for supported head-to-head games (solo puzzle modes are labelled individually).
@@ -49,7 +49,7 @@
 - [x] Automated syntax checks and unit tests.
 
 ## Verification
-- Latest verified CI run #167: 42 tests passed, 0 failed. Syntax checks and all unit tests passed, including exact standalone triggers for dictator, creator, bot, and war. Telegram live smoke tests remain pending.
+- Latest verified CI run #168: GitHub Actions completed successfully after the latest code and state-document commits. Syntax checks and all 42 then-existing unit tests passed; later refinements require a fresh CI run. Telegram live smoke tests remain pending.
 - RPS now stores and displays the previous round choices and winner/tie; the match is first-to-three (best of five).
 - Telegram live testing is still required for every new inline keyboard and game flow.
 - Ultimate XO removed by user request. Checkers now enforces captures, multi-jumps and no-legal-move losses.
@@ -84,11 +84,12 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - [x] Standalone `الديكتاتور` / `ديكتاتور` uses the five user-approved legacy lines; longer sentences do not trigger it.
 - [x] Standalone `المطور` / `الصانع` praises and credits `@Dictator_EG` with varied playful, provocative replies.
 - [x] Both callouts are sent as replies to the triggering message; the Worker contains no Telegram delete-message action, and these callouts do not delete the user's message.
-- [ ] Recheck reports of disappearing messages in a live Telegram group; group auto-delete settings or other admins/bots may also be responsible.\n- [x] CI run #167 passed: syntax checks successful; 42 tests passed, 0 failed, including standalone `بوت` / `حرب` triggers.
-- [ ] Live Telegram smoke tests for personality replies, game flows, and temporary Ludo block.
+- [ ] Recheck reports of disappearing messages in a live Telegram group; group auto-delete settings or other admins/bots may also be responsible.\n- [x] CI run #168 passed before the next refinement: syntax checks successful; 42 tests passed, 0 failed, including standalone `بوت` / `حرب` triggers. A fresh CI run is required after the current personality/checkers additions.
+- [ ] Live Telegram smoke tests for personality replies (including boast/challenge/draw), game flows, and temporary Ludo block.
 
 
 ## Latest CI result
-- Commit: `6c5c15c0bc2183514adfad0cbdaf500435d828dd` on `feature/group-games-v1`.
-- GitHub Actions run #167 succeeded: `npm run check` passed and all 42 tests passed.
+- Commit: `f0aaa6e711982c2b48f20d7bbc4a3cf25e3efa26` on `feature/group-games-v1`.
+- GitHub Actions run #168 succeeded: `npm run check` passed and all 42 tests passed at that commit.
+- Newer personality and checkers edge-case changes are being validated in a subsequent CI run.
 - No deployment performed; `main` remains untouched.
