@@ -49,7 +49,7 @@
 - [x] Automated syntax checks and unit tests.
 
 ## Verification
-- Latest recorded CI run #128: 31 tests passed, 0 failed, including the refreshed game boards. A final CI run is still required after the last Worker text/personality refinement.
+- Latest recorded CI run #128: 31 tests passed, 0 failed, including the refreshed game boards. CI runs #131 and #132 both completed successfully after the activation-helper and Worker changes. The latest 31-test run passed with 0 failures; Telegram live smoke tests are still pending.
 - A new CI run is required for the final board-control refinement.
 - Telegram live testing is still required for every new inline keyboard and game flow.
 - Ultimate XO removed by user request. Full official Checkers rules (forced captures and multi-jumps) remain outstanding.
