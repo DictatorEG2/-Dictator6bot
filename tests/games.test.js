@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,activateGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
 import {chooseComputerActions} from "../src/computer.js";
-import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "../src/normalize.js";
+import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "../src/normalize.js";\nimport {createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "../src/games.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
 
-test("Ultimate XO is removed while classic XO remains",()=>{assert.equal(Object.keys(GAME_TYPES).length,14);assert.ok(GAME_TYPES.xo);assert.ok(!GAME_TYPES.ultimate);});
+test("Ultimate XO is removed while classic XO remains",()=>{assert.equal(Object.keys(GAME_TYPES).length,15);assert.ok(GAME_TYPES.xo);assert.ok(!GAME_TYPES.ultimate);});
 test("XO detects a winning row",()=>{
  let s=newGame("xo",a,b);
  s=applyMove(s,"1",0).state;s=applyMove(s,"2",3).state;
@@ -282,4 +282,29 @@ test("boast and challenge replies trigger only on clear phrases",()=>{
  assert.equal(isBragTrigger("اسمي احتل نصف العالم ولا تعرفه ديكتاتور"),true);
  assert.equal(isBragTrigger("من انت؟"),true);assert.equal(isBragTrigger("صباح الخير"),false);
  assert.equal(isChallengeTrigger("أنا بتحداك"),true);assert.equal(isChallengeTrigger("واجهني"),true);assert.equal(isChallengeTrigger("عامل ايه"),false);
+});
+
+test("dominoes deals double-six hands and keeps tile values hidden in the group board",()=>{
+ let s=newGame("domino",a,b);assert.equal(s.hands[0].length,7);assert.equal(s.hands[1].length,7);assert.equal(s.stock.length,14);
+ const view=renderGame(s);assert.match(view.text,/قيم القطع مخفية/);assert.ok(view.keyboard.length>0);assert.ok(view.keyboard.flat().every(x=>!String(x.text).match(/^[0-6]\\|[0-6]$/)));
+});
+test("dominoes rejects illegal ends and non-current players",()=>{
+ let s=newGame("domino",a,b);s.chain=[[0,0]];s.hands[0]=[[1,2]];
+ assert.throws(()=>applyMove(s,"1","tile:0:left"),/لا تطابق/);
+ assert.throws(()=>applyMove(s,"2","draw"),/ليس دورك/);
+});
+test("dominoes wins when a player empties their hand",()=>{
+ let s=newGame("domino",a,b);s.chain=[[2,3]];s.hands[0]=[[3,5]];s.hands[1]=[[1,1]];
+ const r=applyMove(s,"1","tile:0:right");assert.equal(r.result,"win");assert.equal(r.winner.id,"1");assert.deepEqual(r.state.chain.at(-1),[3,5]);
+});
+test("hide-and-seek uses unique numbered boxes without showing hiding assignments",()=>{
+ let s=startHideSeek(joinHideSeek(createHideSeek(a),b),"1");
+ s=chooseHideBox(s,"1",2);s=chooseHideBox(s,"2",5);assert.equal(s.phase,"search");
+ assert.throws(()=>chooseHideBox(s,"1",3));
+ const view=renderHideSeek(s);assert.ok(!view.text.includes("صندوق 2"));assert.ok(!view.text.includes("صندوق 5"));
+ const found=searchHideBox(s,"2",2);assert.equal(found.foundPlayer.id,"1");assert.equal(found.state.found.length,1);
+});
+test("hide-and-seek ends after every participant is found",()=>{
+ let s=startHideSeek(joinHideSeek(createHideSeek(a),b),"1");s=chooseHideBox(s,"1",1);s=chooseHideBox(s,"2",2);
+ s=searchHideBox(s,"1",1).state;s=searchHideBox(s,"2",2).state;assert.equal(s.phase,"finished");
 });
