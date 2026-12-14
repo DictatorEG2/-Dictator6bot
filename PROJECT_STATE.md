@@ -13,7 +13,8 @@
 4. Checkers
 5. Dots and Boxes
 6. Battleship
-7. Word Guess\n8. Snakes and Ladders (1–4 total participants)
+7. Word Guess
+8. Snakes and Ladders (1–4 total participants)
 
 ## Approved group interaction
 - A user writes \`العاب\` (or \`/العاب\`) to display the game list and short rules.
@@ -33,7 +34,9 @@
 - [x] Basic checkers movement, captures, and promotion
 - [x] Dots and Boxes edge/box scoring and extra turn after completing a box
 - [x] Battleship with independently generated fleets and hit/miss tracking
-- [x] Word guessing with alternating turns and limited mistakes\n- [x] Snakes and Ladders with a 2–4 player lobby, dice, snakes, ladders, and exact finish\n- [x] Multiplayer turn rotation and per-player loss scoring for the group game
+- [x] Word guessing with alternating turns and limited mistakes
+- [x] Snakes and Ladders with a 2–4 player lobby, dice, snakes, ladders, and exact finish
+- [x] Multiplayer turn rotation and per-player loss scoring for the group game
 - [x] Optimistic state update guard against simultaneous move overwrites
 - [x] Per-group leaderboard with wins, losses, and draws
 - [x] Invitation expiration after 15 minutes
@@ -41,10 +44,14 @@
 - [x] Automated test cases authored for all seven game types
 - [x] CI workflow added
 
-- [x] Computer-opponent mode and automatic turns for supported games\n- [x] Snakes and Ladders supports a solo human vs computer match and a computer seat in group lobbies\n\n## Not yet verified / remaining
+- [x] Computer-opponent mode and automatic turns for supported games
+- [x] Snakes and Ladders supports a solo human vs computer match and a computer seat in group lobbies
+
+## Not yet verified / remaining
 - [ ] Confirm GitHub Actions CI actually runs and passes (no run result confirmed yet)
 - [ ] Execute all game tests and fix failures
-- [ ] Complete full official checkers rules (forced captures and multi-jumps)\n- [ ] Verify Snakes and Ladders lobby and four-player gameplay in a live Telegram group
+- [ ] Complete full official checkers rules (forced captures and multi-jumps)
+- [ ] Verify Snakes and Ladders lobby and four-player gameplay in a live Telegram group
 - [ ] Improve Dots and Boxes board presentation
 - [ ] Test Telegram callback behavior and message edit limits in a real test group
 
