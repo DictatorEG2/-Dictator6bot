@@ -480,3 +480,13 @@ test("Snakes and Ladders keeps pawn positions stable in the final rendered board
  assert.ok(cells.some(x=>x.includes("🟢38")));
  assert.ok(cells.some(x=>x.includes("🔴26")));
 });
+
+
+test("Snakes board keeps overlapping ladder and snake symbols visible in the same square",()=>{
+ const s=newGame("snakes",a,b);s.started=true;
+ s.ladders={10:30,30:50};s.snakesMap={40:20};
+ const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
+ const shared=cells.find(x=>x.includes("30"));
+ assert.ok(shared,"the shared square must remain on the board");
+ assert.ok(shared.includes("🔝")&&shared.includes("🪜")&&shared.includes("〰️"),"all overlapping route decorations must remain visible");
+});
