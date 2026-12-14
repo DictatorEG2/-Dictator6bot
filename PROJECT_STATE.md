@@ -15,8 +15,8 @@
 5. Dots and Boxes
 6. Battleship
 7. Hangman (المشنقة)
-8. Snakes and Ladders (2–4 players)
-9. Ludo (2–4 players)
+8. Snakes and Ladders (2 players currently; 3–4 lobby pending)
+9. Ludo (2 players currently; cross-shaped board and 3–4 lobby pending)
 10. Minesweeper
 11. Mastermind (فك الشفرة)
 12. Memory
@@ -53,7 +53,10 @@
 - RPS now stores and displays the previous round choices and winner/tie; the match is first-to-three (best of five).
 - Telegram live testing is still required for every new inline keyboard and game flow.
 - Ultimate XO removed by user request. Full official Checkers rules (forced captures and multi-jumps) remain outstanding.
-- Dots and Boxes presentation can still be improved.\n- Ludo still needs the cross-shaped board/home areas requested by the user.\n- Checkers still lacks mandatory captures, multi-jumps, and no-legal-move loss detection.\n- Snakes/Ludo 3–4 player lobby buttons are not exposed; current flow is two-player.
+- Dots and Boxes presentation can still be improved.
+- Ludo still needs the cross-shaped board/home areas requested by the user.
+- Checkers still lacks mandatory captures, multi-jumps, and no-legal-move loss detection.
+- Snakes/Ludo 3–4 player lobby buttons are not exposed; current flow is two-player.
 
 ## Deployment
 - Existing Worker: `dictator6bot`.
@@ -72,5 +75,7 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - [x] Added randomized playful dictator win/loss taunts.
 - [x] Accepted player challenges for Snakes and Ludo start immediately (started=true).
 - [x] Removed Ultimate XO from menu, engine, AI, and aliases.
-- [x] Improved Ludo player status with colored player markers and clearer move prompt.\n- [x] Fixed RPS round feedback: preserve both moves, show the round winner or tie, and keep match score until first-to-three.\n- [x] Reworked Dots and Boxes into a 7×7 dot/edge board, added Connect Four column labels, and colored Snakes player markers.
-- [ ] CI and live Telegram verification pending.
+- [x] Improved Ludo player status with colored player markers and clearer move prompt.
+- [x] Fixed RPS round feedback: preserve both moves, show the round winner or tie, and keep match score until first-to-three.
+- [x] Reworked Dots and Boxes into a 7×7 dot/edge board, added Connect Four column labels, and colored Snakes player markers.
+- [x] CI verification: 34 tests passed, 0 failed (run #136).\n- [ ] Live Telegram verification pending.
