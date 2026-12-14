@@ -417,21 +417,29 @@ function snakesRouteSquares(start,end){
  }
  return route;
 }
+function snakesAddDecoration(marks,square,kind,glyph){
+ const current=marks.get(square)||{ladder:"",snake:""};
+ current[kind]=glyph;
+ marks.set(square,current);
+}
 function snakesBoardDecorations(s){
  const marks=new Map();
  for(const [low,high] of Object.entries(s.ladders||{})){
   const route=snakesRouteSquares(Number(low),Number(high));
-  route.forEach((square,index)=>marks.set(square,index===0?"🪜":index===route.length-1?"🔝":"╫"));
+  route.forEach((square,index)=>snakesAddDecoration(marks,square,"ladder",
+   index===0?"🪜":index===route.length-1?"🔝":"╫"));
  }
  for(const [head,tail] of Object.entries(s.snakesMap||{})){
   const route=snakesRouteSquares(Number(tail),Number(head));
-  route.forEach((square,index)=>marks.set(square,index===route.length-1?"🐍":"〰️"));
+  route.forEach((square,index)=>snakesAddDecoration(marks,square,"snake",
+   index===route.length-1?"🐍":index===0?"◉":(index%2?"╱":"╲")));
  }
  return marks;
 }
 function snakesSquareLabel(s,square,decorations=snakesBoardDecorations(s)){
  const players=s.positions.map((position,index)=>position===square?["🟢","🔴","🔵","🟡"][index]:"").filter(Boolean).join("");
- return players+String(square)+(decorations.get(square)||"");
+ const marks=decorations.get(square)||{};
+ return players+String(square)+(marks.ladder||"")+(marks.snake||"");
 }
 
 export function renderGame(s) {
@@ -478,12 +486,12 @@ export function renderGame(s) {
     for(let row=0;row<10;row++){
       const cells=Array.from({length:10},(_,col)=>{
         const band=9-row,square=band*10+(band%2===0?col+1:10-col);
-        return {text:snakesSquareLabel(s,square,decorations),callback_data:"noop"};
+        return {text:snakesSquareLabel(s,square,decorations),callback_data:"cell:"+square};
       });
       keyboard.push(cells);
     }
-    const status=s.lastRoll?s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" — "+(s.lastRoll.overshoot?"لم يتحرك، يحتاج رقمًا مضبوطًا":s.lastRoll.transition?(s.lastRoll.transition.type==="ladder"?"صعد السلم من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to:"نزل مع الثعبان من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to):"وصل إلى "+s.lastRoll.to):"لم يبدأ الرمي بعد";
-    return {text:"🐍🪜 السلم والثعبان — لوحة 100 خانة\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\nالسلالم مرسومة داخل المربعات — ورموز البيادق تظل ظاهرة فوق الخانات.\nاضغط زر النرد للعب.",keyboard:keyboard.concat([[{text:"🎲 رمي النرد",callback_data:"move:roll"}]])};
+    const status=s.lastRoll?(s.lastRoll.animating?"🎲 "+s.players[s.lastRoll.player].name+" يتحرك الآن إلى المربع "+s.lastRoll.to+"…":s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" — "+(s.lastRoll.overshoot?"لم يتحرك، يحتاج رقمًا مضبوطًا":s.lastRoll.transition?(s.lastRoll.transition.type==="ladder"?"🪜 صعد السلم من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to:"🐍 انزلق مع الثعبان من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to):"وصل إلى "+s.lastRoll.to)):"لم يبدأ الرمي بعد";
+    return {text:"🐍🪜 السلم والثعبان — لوحة 100 خانة\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\nالسلالم والثعابين مقسمة إلى أجزاء داخل مسارها، والبيادق تتحرك خطوة بخطوة.\nاضغط النرد لتحريك بيدقك، أو اضغط أي مربع لمعرفة تفاصيله.",keyboard:keyboard.concat([[{text:"🎲 رمي النرد",callback_data:"move:roll"}]])};
   }
   if(s.type==="word") {
     const letters=["ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
