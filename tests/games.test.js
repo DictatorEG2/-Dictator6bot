@@ -111,14 +111,29 @@ test("computer rolls the dice in Snakes and Ladders",()=>{
  assert.deepEqual(chooseComputerActions(s),["roll"]);
 });
 
-test("computer provides a legal first action in the remaining games",()=>{
+test("computer can take a legal automatic turn in every game",()=>{
  const computer={id:"computer",name:"الكمبيوتر",isBot:true};
- for(const type of ["connect4","checkers","dots","battleship","word"]){
-  let s=newGame(type,a,computer);s.turn=1;
-  const actions=chooseComputerActions(s);
-  assert.ok(actions.length>0,type+" should return an action");
-  let moved=applyMove(s,"computer",actions[0]).state;
-  if(type==="checkers"&&actions.length>1)moved=applyMove(moved,"computer",actions[1]).state;
-  assert.equal(moved.turn,0,type+" should complete the computer turn");
- }
+ const original=Math.random;
+ try{
+  Math.random=()=>0;
+  for(const type of Object.keys(GAME_TYPES)){
+   let s=newGame(type,a,computer),result=null;
+   if(type==="snakes")s.started=true;
+   if(type==="xo")s=applyMove(s,"1",0).state;
+   if(type==="connect4")s=applyMove(s,"1",3).state;
+   if(type==="chess"){s=applyMove(s,"1","e2").state;s=applyMove(s,"1","e4").state;}
+   if(type==="checkers"){s=applyMove(s,"1",40).state;s=applyMove(s,"1",33).state;}
+   if(type==="dots")s=applyMove(s,"1",0).state;
+   if(type==="battleship")s=applyMove(s,"1",0).state;
+   if(type==="word")s=applyMove(s,"1","ز").state;
+   if(type==="snakes")s=applyMove(s,"1","roll").state;
+   assert.equal(s.turn,1,type+" should pass to the computer");
+   for(let guard=0;guard<24&&s.players[s.turn].isBot&&!result;guard++){
+    const actions=chooseComputerActions(s);
+    assert.ok(actions.length>0,type+" computer must provide an action");
+    for(const action of actions){const move=applyMove(s,"computer",action);s=move.state;if(move.result){result=move;break;}}
+   }
+   assert.ok(result||s.turn===0,type+" computer must finish its turn or end the game");
+  }
+ }finally{Math.random=original;}
 });
