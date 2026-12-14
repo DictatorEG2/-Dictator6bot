@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,activateGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
 import {chooseComputerActions} from "../src/computer.js";
-import {normalizeArabic,isDictatorTrigger} from "../src/normalize.js";
+import {normalizeArabic,isDictatorTrigger,isCreatorTrigger} from "../src/normalize.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
 
 test("Ultimate XO is removed while classic XO remains",()=>{assert.equal(Object.keys(GAME_TYPES).length,14);assert.ok(GAME_TYPES.xo);assert.ok(!GAME_TYPES.ultimate);});
@@ -250,3 +250,12 @@ test("Ludo board shows colored pieces and actual newline-separated player status
 test("Dots and Boxes renders a clear 7x7 interactive dot-and-edge board",()=>{const v=renderGame(newGame("dots",a,b));assert.equal(v.keyboard.length,7);assert.ok(v.keyboard.every(row=>row.length===7));assert.ok(v.text.includes("اضغط على الخط"));});
 test("Connect Four labels all seven columns",()=>{const v=renderGame(newGame("connect4",a,b));assert.ok(v.text.includes("1  2  3  4  5  6  7"));assert.deepEqual(v.keyboard[0].map(x=>x.text),["1","2","3","4","5","6","7"]);});
 test("Snakes and Ladders shows player-colored pieces",()=>{const s=newGame("snakes",a,b);s.started=true;s.positions=[1,1];const v=renderGame(s);assert.ok(v.text.includes("🟢"));assert.ok(v.text.includes("🔴"));});
+
+test("creator trigger recognizes only standalone developer and maker calls",()=>{
+ assert.equal(isCreatorTrigger("المطور"),true);
+ assert.equal(isCreatorTrigger("المطور!"),true);
+ assert.equal(isCreatorTrigger("الصانع"),true);
+ assert.equal(isCreatorTrigger("يا مطور"),false);
+ assert.equal(isCreatorTrigger("فين المطور"),false);
+ assert.equal(isCreatorTrigger("المطور وصل"),false);
+});
