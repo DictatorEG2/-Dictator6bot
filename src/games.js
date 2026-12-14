@@ -213,15 +213,15 @@ export function renderGame(s) {
       const nums=Array.from({length:10},(_,i)=>row*10+i+1);
       if(row%2===1) nums.reverse();
       board.push(nums.map(n=>{
-        const occupants=s.positions.map((p,i)=>p===n?s.players[i].name.slice(0,1):"").filter(Boolean).join("");
-        return {text:occupants||String(n),callback_data:"noop"};
-      }));
+        const occupants=s.positions.map((p,i)=>p===n?"●"+(i+1):"").filter(Boolean).join("/");
+        return occupants||String(n).padStart(3," ");
+      }).join(" "));
     }
-    const status=s.lastRoll?("\n"+s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" وانتقل من "+s.lastRoll.from+" إلى "+s.lastRoll.to+(s.lastRoll.overshoot?" (تحتاج رقمًا مضبوطًا للوصول إلى 100)":"")):"";
-    if(!s.started) return {text:"🐍🪜 السلم والثعبان\nاللاعبون: "+s.players.map(p=>p.name).join("، ")+" ("+s.players.length+"/4)\nينضم اللاعبون أولًا، ثم يبدأ صاحب التحدي."+status,
+    const status=s.lastRoll?("\\n"+s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" وانتقل من "+s.lastRoll.from+" إلى "+s.lastRoll.to+(s.lastRoll.overshoot?" (تحتاج رقمًا مضبوطًا للوصول إلى 100)":"")):"";
+    if(!s.started) return {text:"🐍🪜 السلم والثعبان\\nاللاعبون: "+s.players.map((p,i)=>"●"+(i+1)+" "+p.name).join(" | ")+" ("+s.players.length+"/4)\\nينضم اللاعبون أولًا، ثم يبدأ صاحب التحدي."+status,
       keyboard:[[{text:"➕ انضمام للمباراة",callback_data:"join:game"},{text:"▶️ ابدأ اللعب",callback_data:"begin:game"}]]};
-    return {text:"🐍🪜 السلم والثعبان\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+p.name+": "+s.positions[i]+"/100").join("\n")+status+"\nالدور: "+turn,
-      keyboard:[[{text:"🎲 ارْمِ النرد",callback_data:"move:roll"}],...board]};
+    return {text:"🐍🪜 السلم والثعبان\\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"●"+(i+1)+" ")+p.name+": "+s.positions[i]+"/100").join("\\n")+status+"\\n\\n"+board.join("\\n")+"\\n\\nالدور: "+turn,
+      keyboard:[[{text:"🎲 ارْمِ النرد",callback_data:"move:roll"}]]};
   }
   if(s.type==="word") {
     const letters=["ا","ب","ت","ث","ج","ح","خ","د","ر","س","ش","ص","ع","ف","ق","ك","ل","م","ن","ه","و","ي"];
