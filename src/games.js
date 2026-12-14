@@ -176,7 +176,7 @@ export function applyMove(state, playerId, action) {
     if([...s.answer].every(ch=>s.guessed.includes(ch))) return {state:s,result:"win",winner:s.players[idx]};
     if(s.mistakes>=6) return {state:s,result:"win",winner:s.players[other(idx)]};
   }
-  if(!keepTurn) s.turn=other(idx);
+  if(!keepTurn) s.turn=(idx+1)%s.players.length;
   return {state:s};
 }
 
