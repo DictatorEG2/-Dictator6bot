@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,activateGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
 import {chooseComputerActions} from "../src/computer.js";
-import {normalizeArabic} from "../src/normalize.js";
+import {normalizeArabic,isDictatorTrigger} from "../src/normalize.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
 
 test("Ultimate XO is removed while classic XO remains",()=>{assert.equal(Object.keys(GAME_TYPES).length,14);assert.ok(GAME_TYPES.xo);assert.ok(!GAME_TYPES.ultimate);});
@@ -156,6 +156,14 @@ test("computer can take a legal automatic turn in every multiplayer game",()=>{
  }
 });
 
+test("dictator reply triggers only when the standalone word is sent",()=>{
+ assert.equal(isDictatorTrigger("الديكتاتور"),true);
+ assert.equal(isDictatorTrigger("ديكتاتور"),true);
+ assert.equal(isDictatorTrigger("الديكتاتور!"),true);
+ assert.equal(isDictatorTrigger("يا ديكتاتور"),false);
+ assert.equal(isDictatorTrigger("فين الديكتاتور"),false);
+ assert.equal(isDictatorTrigger("الديكتاتور حاضر"),false);
+});
 test("Arabic command normalization accepts alef hamza, yaa variants and diacritics",()=>{
  assert.equal(normalizeArabic("أَلْعَاب"),"العاب");
  assert.equal(normalizeArabic("إكس أو"),"اكس او");
