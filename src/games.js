@@ -353,7 +353,7 @@ export function renderGame(s) {
       }));
     }
     const keyboard=rows.map(r=>r.map(label=>({text:String(label),callback_data:"noop"})));
-    keyboard.push([{text:"🎲 ارْمِ النرد",callback_data:"move:roll"}]);
+    keyboard[0][0]={text:"🎲100",callback_data:"move:roll"};
     const status=s.lastRoll?s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" وانتقل إلى "+s.lastRoll.to+(s.lastRoll.overshoot?" (تحتاج رقمًا مضبوطًا)":""):"لم يبدأ الرمي بعد";
     return {text:"🐍🪜 السلم والثعبان\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"●"+(i+1)+" ")+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n🪜 السلالم: "+ladders+"\n🐍 الثعابين: "+snakes+"\nاختر زر النرد للعب.",keyboard};
   }
