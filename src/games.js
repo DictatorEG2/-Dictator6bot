@@ -384,7 +384,8 @@ export function renderHideSeek(s) {
   else if(s.phase==="hide"||s.phase==="search")keyboard=Array.from({length:Math.ceil(s.boxCount/6)},(_,r)=>Array.from({length:Math.min(6,s.boxCount-r*6)},(_,c)=>{const n=r*6+c+1;return {text:"📦 "+n,callback_data:(s.phase==="hide"?"hidebox:":"hidesearch:")+s.id+":"+n};}));
   return {text:"🙈 الاختباء والبحث\nاللاعبون: "+s.players.map(p=>p.name).join("، ")+"\nالمختبئون: "+Object.keys(s.hidden).length+"/"+s.players.length+" | المكتشفون: "+s.found.length+"/"+s.players.length+"\nمن تم العثور عليهم: "+(s.found.map(id=>s.players.find(p=>p.id===id)?.name).filter(Boolean).join("، ")||"لا أحد بعد")+"\n"+status,keyboard};
 }
-\nexport function renderGame(s) {
+
+export function renderGame(s) {
   const turn=s.players[s.turn].name;
   if((s.type==="snakes"||s.type==="ludo")&&!s.started) {
     const names=s.players.map((p,i)=>["🟢","🔴","🔵","🟡"][i]+" "+p.name).join("\n");
