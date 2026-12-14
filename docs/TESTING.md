@@ -14,14 +14,15 @@
 
 ## 3) تجهيز فرع الاختبار
 1. افتح المستودع `DictatorEG2/-Dictator6bot` على فرع `feature/group-games-v1`.
-2. في `wrangler.toml` استبدل `REPLACE_WITH_D1_DATABASE_ID` بمعرّف قاعدة الاختبار.
-3. غيّر `database_name` إلى `dictator-group-games-test`.
-4. تأكد أن Worker التجريبي اسمه `dictator-group-games-test` حتى لا يتداخل مع أي Worker آخر.
+2. افتح `wrangler.test.toml` واستبدل `REPLACE_WITH_TEST_D1_DATABASE_ID` بمعرّف قاعدة الاختبار.
+3. اترك `wrangler.toml` كما هو؛ ملف الاختبار منفصل باسم Worker `dictator-group-games-test` حتى لا يتداخل مع الإنتاج.
 
 ## 4) نشر نسخة الاختبار فقط
 من إعدادات Cloudflare Worker التجريبي:
 1. اربط مستودع GitHub واختر فرع `feature/group-games-v1` كفرع Preview/اختبار.
-2. استخدم `npm install` للتثبيت و`npx wrangler deploy` للنشر.
+2. استخدم `npm install` للتثبيت وأمر النشر `npx wrangler deploy --config wrangler.test.toml`.
+3. إذا كان إعداد Cloudflare يطلب ملف إعداد Wrangler، اختر `wrangler.test.toml`.
+4. لا تغيّر إعدادات الإنتاج أو فرع `main`.
 3. لا تغيّر إعدادات الإنتاج أو فرع `main`.
 
 ## 5) الأسرار
@@ -31,7 +32,7 @@
 
 ## 6) تطبيق مخطط قاعدة البيانات
 من Cloudflare D1 Console نفّذ محتوى الملف `migrations/0001_initial.sql` على قاعدة الاختبار، أو استخدم Wrangler:
-`npx wrangler d1 migrations apply dictator-group-games-test --remote`
+`npx wrangler d1 migrations apply dictator-group-games-test --remote --config wrangler.test.toml`
 
 ## 7) ضبط Webhook
 بعد نجاح النشر وظهور عنوان Worker، اضبط Webhook للبوت باستخدام Telegram Bot API `setWebhook`:
