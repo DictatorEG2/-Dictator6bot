@@ -449,7 +449,7 @@ test("Snakes and Ladders keeps pawns visible while players make repeated moves",
   for(let i=0;i<8;i++){
    const player=s.players[s.turn];
    s=applyMove(s,player.id,"roll").state;
-   const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
+   const view=renderGame(s),cells=view.keyboard.slice(0,10).flat().map(x=>x.text);
    for(let p=0;p<s.players.length;p++)if(s.positions[p]>0){assert.ok(cells.some(x=>x.includes(["🟢","🔴","🔵","🟡"][p])));assert.ok(view.text.includes(s.players[p].name+": "+s.positions[p]+"/100"));}
   }
  }finally{Math.random=original;}
