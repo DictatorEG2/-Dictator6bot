@@ -72,7 +72,11 @@ export function chooseComputerActions(s){
   const available=s.cards.map((v,n)=>n).filter(n=>!s.matched.includes(n)&&!s.revealed.includes(n));
   return available.slice(0,2).map(String);
  }
- if(s.type==="domino") {\n  const hand=s.hands[i],left=s.chain[0]?.[0],right=s.chain.at(-1)?.[1],moves=[];\n  hand.forEach((tile,n)=>{if(!s.chain.length)moves.push({n,side:"start",score:tile[0]+tile[1]});else {if(tile.includes(left))moves.push({n,side:"left",score:tile[0]+tile[1]});if(tile.includes(right))moves.push({n,side:"right",score:tile[0]+tile[1]});}});\n  moves.sort((a,b)=>b.score-a.score);const m=moves[0];return m?["tile:"+m.n+":"+m.side]:["draw"];\n }\n if(s.type==="rps")return [["rock","paper","scissors"][Math.floor(Math.random()*3)]];
+ if(s.type==="domino") {
+  const hand=s.hands[i],left=s.chain[0]?.[0],right=s.chain.at(-1)?.[1],moves=[];
+  hand.forEach((tile,n)=>{if(!s.chain.length)moves.push({n,side:"start",score:tile[0]+tile[1]});else {if(tile.includes(left))moves.push({n,side:"left",score:tile[0]+tile[1]});if(tile.includes(right))moves.push({n,side:"right",score:tile[0]+tile[1]});}});
+  moves.sort((a,b)=>b.score-a.score);const m=moves[0];return m?["tile:"+m.n+":"+m.side]:["draw"];
+ }\n if(s.type==="rps")return [["rock","paper","scissors"][Math.floor(Math.random()*3)]];
  if(s.type==="mastermind")return [0,1,2,3].map(()=> "color:"+Math.floor(Math.random()*6)).concat("submit");
  if(s.type==="word"){
   const letters=["ا","ل","م","ن","ر","ت","ي","و","ب","س","ف","ك","ه","د","ع","ق","ح","ج"];

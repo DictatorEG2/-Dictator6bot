@@ -156,6 +156,7 @@ test("computer can take a legal automatic turn in every multiplayer game",()=>{
   if(type==="word")s=applyMove(s,"1","ز").state;
   if(type==="ludo"){s.started=true;s.turn=1;s.dice=1;s.tokens[1][0]=0;}
   if(type==="mastermind")s.turn=1;
+  if(type==="domino")s=applyMove(s,"1","tile:0:start").state;
   if(type==="rps")s=applyMove(s,"1","rock").state;
   assert.equal(s.turn,1,type+" should pass to the computer");
   for(let guard=0;guard<24&&s.players[s.turn].isBot&&!result;guard++){
@@ -307,4 +308,21 @@ test("hide-and-seek uses unique numbered boxes without showing hiding assignment
 test("hide-and-seek ends after every participant is found",()=>{
  let s=startHideSeek(joinHideSeek(createHideSeek(a),b),"1");s=chooseHideBox(s,"1",1);s=chooseHideBox(s,"2",2);
  s=searchHideBox(s,"1",1).state;s=searchHideBox(s,"2",2).state;assert.equal(s.phase,"finished");
+});
+
+test("memory alternates turns after a miss but keeps the turn after a pair",()=>{
+ let s=newGame("memory",a,b);
+ const first=0,miss=s.cards.findIndex((v,i)=>i!==first&&v!==s.cards[first]);
+ s=applyMove(s,"1",first).state;s=applyMove(s,"1",miss).state;
+ assert.equal(s.turn,1);assert.equal(s.revealed.length,2);
+ const pair=s.cards.findIndex((v,i)=>i!==0&&v===s.cards[0]&&!s.matched.includes(i));
+ s=applyMove(s,"2",pair).state;
+ const mate=s.cards.findIndex((v,i)=>i!==pair&&v===s.cards[pair]&&!s.matched.includes(i));
+ s=applyMove(s,"2",mate).state;
+ assert.equal(s.turn,1);assert.equal(s.matched.length,2);
+});
+test("dominoes orients tiles correctly at both ends",()=>{
+ let s=newGame("domino",a,b);s.chain=[[2,3]];s.hands[0]=[[2,5]];
+ s=applyMove(s,"1","tile:0:left").state;assert.deepEqual(s.chain[0],[5,2]);
+ s.hands[1]=[[3,6]];s=applyMove(s,"2","tile:0:right").state;assert.deepEqual(s.chain.at(-1),[3,6]);
 });
