@@ -1,10 +1,41 @@
-# إعداد ونشر البوت
-1. أنشئ Cloudflare D1 باسم dictator-group-games.
-2. نفّذ ملف migrations/0001_initial.sql على قاعدة البيانات.
-3. ضع Database ID في wrangler.toml.
-4. أنشئ Worker من هذا المستودع وثبّت الحزم عبر npm install.
-5. أضف BOT_TOKEN وWEBHOOK_SECRET كـ Worker Secrets، ولا تضعهما في Git.
-6. انشر Worker ثم اضبط Webhook تيليجرام على عنوان Worker مع secret_token مطابق.
-7. عطّل Privacy Mode من BotFather إذا أردت استقبال كلمة العاب والرسائل العادية في المجموعات؛ أو استخدم أمر /العاب عند إبقاء الخصوصية مفعّلة.
-8. أضف البوت إلى المجموعة وامنحه صلاحية إرسال الرسائل وتعديل رسائله.
-ملاحظة: لا تُعتبر الألعاب جاهزة للإنتاج حتى تنجح اختبارات قواعد كل لعبة وتجربة Telegram فعلية.
+# إعداد Cloudflare والنشر
+
+## متى تربط المستودع؟
+اربط GitHub بـ Cloudflare بعد استقرار الكود والاختبارات الأولية. يمكن إنشاء اتصال Git مبكرًا، لكن لا تنشر نسخة تشغيل فعلية قبل إعداد D1 والأسرار وتجربة Webhook.
+
+## إنشاء قاعدة D1
+1. افتح Cloudflare Dashboard ثم Workers & Pages ثم D1.
+2. أنشئ قاعدة باسم \`dictator-group-games\`.
+3. انسخ Database ID وضعه بدل \`REPLACE_WITH_D1_DATABASE_ID\` في \`wrangler.toml\`.
+4. من مجلد المشروع نفّذ:
+   \`npx wrangler d1 migrations apply dictator-group-games --remote\`
+
+## ربط GitHub بـ Workers Builds
+1. افتح Workers & Pages في Cloudflare.
+2. اختر إنشاء Worker مع الربط بمستودع Git.
+3. اختر المستودع \`DictatorEG2/-Dictator6bot\`.
+4. أثناء التطوير اختر فرع \`feature/group-games-v1\` كفرع معاينة/تطوير، ولا تغيّر إعداد فرع الإنتاج إلى هذا الفرع.
+5. استخدم أمر تثبيت الحزم \`npm install\` وأمر البناء/النشر \`npx wrangler deploy\`.
+6. لا تفعّل النشر قبل تجهيز D1 والأسرار.
+
+## أسرار Worker
+أضف من إعدادات Worker > Settings > Variables and Secrets كأسرار:
+- \`BOT_TOKEN\`: توكن البوت من BotFather.
+- \`WEBHOOK_SECRET\`: قيمة عشوائية قوية تستخدم للتحقق من Webhook.
+
+لا تضع هذه القيم في GitHub أو داخل \`wrangler.toml\`.
+
+## Webhook تيليجرام
+بعد النشر، اضبط Webhook على عنوان Worker باستخدام Telegram Bot API \`setWebhook\`، مع تمرير \`secret_token\` مساويًا لقيمة \`WEBHOOK_SECRET\`.
+لا ترسل التوكن في محادثة عامة ولا تضعه في ملفات المستودع.
+
+## إعداد استقبال أوامر المجموعات
+للاستخدام المباشر بكلمات مثل \`العاب\` و\`شطرنج\`، عطّل Privacy Mode من BotFather. إذا أبقيته مفعّلًا، استخدم أوامر تبدأ بشرطة مائلة وتأكد أن تيليجرام يمررها للبوت.
+
+## قبل اعتبار النشر ناجحًا
+- اختبر أمر \`العاب\` داخل مجموعة تجريبية.
+- اختبر دعوة وموافقة وإلغاء.
+- اختبر حركة صحيحة وخاطئة لكل لعبة.
+- اختبر أن لاعبًا آخر لا يستطيع اللعب خارج دوره.
+- اختبر أن مجموعتين لا تتشاركان حالة المباريات.
+- راجع سجلات Worker عند أي خطأ.
