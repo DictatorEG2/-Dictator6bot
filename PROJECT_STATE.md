@@ -15,8 +15,8 @@
 5. Dots and Boxes
 6. Battleship
 7. Hangman (المشنقة)
-8. Snakes and Ladders (2 players currently; 3–4 lobby pending)
-9. Ludo (2 players currently; cross-shaped board and 3–4 lobby pending)
+8. Snakes and Ladders (2–4 player lobby supported)
+9. Ludo (2–4 player lobby supported; cross-shaped board still pending)
 10. Minesweeper
 11. Mastermind (فك الشفرة)
 12. Memory
@@ -27,7 +27,7 @@
 - `العاب`, `ألعاب`, `الالعاب`, `/العاب`, and `games` open the game menu.
 - Reply to another player's message with a game name or supported alias to challenge them.
 - Opponents receive Accept / Cancel controls.
-- Snakes and Ladders and Ludo currently start as two-player matches; the join/begin lobby callbacks exist but are not exposed by the board UI.
+- Snakes and Ladders and Ludo open a joinable lobby after challenge acceptance; 2–4 human players can join, the host can add the Dictator bot, then the host starts the match.
 - Boards use Telegram inline keyboards and update the original game message.
 - Each group has isolated match state and leaderboards.
 - Computer seats are excluded from human leaderboard entries.
@@ -40,8 +40,8 @@
 - [x] Existing eight games retained.
 - [x] Added Ludo, Minesweeper, Mastermind, Memory, 2048, and Rock Paper Scissors.
 - [x] Battleship and Dots and Boxes retained and integrated in the same menu.
-- [x] Snakes and Ladders 10×10 square board, 100 buttons maximum, dice control integrated into the board; 3–4 player lobby UI remains pending.
-- [x] Ludo token movement, safe squares, captures, extra turns and exact finish for the current two-player flow. The current board is still a simplified track, not the requested cross-shaped Ludo board.
+- [x] Snakes and Ladders 10×10 square board, 100 buttons maximum, dice control integrated into the board; 2–4 player lobby with join, add-robot, and begin controls.
+- [x] Ludo token movement, safe squares, captures, extra turns and exact finish; 2–4 player lobby and per-player four-token state are supported. The current board is still a simplified track, not the requested cross-shaped Ludo board.
 - [x] Minesweeper flags and zero-region reveal.
 - [x] Hangman uses the full Arabic alphabet.
 - [x] Computer strategies added for supported head-to-head games (solo puzzle modes are labelled individually).
@@ -49,14 +49,14 @@
 - [x] Automated syntax checks and unit tests.
 
 ## Verification
-- Latest CI run #136: 34 tests passed, 0 failed. Includes Rock Paper Scissors round history, tie handling, best-of-five completion, and turn validation. CI run #136 completed successfully; Telegram live smoke tests remain pending.
+- Latest verified CI run #145: 38 tests passed, 0 failed. Includes checkers forced captures, chained jumps, blocked-player win detection, Ludo/Snakes lobby rendering, and existing RPS round history. New standalone-trigger tests are being added in subsequent CI runs; Telegram live smoke tests remain pending.
 - RPS now stores and displays the previous round choices and winner/tie; the match is first-to-three (best of five).
 - Telegram live testing is still required for every new inline keyboard and game flow.
-- Ultimate XO removed by user request. Full official Checkers rules (forced captures and multi-jumps) remain outstanding.
+- Ultimate XO removed by user request. Checkers now enforces captures, multi-jumps and no-legal-move losses.
 - Dots and Boxes presentation can still be improved.
 - Ludo still needs the cross-shaped board/home areas requested by the user.
-- Checkers still lacks mandatory captures, multi-jumps, and no-legal-move loss detection.
-- Snakes/Ludo 3–4 player lobby buttons are not exposed; current flow is two-player.
+- Checkers still needs broader edge-case coverage (promotion during a chain and king movement) and live Telegram verification.
+- Ludo cross-shaped board/home areas are still pending; current rendering is a simplified 52-space track.
 
 ## Deployment
 - Existing Worker: `dictator6bot`.
@@ -73,9 +73,9 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 ## Latest approved refinement
 - [x] Computer opponent display/name changed to "الديكتاتور 🤖".
 - [x] Added randomized playful dictator win/loss taunts.
-- [x] Accepted player challenges for Snakes and Ludo start immediately (started=true).
+- [x] Accepted player challenges for Snakes and Ludo open a lobby; host can add up to two more players or the Dictator bot and start when ready.
 - [x] Removed Ultimate XO from menu, engine, AI, and aliases.
 - [x] Improved Ludo player status with colored player markers and clearer move prompt.
 - [x] Fixed RPS round feedback: preserve both moves, show the round winner or tie, and keep match score until first-to-three.
 - [x] Reworked Dots and Boxes into a 7×7 dot/edge board, added Connect Four column labels, and colored Snakes player markers.
-- [x] CI verification: 34 tests passed, 0 failed (run #136).\n- [ ] Live Telegram verification pending.
+- [x] Checkers mandatory capture, chained jumps and no-legal-move victory rules added.\n- [x] Exact standalone trigger for “الديكتاتور” / “ديكتاتور” added with randomized replies; longer sentences do not trigger it.\n- [x] CI verification: 38 tests passed, 0 failed (run #145).\n- [ ] Ludo cross-shaped board/home areas pending.\n- [ ] Live Telegram verification pending.
