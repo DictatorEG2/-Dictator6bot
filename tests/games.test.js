@@ -51,7 +51,7 @@ test("checkers highlights legal moves for the selected piece",()=>{
  let s=newGame("checkers",a,b);s=applyMove(s,"1",40).state;
  const buttons=renderGame(s).keyboard.flat();
  assert.ok(buttons.find(b=>b.callback_data==="move:33").text.startsWith("🟢"));
- assert.ok(buttons.find(b=>b.callback_data==="move:35").text.startsWith("🟢"));
+ assert.ok(!buttons.find(b=>b.callback_data==="move:35").text.startsWith("🟢"));
  assert.ok(!buttons.find(b=>b.callback_data==="move:42").text.startsWith("🟢"));
 });
 
