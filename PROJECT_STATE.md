@@ -174,3 +174,6 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - Important limitation: Mini App multiplayer rooms are currently implemented only for Snakes and Ladders. The other Mini App game modes are local/single-player or versus-computer; selecting Mini App does not yet create an online match with the replied-to player. The chooser states this rather than pretending multiplayer is ready.
 - Added automated tests for typo resolution, Mini App-only routing aliases, and rejection of ordinary chat text.
 - Release gate: run CI, inspect the PR diff, and test reply flows in a Telegram test group. Do not deploy production until separately approved.
+
+- Verification update: GitHub Actions CI passed on `5231fdc1ace98489fbe57fe4c3736aa2c6cfb506`; `npm run check` passed and `npm test` reported 94 passed, 0 failed.
+- Cloudflare automatically deployed the PR preview for that commit at `https://47e5cde5-dictator6bot.dictatoreg.workers.dev`. This is a preview only; the production Worker/webhook was not changed.
