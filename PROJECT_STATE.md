@@ -94,7 +94,7 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 - Ludo cross-shaped board/home areas remain pending.
 - Review Dots and Boxes presentation and remaining edge cases during live testing.
 - Upgrade XO and the local board/card games to server-authoritative multiplayer where requested.
-- Complete chained multi-captures in Checkers and add official UNO edge rules, Domino block scoring refinements, and chess repetition/50-move draw rules.
+- Review remaining official UNO edge cases, Domino block scoring refinements, and chess repetition/50-move draw rules.
 - Add persistent local progress/settings and per-game results without introducing new services or schema changes.
 - Add Mini App rankings and achievements without disrupting existing bot scoring.
 - Run per-game rules tests, API tests, and live Telegram multi-account tests.
@@ -128,9 +128,10 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - Rebuilt Air Hockey with touch/pointer paddle control, a moving computer opponent, puck-wall/paddle collisions, goals, score tracking, and a five-point match.
 - Added local versus-computer Chess, Checkers, Dominoes, and UNO, plus Tug of War and a 10-question Quiz.
 - Chess supports legal movement, check/checkmate, stalemate, castling, en passant, and automatic queen promotion. Repetition and 50-move draw claims are not yet implemented.
-- Checkers supports diagonal movement, mandatory captures, and king promotion. Multi-jump capture continuation still needs refinement.
+- Checkers supports diagonal movement, mandatory captures, chained captures, and king promotion.
 - Dominoes and UNO are two-player local-vs-computer implementations; they are not Telegram multiplayer rooms.
-- Added responsive board/card styling and an automated smoke test that loads each new game mode and verifies initial board rendering. This smoke test does not replace full move-by-move gameplay testing.
+- Added responsive board/card styling, a depth-limited alpha-beta opponent for Connect Four, stricter UNO Wild Draw Four/draw-card handling, and a pass action for blocked Domino turns.
+- Added an automated smoke test that loads each new game mode and verifies initial board rendering. This smoke test does not replace full move-by-move gameplay testing.
 - The catalogue currently exposes 13 playable entry points. Only Snakes and Ladders has server-authoritative multiplayer rooms; the other 12 modes are local.
 - No production deployment, PR merge, D1 migration, new secret, paid service, or external game asset was introduced.
 - Remaining release gate: CI must pass, then each game must be manually tested in the Cloudflare preview and Telegram Android WebView. Do not claim physical-device verification until performed.
@@ -141,3 +142,11 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - Locked the dice action during the network request and token animation, then re-enabled it after completion; background room polling remains paused during the action.
 - Latest CI on commit 11f85ed7d2c3c3e4c4bff29ebb285f9af279f537 passed: npm install, npm run check, and npm test.
 - The last confirmed Cloudflare preview deployment in the PR comment is commit 3e3d5b6; it predates the hostId/dice-lock fixes. Do not describe that preview as containing the latest fixes until Cloudflare reports a deployment for the current head.
+
+
+## Gameplay hardening follow-up — 2026-12-15
+- Checkers now forces chained captures to continue with the same piece for both player and computer.
+- Connect Four now uses a depth-limited alpha-beta search opponent rather than only checking immediate wins/blocks.
+- UNO now restricts Wild Draw Four when a matching-color card is held and allows a playable card drawn by the player to be played immediately.
+- Domino now exposes a pass action only when the stock is empty and the player has no legal placement.
+- The Snakes and Ladders host-start and duplicate-roll fixes are in the same development branch.
