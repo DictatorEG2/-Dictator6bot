@@ -45,6 +45,38 @@ async function handleAiTraining(env,m){
  }
  return false;
 }
+async function ensureStickerSchema(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS bot_stickers(key TEXT PRIMARY KEY,file_id TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
+async function handleStickerAdmin(env,m){
+ const creator=String(m.from?.username||"").replace(/^@/,"").toLowerCase();
+ if(creator!==String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase())return false;
+ const raw=String(m.caption||m.text||"").trim();
+ const match=raw.match(/^(?:\\/)?(?:ملصق|sticker)\\s+(فوز|خسارة|خساره|تعادل|win|loss|draw)$/i);
+ if(!match)return false;
+ const keys={فوز:"win",خسارة:"loss",خساره:"loss",تعادل:"draw",win:"win",loss:"loss",draw:"draw"};
+ const key=keys[match[1].toLowerCase()];
+ const sticker=m.sticker||m.reply_to_message?.sticker;
+ if(!sticker?.file_id){
+  await send(env,m.chat.id,"ابعت ملصق تيليجرام مع كتابة: ملصق "+match[1]+" أو رد على ملصق بالأمر نفسه.",[],m.message_id);
+  return true;
+ }
+ await ensureStickerSchema(env);
+ await env.DB.prepare("INSERT INTO bot_stickers(key,file_id) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET file_id=excluded.file_id,updated_at=CURRENT_TIMESTAMP").bind(key,sticker.file_id).run();
+ await send(env,m.chat.id,"تم حفظ ملصق "+match[1]+" لاستخدامه بعد انتهاء المباريات 🙂",[],m.message_id);
+ return true;
+}
+async function sendResultSticker(env,chat,key,replyToMessageId){
+ try{
+  await ensureStickerSchema(env);
+  const row=await env.DB.prepare("SELECT file_id FROM bot_stickers WHERE key=?").bind(key).first();
+  if(!row?.file_id)return false;
+  const response=await api(env,"sendSticker",{chat_id:chat,sticker:row.file_id,...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
+  const payload=await response.json();
+  if(!payload.ok)console.error("Result sticker send failed:",payload.description);
+  return Boolean(payload.ok);
+ }catch(error){console.error("Result sticker error:",error);return false;}
+}
 async function answerWithAi(env,m,prompt){
  const knownReply=getKnownReply(prompt);
  if(knownReply)return send(env,m.chat.id,knownReply,[],m.message_id);
@@ -323,6 +355,10 @@ async function callback(env,q){
      }
     }
     await edit(env,q.message.chat.id,q.message.message_id,v);
+   if(done){
+    const resultSticker=res.result==="draw"?"draw":res.winner?.isBot?"loss":res.result==="loss"?"loss":"win";
+    await sendResultSticker(env,q.message.chat.id,resultSticker,q.message.message_id);
+   }
    if(res.state.animationLockAt){delete res.state.animationLockAt;delete res.state.animationRolls;await env.DB.prepare("UPDATE games SET state_json=? WHERE id=? AND status IN ('active','finished','draw')").bind(JSON.stringify(res.state),g.id).run();}
   }catch(e){await answer(env,q.id,e.message||"حركة غير صالحة");}
  }
@@ -358,17 +394,20 @@ async function message(env,m){
   if(playTriggers.includes(command)||playTriggers.includes(fullText))return menu(env,m.chat.id);
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
   if(!creator)return;
+  if(await handleStickerAdmin(env,m))return;
   const handled=await handleAiTraining(env,m);
   if(!handled&&m.text)await answerWithAi(env,m,String(m.text).trim());
   return;
  }
  await env.DB.prepare("INSERT INTO groups(chat_id,title) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title").bind(String(m.chat.id),m.chat.title||"").run();
  let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=normalizeArabic(t);
+ if(["العب","يلا نلعب","تعال نلعب","ابدأ اللعب","العاب","الالعاب","games","play"].includes(t))return menu(env,m.chat.id);
+ const known=getKnownReply(t);if(known)return send(env,m.chat.id,known,[],m.message_id);
  const law=getUnitedNationsLaw(t);if(law)return send(env,m.chat.id,law,[],m.message_id);
  const greeting=getGreetingReply(t);if(greeting)return send(env,m.chat.id,greeting,[],m.message_id);
  const aiPrompt=extractAiPrompt(m,env.BOT_USERNAME||"");
  if(aiPrompt)return answerWithAi(env,m,aiPrompt);
- if(isDictatorTrigger(t))return send(env,m.chat.id,dictatorReplies[Math.floor(Math.random()*dictatorReplies.length)],[],m.message_id);if(isCreatorTrigger(t))return send(env,m.chat.id,creatorReplies[Math.floor(Math.random()*creatorReplies.length)],[],m.message_id);if(isBotTrigger(t))return send(env,m.chat.id,dictatorLine(botReplies),[],m.message_id);if(isWarTrigger(t))return send(env,m.chat.id,dictatorLine(warReplies),[],m.message_id);if(isBragTrigger(t))return send(env,m.chat.id,dictatorLine(boastReplies),[],m.message_id);if(isChallengeTrigger(t))return send(env,m.chat.id,dictatorLine(challengeReplies),[],m.message_id);if(["العب","يلا نلعب","ابدأ اللعب","العاب","الالعاب","games","play"].includes(t))return menu(env,m.chat.id);
+ if(isDictatorTrigger(t))return send(env,m.chat.id,dictatorReplies[Math.floor(Math.random()*dictatorReplies.length)],[],m.message_id);if(isCreatorTrigger(t))return send(env,m.chat.id,creatorReplies[Math.floor(Math.random()*creatorReplies.length)],[],m.message_id);if(isBotTrigger(t))return send(env,m.chat.id,dictatorLine(botReplies),[],m.message_id);if(isWarTrigger(t))return send(env,m.chat.id,dictatorLine(warReplies),[],m.message_id);if(isBragTrigger(t))return send(env,m.chat.id,dictatorLine(boastReplies),[],m.message_id);if(isChallengeTrigger(t))return send(env,m.chat.id,dictatorLine(challengeReplies),[],m.message_id);if(["العب","يلا نلعب","تعال نلعب","ابدأ اللعب","العاب","الالعاب","games","play"].includes(t))return menu(env,m.chat.id);
  if(["اختباء","الاختباء","لعبة الاختباء"].includes(t)){const host={id:String(m.from.id),name:uname(m.from)},state=createHideSeek(host),id=uid();state.id=id;const view=renderHideSeek(state),sent=await api(env,"sendMessage",{chat_id:m.chat.id,text:view.text,reply_markup:{inline_keyboard:view.keyboard}});const payload=await sent.json();if(payload.ok&&payload.result?.message_id)await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,String(m.chat.id),payload.result.message_id,"hide",host.id,host.name,"group","المجموعة",host.id,JSON.stringify(state)).run();return;}
  if(["ترتيب","الترتيب","leaderboard"].includes(t)){await ensureScoringSchema(env);const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws,points FROM scores WHERE chat_id=? ORDER BY points DESC,wins DESC LIMIT 10").bind(String(m.chat.id)).all();const list=rows.results||[];const body=list.length?list.map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة | 🏆 "+r.wins+" | خسائر "+r.losses+" | تعادل "+r.draws).join("\n"):"لا توجد نتائج مسجلة بعد.";return send(env,m.chat.id,"🏅 ترتيب اللاعبين\n"+body,[]);}
  const aliases={"شطرنج":"chess","الشطرنج":"chess","chess":"chess","xo":"xo","اكس او":"xo","اكس":"xo","اربعه علي التوالي":"connect4","اربعة على التوالي":"connect4","اربع كرات":"connect4","اربعة كرات":"connect4","اربعه":"connect4","اربعة":"connect4","كونكت فور":"connect4","connect four":"connect4","الداما":"checkers","داما":"checkers","checkers":"checkers","النقاط والمربعات":"dots","النقاط":"dots","dots":"dots","معركة السفن":"battleship","السفن":"battleship","حرب السفن":"battleship","battleship":"battleship","تخمين الكلمات":"word","الكلمات":"word","المشنقة":"word","شنقة":"word","hangman":"word","السلم والثعبان":"snakes","سلم وثعبان":"snakes","السلم والسعبان":"snakes","سلم وسعبان":"snakes","السلم":"snakes","snakes":"snakes","كاسحة الالغام":"mines","كاسحه الالغام":"mines","الغام":"mines","minesweeper":"mines","فك الشفرة":"mastermind","الشفرة":"mastermind","mastermind":"mastermind","الذاكرة":"memory","ذاكرة":"memory","memory":"memory","2048":"game2048","حجر ورقة مقص":"rps","حجر ورقه مقص":"rps","حجر مقص":"rps","rock paper scissors":"rps"};
