@@ -65,7 +65,8 @@ async function animateRoll(next){
 }
 $("roll").onclick=async()=>{try{const next=(await api("/api/games/"+game.id+"/roll")).game;await animateRoll(next)}catch(e){notice(e.message)}};
 $("share").onclick=()=>{const url=shareUrl||("https://t.me/share/url?url="+encodeURIComponent("https://t.me/"+botUsername+"?start=room_"+game.id));if(tg.openTelegramLink)tg.openTelegramLink(url);else navigator.clipboard?.writeText(url).then(()=>notice("تم نسخ رابط الغرفة."))};
-$("back").onclick=()=>{$("game-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
+const backToLibrary=()=>{$("game-panel").classList.add("hidden");$("local-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
+$("back").onclick=backToLibrary;$("back-home").onclick=backToLibrary;
 let xoCells=Array(9).fill(""),xoOver=false,xoThinking=false,xoTurn=0,xoScores={human:0,cpu:0,draw:0};
 function showLocalXo(){$("welcome").classList.add("hidden");$("game-panel").classList.add("hidden");$("local-panel").classList.remove("hidden");resetXo()}
 function updateXoScore(){$("xo-human-score").textContent=xoScores.human;$("xo-cpu-score").textContent=xoScores.cpu}
