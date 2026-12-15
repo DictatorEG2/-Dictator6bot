@@ -32,7 +32,7 @@ const snakes = { 27: 5, 40: 18, 54: 34, 66: 45, 89: 53, 95: 72, 99: 41 };
 const uid = () => crypto.randomUUID().replaceAll("-", "").slice(0, 10);
 const colors = ["#22c55e", "#ef4444", "#3b82f6", "#eab308"];
 function view(state) {
-  return { id: state.id, status: state.status, players: state.players, positions: state.positions, turn: state.turn, lastRoll: state.lastRoll, winner: state.winner, ladders, snakes };
+  return { id: state.id, hostId: state.hostId, status: state.status, players: state.players, positions: state.positions, turn: state.turn, lastRoll: state.lastRoll, winner: state.winner, ladders, snakes };
 }
 async function loadGame(db, id) {
   const row = await db.prepare("SELECT state_json,status FROM miniapp_games WHERE id=?").bind(id).first();
