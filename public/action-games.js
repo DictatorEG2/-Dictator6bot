@@ -180,7 +180,7 @@ function drawFruit(){
  ctx.fillStyle="#fff";ctx.font="bold 21px system-ui";ctx.fillText("SCORE "+state.score,18,40);ctx.fillStyle="#ff8a9a";ctx.fillText("♥ "+state.lives,380,40);
 }
 function sliceFruit(a,b){
- for(const f of state.fruits){if(f.sliced)continue;if(lineDistance({x:f.x,y:f.y},a,b)<f.r+7){f.sliced=true;if(f.bomb){finish(false,"انفجرت القنبلة! نتيجتك "+state.score+".");return}else{state.score+=3;for(let i=0;i<12;i++)state.particles.push({x:f.x,y:f.y,vx:rnd(-180,180),vy:rnd(-210,80),life:1,r:rnd(3,7)});status("رائع! "+state.score+" نقطة.");if(state.score>=30)finish(true,"🏆 حققت 30 نقطة!");}}}
+ for(const f of state.fruits){if(f.sliced)continue;if(lineDistance({x:f.x,y:f.y},a,b)<f.r+7){f.sliced=true;if(f.bomb){gameSound("fail");spawnFx(f.x,f.y,30);finish(false,"انفجرت القنبلة! نتيجتك "+state.score+".");return}else{state.score+=3;gameSound("capture");spawnFx(f.x,f.y,18);for(let i=0;i<18;i++)state.particles.push({x:f.x,y:f.y,vx:rnd(-180,180),vy:rnd(-210,80),life:1,r:rnd(3,7)});status("رائع! "+state.score+" نقطة.");if(state.score>=30)finish(true,"🏆 حققت 30 نقطة!");}}}
  state.fruits=state.fruits.filter(f=>!f.sliced);
 }
 window.DictatorActionGames={supports:m=>["badland","hook","cutrope","geometry","doodle","paperio","knifehit","fruitslice"].includes(m),start,reset,stop};
