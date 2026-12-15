@@ -205,7 +205,8 @@ function startAirHockey(){
  };
  airFrame=requestAnimationFrame(draw);
 }
-\n$("arcade-reset").onclick=resetArcade;
+
+$("arcade-reset").onclick=resetArcade;
 const closeArcade=()=>{if(airFrame)cancelAnimationFrame(airFrame);airFrame=0;airState=null;$("arcade-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
 $("arcade-back").onclick=closeArcade;$("arcade-home").onclick=closeArcade;
 document.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("click",()=>{
