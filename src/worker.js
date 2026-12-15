@@ -32,7 +32,7 @@ function editDistance(a,b){
  for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const old=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=old;}}
  return row[b.length];
 }
-function resolveGameAlias(value){
+export function resolveGameAlias(value){
  const input=normalizeArabic(value);if(!input||input.length>40||input.split(" ").length>4)return null;
  let best=null,bestDistance=Infinity;
  for(const [alias,type] of Object.entries(GAME_ALIASES)){
@@ -48,7 +48,7 @@ async function routeGameInvite(env,m,type){
  if(target.is_bot||String(target.id)===String(from.id))return send(env,m.chat.id,"اختار لاعبًا آخر.",[]);
  if(MINI_APP_ONLY.has(type)){
   const url="https://t.me/"+(env.BOT_USERNAME||"Dictator6bot")+"/games";
-  return send(env,m.chat.id,"🎮 اللعبة متاحة في الميني آب. افتح المنصة واخترها من المكتبة:",[[{text:"فتح الميني آب",url}]],m.message_id);
+  return send(env,m.chat.id,"🎮 اللعبة متاحة في الميني آب فقط. افتح المنصة واخترها من المكتبة. اللعب الجماعي أونلاين لهذه اللعبة لم يُفعّل بعد:",[[{text:"فتح الميني آب",url}]],m.message_id);
  }
  if(SHARED_GAMES.has(type)){
   const key=uid();
