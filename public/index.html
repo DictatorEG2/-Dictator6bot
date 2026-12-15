@@ -22,11 +22,11 @@
       <span class="eyebrow">THE MULTIPLAYER ARENA</span>
       <h1>اللعب يبدأ<br><em>من هنا.</em></h1>
       <p>اختَر لعبتك، ادعُ أصحابك، وابدأ المنافسة.</p>
-      <div class="hero-meta"><span><b>10</b> ألعاب في المكتبة</span><span class="meta-separator"></span><span><b>02</b> قابلة للعب الآن</span></div>
+      <div class="hero-meta"><span><b>10</b> ألعاب في المكتبة</span><span class="meta-separator"></span><span><b>04</b> قابلة للعب الآن</span></div>
     </div>
     <div class="hero-art" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="hero-die">✦</span><span class="hero-chip">PLAY<br>SMART</span></div>
   </div>
-  <div class="section-heading"><div><span class="eyebrow">DISCOVER</span><h2>مكتبة الألعاب</h2></div><span class="library-count">02 / 10 متاحة</span></div>
+  <div class="section-heading"><div><span class="eyebrow">DISCOVER</span><h2>مكتبة الألعاب</h2></div><span class="library-count">04 / 10 متاحة</span></div>
   <div class="game-grid">
     <button class="game-card available featured" data-game="snakes" type="button">
       <span class="game-art"><img src="/games/snakes.svg" alt="" loading="eager"><span class="art-tag">متاحة الآن</span></span>
@@ -37,11 +37,11 @@
       <span class="game-info"><b>إكس أو</b><small>TIC TAC TOE</small><span class="game-state">ضد الكمبيوتر</span></span><span class="card-arrow">↗</span>
     </button>
     <button class="game-card" data-game="uno" type="button">
-      <span class="game-art"><img src="/games/uno.svg" alt="" loading="lazy"><span class="art-tag upcoming">قريبًا</span></span>
+      <span class="game-art"><img src="/games/uno.svg" alt="" loading="lazy"><span class="art-tag">متاحة الآن</span></span>
       <span class="game-info"><b>أونو</b><small>UNO</small><span class="game-state">قيد التطوير</span></span>
     </button>
     <button class="game-card" data-game="domino" type="button">
-      <span class="game-art"><img src="/games/domino.svg" alt="" loading="lazy"><span class="art-tag upcoming">قريبًا</span></span>
+      <span class="game-art"><img src="/games/domino.svg" alt="" loading="lazy"><span class="art-tag">متاحة الآن</span></span>
       <span class="game-info"><b>الدومينو</b><small>DOMINO</small><span class="game-state">قيد التطوير</span></span>
     </button>
     <button class="game-card" data-game="chess" type="button">
@@ -56,13 +56,13 @@
       <span class="game-art"><img src="/games/tug.svg" alt="" loading="lazy"><span class="art-tag upcoming">قريبًا</span></span>
       <span class="game-info"><b>شد الحبل</b><small>TUG OF WAR</small><span class="game-state">قيد التطوير</span></span>
     </button>
-    <button class="game-card" data-game="connect4" type="button">
-      <span class="game-art"><img src="/games/connect4.svg" alt="" loading="lazy"><span class="art-tag upcoming">قريبًا</span></span>
-      <span class="game-info"><b>أربعة على التوالي</b><small>CONNECT FOUR</small><span class="game-state">قيد التطوير</span></span>
+    <button class="game-card available" data-game="connect4" type="button">
+      <span class="game-art"><img src="/games/connect4.svg" alt="" loading="lazy"><span class="art-tag">متاحة الآن</span></span>
+      <span class="game-info"><b>أربعة على التوالي</b><small>CONNECT FOUR</small><span class="game-state">ضد الكمبيوتر</span></span>
     </button>
-    <button class="game-card" data-game="memory" type="button">
-      <span class="game-art"><img src="/games/memory.svg" alt="" loading="lazy"><span class="art-tag upcoming">قريبًا</span></span>
-      <span class="game-info"><b>لعبة الذاكرة</b><small>MEMORY</small><span class="game-state">قيد التطوير</span></span>
+    <button class="game-card available" data-game="memory" type="button">
+      <span class="game-art"><img src="/games/memory.svg" alt="" loading="lazy"><span class="art-tag">متاحة الآن</span></span>
+      <span class="game-info"><b>لعبة الذاكرة</b><small>MEMORY</small><span class="game-state">ضد الكمبيوتر</span></span>
     </button>
     <button class="game-card" data-game="quiz" type="button">
       <span class="game-art"><img src="/games/quiz.svg" alt="" loading="lazy"><span class="art-tag upcoming">قريبًا</span></span>
@@ -85,6 +85,12 @@
   <p id="local-status" class="game-status" aria-live="polite">دورك الآن — أنت X.</p>
   <div id="local-board" class="xo-board" aria-label="لوحة إكس أو"></div>
   <div class="actions"><button id="local-reset" class="primary" type="button">لعبة جديدة</button><button id="local-back-home" class="secondary" type="button">العودة للساحة</button></div>
+</section>
+<section id="arcade-panel" class="panel game-panel hidden">
+  <div class="game-head"><button id="arcade-back" class="icon-button" type="button" aria-label="العودة">←</button><div class="game-heading"><span class="eyebrow">QUICK PLAY · VS COMPUTER</span><h2 id="arcade-title">لعبة جديدة</h2></div><span class="state-pill">ضد الكمبيوتر</span></div>
+  <p id="arcade-status" class="game-status" aria-live="polite">ابدأ اللعب!</p>
+  <div id="arcade-board" class="arcade-board"></div>
+  <div class="actions"><button id="arcade-reset" class="primary" type="button">لعبة جديدة</button><button id="arcade-home" class="secondary" type="button">العودة للساحة</button></div>
 </section>
 <div id="notice" class="notice" role="status" aria-live="polite"></div>
 </main>
