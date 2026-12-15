@@ -39,3 +39,9 @@
 - اختبر أن لاعبًا آخر لا يستطيع اللعب خارج دوره.
 - اختبر أن مجموعتين لا تتشاركان حالة المباريات.
 - راجع سجلات Worker عند أي خطأ.
+
+## Dictator Mini App (added on the development branch)
+- The existing Worker serves `public/` through Wrangler static assets; `/api/*` is routed to the Worker first.
+- The Mini App API uses the existing `DB` binding and `BOT_TOKEN`; it creates only its own `miniapp_games` table additively. It does not replace existing game tables.
+- In a private chat, send `/app` to the bot and tap **🎮 فتح ساحة الألعاب**. The group games menu links to the bot's private start flow because Telegram's `web_app` inline button is only supported in private chats.
+- Do not deploy until the branch passes CI and the Telegram launch/authentication flow is reviewed. No new secrets are required; the existing `BOT_TOKEN` is used for `initData` validation.
