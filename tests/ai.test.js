@@ -71,7 +71,7 @@ test("answers the creator and developer questions consistently", () => {
 test("uses natural Egyptian Arabic for greetings and compliments", () => {
   assert.match(getKnownReply("كيف حالك"), /تمام، شغال ومستعد/);
   assert.match(getKnownReply("ممتاز"), /تسلم/);
-  assert.match(getKnownReply("هاي"), /أهلًا/);
+  assert.match(getGreetingReply("هاي"), /أهلًا/);
   assert.match(getKnownReply("من افضل مبرمج"), /@Dictator_EG/);
   assert.match(getKnownReply("يعني والله حلو"), /المهم تكون مستمتع/);
 });
