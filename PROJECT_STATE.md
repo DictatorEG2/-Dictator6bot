@@ -163,3 +163,17 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 
 - The latest CI run also passed both action-game initializer smoke tests and the extra board/card game smoke tests.
 - The current preview deployment has not advanced beyond commit 2556feb; it predates the action-game catalogue integration and later Snakes invitation fixes.
+
+
+## Unified bot / Mini App launch routing — 2026-12-15
+- New development branch: `feature/unified-game-launch`, based on `feature/group-games-v1`. No production deployment or merge.
+- Removed Snakes and Ladders from all new Telegram inline-keyboard game menus and from bot game invitation routing. The existing Snakes and Ladders Mini App entry and API remain intact; existing legacy bot matches are not deleted.
+- Added a reply-to-player game-name resolver with normalized Arabic aliases and conservative edit-distance tolerance. Ordinary conversation phrases are not treated as game commands.
+- Games present in both surfaces (Chess, XO, Connect Four, Checkers, Memory) now show a choice: start the existing Telegram button-game invitation, open the Mini App, or cancel.
+- Bot-only games continue directly into their existing bot invitation flow. Mini App-only games open the existing Mini App launch URL.
+- Important limitation: Mini App multiplayer rooms are currently implemented only for Snakes and Ladders. The other Mini App game modes are local/single-player or versus-computer; selecting Mini App does not yet create an online match with the replied-to player. The chooser states this rather than pretending multiplayer is ready.
+- Added automated tests for typo resolution, Mini App-only routing aliases, and rejection of ordinary chat text.
+- Release gate: run CI, inspect the PR diff, and test reply flows in a Telegram test group. Do not deploy production until separately approved.
+
+- Verification update: GitHub Actions CI passed on `5231fdc1ace98489fbe57fe4c3736aa2c6cfb506`; `npm run check` passed and `npm test` reported 94 passed, 0 failed.
+- Cloudflare automatically deployed the PR preview for that commit at `https://47e5cde5-dictator6bot.dictatoreg.workers.dev`. This is a preview only; the production Worker/webhook was not changed.

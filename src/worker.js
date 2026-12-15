@@ -9,6 +9,63 @@ const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,
 const dominoFace=tile=>{const a=Math.min(tile[0],tile[1]),b=Math.max(tile[0],tile[1]),index=6*a-(a*(a-1))/2+b;return String.fromCodePoint(0x1F032+index*2);};
 const edit=(env,chat_id,message_id,v)=>api(env,"editMessageText",{chat_id,message_id,text:v.text,reply_markup:{inline_keyboard:v.keyboard}});
 const uid=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
+
+const GAME_ALIASES={
+ "شطرنج":"chess","الشطرنج":"chess","chess":"chess","اكس او":"xo","اكس":"xo","xo":"xo","تيك تاك تو":"xo",
+ "اربعه علي التوالي":"connect4","اربعة على التوالي":"connect4","اربع كرات":"connect4","اربعة كرات":"connect4","كونكت فور":"connect4","connect four":"connect4","connect4":"connect4",
+ "الداما":"checkers","داما":"checkers","checkers":"checkers","النقاط والمربعات":"dots","النقاط":"dots","dots":"dots",
+ "معركة السفن":"battleship","السفن":"battleship","حرب السفن":"battleship","battleship":"battleship","تخمين الكلمات":"word","الكلمات":"word","المشنقة":"word","شنقة":"word","hangman":"word",
+ "كاسحة الالغام":"mines","الغام":"mines","minesweeper":"mines","فك الشفرة":"mastermind","الشفرة":"mastermind","mastermind":"mastermind",
+ "الذاكرة":"memory","ذاكرة":"memory","memory":"memory","2048":"game2048","حجر ورقة مقص":"rps","حجر ورقه مقص":"rps","حجر مقص":"rps","rock paper scissors":"rps",
+ "السلم والثعبان":"snakes","سلم وثعبان":"snakes","السلم والسعبان":"snakes","سلم وسعبان":"snakes","السلم":"snakes","snakes":"snakes",
+ "اونو":"uno","أونو":"uno","uno":"uno","الدومينو":"domino","دومينو":"domino","domino":"domino",
+ "ترتيب السوائل":"watersort","ترتيب المياة":"watersort","water sort":"watersort","ضربات الجزاء":"penalty","بلنتي":"penalty","penalty":"penalty",
+ "هوكي الطاولة":"airhockey","هوكي":"airhockey","air hockey":"airhockey","شد الحبل":"tug","tug of war":"tug","تحدي المعلومات":"quiz","المعلومات":"quiz","quiz":"quiz",
+ "مغامرة الغابة":"badland","الغابة":"badland","dark forest":"badland","تأرجح الحبل":"hook","stickman hook":"hook","اقطع الحبل":"cutrope","cut the rope":"cutrope",
+ "هندسة القفز":"geometry","geometry run":"geometry","قفزة دودل":"doodle","doodle jump":"doodle","احتلال المناطق":"paperio","paper io":"paperio",
+ "رمي السكاكين":"knifehit","knife hit":"knifehit","تقطيع الفاكهة":"fruitslice","fruit slice":"fruitslice"
+};
+const MINI_APP_ONLY=new Set(["snakes","uno","domino","watersort","penalty","airhockey","tug","quiz","badland","hook","cutrope","geometry","doodle","paperio","knifehit","fruitslice"]);
+const SHARED_GAMES=new Set(["chess","xo","connect4","checkers","memory"]);
+function editDistance(a,b){
+ const row=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const old=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=old;}}
+ return row[b.length];
+}
+export function resolveGameAlias(value){
+ const input=normalizeArabic(value);if(!input||input.length>40||input.split(" ").length>4)return null;
+ let best=null,bestDistance=Infinity;
+ for(const [alias,type] of Object.entries(GAME_ALIASES)){
+  const candidate=normalizeArabic(alias);
+  if(candidate===input||candidate.replaceAll(" ","")===input.replaceAll(" ",""))return type;
+  const compactInput=input.replaceAll(" ",""),compactCandidate=candidate.replaceAll(" ","");
+  const distance=Math.min(editDistance(input,candidate),editDistance(compactInput,compactCandidate));
+  const limit=Math.max(compactInput.length,compactCandidate.length)>=8?2:1;
+  if(distance<=limit&&distance<bestDistance){best=type;bestDistance=distance;}
+ }
+ return best;
+}
+async function routeGameInvite(env,m,type){
+ const target=m.reply_to_message?.from,from=m.from;
+ if(!target)return send(env,m.chat.id,"رد على رسالة اللاعب الذي تريد تحديه.",[]);
+ if(target.is_bot||String(target.id)===String(from.id))return send(env,m.chat.id,"اختار لاعبًا آخر.",[]);
+ if(MINI_APP_ONLY.has(type)){
+  const url="https://t.me/"+(env.BOT_USERNAME||"Dictator6bot")+"/games";
+  return send(env,m.chat.id,"🎮 اللعبة متاحة في الميني آب فقط. افتح المنصة واخترها من المكتبة. اللعب الجماعي أونلاين لهذه اللعبة لم يُفعّل بعد:",[[{text:"فتح الميني آب",url}]],m.message_id);
+ }
+ if(SHARED_GAMES.has(type)){
+  const key=uid();
+  await env.DB.prepare("INSERT INTO invitations(id,chat_id,game_type,challenger_id,challenger_name,opponent_id,opponent_name) VALUES(?,?,?,?,?,?,?)").bind(key,String(m.chat.id),type,String(from.id),uname(from),String(target.id),uname(target)).run();
+  return send(env,m.chat.id,"🎮 تحدي "+GAME_TYPES[type].name+"\nاختر طريقة اللعب:",[
+   [{text:"🎯 داخل المجموعة — أزرار البوت",callback_data:"game:bot:"+key}],
+   [{text:"🕹️ فتح الميني آب",callback_data:"game:app:"+key}],
+   [{text:"إلغاء",callback_data:"game:cancel:"+key}]
+  ],m.message_id);
+ }
+ if(!GAME_TYPES[type])return send(env,m.chat.id,"اللعبة غير متاحة في هذا النظام حاليًا.",[],m.message_id);
+ return invite(env,m,type);
+}
+
 async function ensureAiSchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_training(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,answer TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_history(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL,user_id TEXT NOT NULL,role TEXT NOT NULL,content TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
@@ -166,7 +223,7 @@ async function showCategory(env,q,key){
  ]});
  if(key==="computer"||key==="group"||key==="solo"){
   const solo=["mines","game2048"];
-  const types=Object.entries(GAME_TYPES).filter(([type])=>type!=="ludo"&&(key==="solo"?["memory","mines","game2048"].includes(type):key==="computer"?!solo.includes(type):!solo.includes(type)));
+  const types=Object.entries(GAME_TYPES).filter(([type])=>type!=="ludo"&&type!=="snakes"&&(key==="solo"?["memory","mines","game2048"].includes(type):key==="computer"?!solo.includes(type):!solo.includes(type)));
   const rows=types.map(([type,g])=>[{text:g.name,callback_data:key==="computer"?"ai:"+type:key==="solo"?"solo:"+type:"new:"+type}]);
   if(key==="group")rows.push([{text:"🙈 لعبة الاختباء والبحث",callback_data:"hide:start"}]);
   rows.push([{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]);
@@ -229,6 +286,28 @@ async function callback(env,q){
   if(key==="local"){const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws,points FROM scores WHERE chat_id=? ORDER BY points DESC,wins DESC LIMIT 10").bind(chat).all();const body=(rows.results||[]).map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة | "+r.wins+" فوز").join("\n")||"لا توجد نتائج بعد.";return edit(env,chat,q.message.message_id,{text:"🏅 ترتيب المجموعة\n"+body,keyboard:[[{text:"↩️ رجوع",callback_data:"menu:rank"}]]});}
   if(key==="global"){const rows=await env.DB.prepare("SELECT user_id,MAX(user_name) AS user_name,SUM(points) AS points,SUM(wins) AS wins FROM scores GROUP BY user_id ORDER BY points DESC,wins DESC LIMIT 10").all();const titles=["القائد الأعلى","القائد العظيم","القائد المتميز"];const body=(rows.results||[]).map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة"+(i<3?" | "+titles[i]:"")).join("\n")||"لا توجد نتائج عالمية بعد.";return edit(env,chat,q.message.message_id,{text:"🌍 الترتيب العالمي — أفضل 10\n"+body,keyboard:[[{text:"↩️ رجوع",callback_data:"menu:rank"}]]});}
   if(key==="achievements"){const rows=await env.DB.prepare("SELECT achievement_key FROM achievements WHERE chat_id=? AND user_id=? ORDER BY unlocked_at DESC").bind(chat,user).all();const names={first_win:"أول انتصار",five_wins:"خمسة انتصارات",ten_matches:"عشرة مباريات",three_draws:"ثلاثة تعادلات"};const body=(rows.results||[]).map(r=>"🏅 "+(names[r.achievement_key]||r.achievement_key)).join("\n")||"لم تحصل على إنجازات بعد.";return edit(env,chat,q.message.message_id,{text:"🎖️ إنجازاتك\n"+body,keyboard:[[{text:"↩️ رجوع",callback_data:"menu:rank"}]]});}
+ }
+ if(act==="game"){
+  const mode=key,invId=parts[2];
+  const inv=await env.DB.prepare("SELECT * FROM invitations WHERE id=? AND status='pending' AND created_at>=datetime('now','-15 minutes')").bind(invId).first();
+  if(!inv)return answer(env,q.id,"انتهت صلاحية الاختيار.");
+  if(String(q.from.id)!==inv.challenger_id)return answer(env,q.id,"صاحب التحدي فقط يختار طريقة اللعب.");
+  if(mode==="bot"){
+   const name=GAME_TYPES[inv.game_type]?.name||"اللعبة";
+   await answer(env,q.id,"تم اختيار اللعب داخل المجموعة.");
+   return edit(env,q.message.chat.id,q.message.message_id,{text:"🎯 تحدي "+name+"\n"+inv.challenger_name+" يتحدى "+inv.opponent_name+".\n"+(GAME_TYPES[inv.game_type]?.help||"")+"\nهل تقبل؟",keyboard:[[{text:"✅ موافق",callback_data:"accept:"+invId},{text:"❌ إلغاء",callback_data:"decline:"+invId}]]});
+  }
+  if(mode==="app"){
+   await env.DB.prepare("UPDATE invitations SET status='declined' WHERE id=? AND status='pending'").bind(invId).run();
+   await answer(env,q.id,"تم اختيار الميني آب.");
+   const url="https://t.me/"+(env.BOT_USERNAME||"Dictator6bot")+"/games";
+   return edit(env,q.message.chat.id,q.message.message_id,{text:"🕹️ افتح المنصة واختر اللعبة من المكتبة.\nتنبيه: اللعب الجماعي أونلاين داخل الميني آب لهذه اللعبة لم يُفعّل بعد؛ الخيارات المتاحة حاليًا داخل اللعبة نفسها.",keyboard:[[{text:"فتح الميني آب",url}]]});
+  }
+  if(mode==="cancel"){
+   await env.DB.prepare("UPDATE invitations SET status='declined' WHERE id=? AND status='pending'").bind(invId).run();
+   await answer(env,q.id,"تم إلغاء التحدي.");
+   return edit(env,q.message.chat.id,q.message.message_id,{text:"تم إلغاء التحدي.",keyboard:[]});
+  }
  }
  if(act==="hide")return startHideRound(env,q);
  if(["hidejoin","hidestart","hidebox","hidesearch"].includes(act))return hideCallback(env,q,act,parts);
@@ -368,9 +447,8 @@ async function message(env,m,baseUrl){
  if(isDictatorTrigger(t))return send(env,m.chat.id,dictatorReplies[Math.floor(Math.random()*dictatorReplies.length)],[],m.message_id);if(isCreatorTrigger(t))return send(env,m.chat.id,creatorReplies[Math.floor(Math.random()*creatorReplies.length)],[],m.message_id);if(isBotTrigger(t))return send(env,m.chat.id,dictatorLine(botReplies),[],m.message_id);if(isWarTrigger(t))return send(env,m.chat.id,dictatorLine(warReplies),[],m.message_id);if(isBragTrigger(t))return send(env,m.chat.id,dictatorLine(boastReplies),[],m.message_id);if(isChallengeTrigger(t))return send(env,m.chat.id,dictatorLine(challengeReplies),[],m.message_id);if(["العاب","الالعاب","games"].includes(t))return menu(env,m.chat.id);
  if(["اختباء","الاختباء","لعبة الاختباء"].includes(t)){const host={id:String(m.from.id),name:uname(m.from)},state=createHideSeek(host),id=uid();state.id=id;const view=renderHideSeek(state),sent=await api(env,"sendMessage",{chat_id:m.chat.id,text:view.text,reply_markup:{inline_keyboard:view.keyboard}});const payload=await sent.json();if(payload.ok&&payload.result?.message_id)await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,String(m.chat.id),payload.result.message_id,"hide",host.id,host.name,"group","المجموعة",host.id,JSON.stringify(state)).run();return;}
  if(["ترتيب","الترتيب","leaderboard"].includes(t)){await ensureScoringSchema(env);const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws,points FROM scores WHERE chat_id=? ORDER BY points DESC,wins DESC LIMIT 10").bind(String(m.chat.id)).all();const list=rows.results||[];const body=list.length?list.map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة | 🏆 "+r.wins+" | خسائر "+r.losses+" | تعادل "+r.draws).join("\n"):"لا توجد نتائج مسجلة بعد.";return send(env,m.chat.id,"🏅 ترتيب اللاعبين\n"+body,[]);}
- const aliases={"شطرنج":"chess","الشطرنج":"chess","chess":"chess","xo":"xo","اكس او":"xo","اكس":"xo","اربعه علي التوالي":"connect4","اربعة على التوالي":"connect4","اربع كرات":"connect4","اربعة كرات":"connect4","اربعه":"connect4","اربعة":"connect4","كونكت فور":"connect4","connect four":"connect4","الداما":"checkers","داما":"checkers","checkers":"checkers","النقاط والمربعات":"dots","النقاط":"dots","dots":"dots","معركة السفن":"battleship","السفن":"battleship","حرب السفن":"battleship","battleship":"battleship","تخمين الكلمات":"word","الكلمات":"word","المشنقة":"word","شنقة":"word","hangman":"word","السلم والثعبان":"snakes","سلم وثعبان":"snakes","السلم والسعبان":"snakes","سلم وسعبان":"snakes","السلم":"snakes","snakes":"snakes","كاسحة الالغام":"mines","كاسحه الالغام":"mines","الغام":"mines","minesweeper":"mines","فك الشفرة":"mastermind","الشفرة":"mastermind","mastermind":"mastermind","الذاكرة":"memory","ذاكرة":"memory","memory":"memory","2048":"game2048","حجر ورقة مقص":"rps","حجر ورقه مقص":"rps","حجر مقص":"rps","rock paper scissors":"rps"};
- const gameType=Object.entries(aliases).find(([name])=>{const alias=normalizeArabic(name);return alias===t||alias.replace(/^ال/,"")===t;})?.[1];
- if(m.reply_to_message&&gameType)return invite(env,m,gameType);
+ const gameType=resolveGameAlias(t);
+ if(m.reply_to_message&&gameType)return routeGameInvite(env,m,gameType);
 }
 export default {async fetch(req,env){
  const url=new URL(req.url);
