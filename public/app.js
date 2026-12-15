@@ -64,7 +64,7 @@ async function animateRoll(next){
  }finally{game=next;isAnimating=false;render()}
 }
 $("roll").onclick=async()=>{if(rollPending||isAnimating||!game)return;rollPending=true;render();try{const next=(await api("/api/games/"+game.id+"/roll")).game;await animateRoll(next)}catch(e){notice(e.message)}finally{rollPending=false;render()}};
-$("share").onclick=()=>{const url=shareUrl||("https://t.me/share/url?url="+encodeURIComponent("https://t.me/"+botUsername+"?start=room_"+game.id));if(tg.openTelegramLink)tg.openTelegramLink(url);else navigator.clipboard?.writeText(url).then(()=>notice("تم نسخ رابط الغرفة."))};
+$("share").onclick=()=>{const invite="https://t.me/"+botUsername+"?start=room_"+game.id;const url="https://t.me/share/url?url="+encodeURIComponent(invite)+"&text="+encodeURIComponent("انضم إلى غرفتي في السلم والثعبان 🎲");if(tg.openTelegramLink)tg.openTelegramLink(url);else navigator.clipboard?.writeText(invite).then(()=>notice("تم نسخ رابط الغرفة."))};
 const backToLibrary=()=>{$("game-panel").classList.add("hidden");$("local-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
 $("back").onclick=backToLibrary;$("back-home").onclick=backToLibrary;
 let xoCells=Array(9).fill(""),xoOver=false,xoThinking=false,xoTurn=0,xoScores={human:0,cpu:0,draw:0};
