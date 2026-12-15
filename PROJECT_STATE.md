@@ -39,4 +39,8 @@
 - Latest CI run for the cleanup series must be checked before release.
 - No Telegram live-game verification is claimed unless tested in a real group.
 - Telegram Bot API cannot trigger device vibration in ordinary chats; use native Telegram message/alert behavior only, without promising forced haptics.
+- Chess now highlights legal destination squares after selecting a piece, marks the selected square, and lets the player switch or cancel selection without losing the turn.
+- Checkers now highlights legal destinations and supports switching/cancelling a selected piece.
+- Computer chess turns validate the selected action against chess.js legal moves and fall back to a legal move if the strategy output is invalid; no legal move is adjudicated as checkmate/draw where applicable.
+- Automated tests cover chess/checkers move highlights, selection behavior, and the computer-turn legal move fallback path.
 - No production deployment is claimed by this work.
