@@ -59,7 +59,7 @@ function drawDomino(){
 function canDomino(t,side){if(!domino.chain.length)return true;return side==="left"?t.includes(domino.chain[0][0]):t.includes(domino.chain.at(-1)[1])}
 function playDomino(side){
  if(domino.over||domino.selected<0)return;let t=domino.hand[domino.selected].slice();
- if(!domino.chain.length){domino.chain.push(t)}else if(side==="left"&&canDomino(t,side)){if(t[1]===domino.chain[0][0])t.reverse();domino.chain.unshift(t)}else if(side==="right"&&canDomino(t,side)){if(t[0]===domino.chain.at(-1)[1])t.reverse();domino.chain.push(t)}else{status("هذه القطعة لا تطابق الطرف المختار.");return}
+ if(!domino.chain.length){domino.chain.push(t)}else if(side==="left"&&canDomino(t,side)){if(t[0]===domino.chain[0][0])t.reverse();domino.chain.unshift(t)}else if(side==="right"&&canDomino(t,side)){if(t[1]===domino.chain.at(-1)[1])t.reverse();domino.chain.push(t)}else{status("هذه القطعة لا تطابق الطرف المختار.");return}
  domino.hand.splice(domino.selected,1);domino.selected=-1;
  if(!domino.hand.length){domino.over=true;drawDomino();status("🏆 فزت بالدومينو!");return}
  drawDomino();status("الكمبيوتر يلعب…");setTimeout(dominoCpu,450);
@@ -73,7 +73,7 @@ function dominoCpu(){
  if(domino.over)return;let found=-1,side="right";
  for(let i=0;i<domino.cpu.length;i++){if(canDomino(domino.cpu[i],"right")){found=i;side="right";break}if(canDomino(domino.cpu[i],"left")){found=i;side="left";break}}
  if(found<0&&domino.stock.length){domino.cpu.push(domino.stock.pop());dominoCpu();return}
- if(found>=0){let t=domino.cpu.splice(found,1)[0];if(!domino.chain.length)domino.chain.push(t);else if(side==="left"){if(t[1]===domino.chain[0][0])t.reverse();domino.chain.unshift(t)}else{if(t[0]===domino.chain.at(-1)[1])t.reverse();domino.chain.push(t)}}
+ if(found>=0){let t=domino.cpu.splice(found,1)[0];if(!domino.chain.length)domino.chain.push(t);else if(side==="left"){if(t[0]===domino.chain[0][0])t.reverse();domino.chain.unshift(t)}else{if(t[1]===domino.chain.at(-1)[1])t.reverse();domino.chain.push(t)}}
  if(!domino.cpu.length){domino.over=true;drawDomino();status("الكمبيوتر أنهى قطعه وفاز.");return}
  if(!domino.stock.length&&!domino.cpu.some(t=>canDomino(t,"left")||canDomino(t,"right"))&&!domino.hand.some(t=>canDomino(t,"left")||canDomino(t,"right"))){domino.over=true;const p=domino.hand.reduce((s,t)=>s+t[0]+t[1],0),c=domino.cpu.reduce((s,t)=>s+t[0]+t[1],0);drawDomino();status(p<c?"فزت بالجولة — مجموع نقاطك أقل.":"الكمبيوتر فاز بالجولة.");return}
  drawDomino();status("دورك — طابق أحد طرفي السلسلة.");
@@ -105,16 +105,17 @@ function applyUno(index,color){
  if(!uno.hand.length){uno.over=true;drawUno();status("🏆 فزت في أونو!");return}
  if(c.v==="+2"){takeUnoCard("cpu");takeUnoCard("cpu")}
  if(c.v==="+4"){for(let i=0;i<4;i++)takeUnoCard("cpu")}
- if(c.v==="skip"||c.v==="reverse"||c.v==="+2"||c.v==="+4"){drawUno();status("بطاقة حركة! الكمبيوتر يتجاوز دوره.");setTimeout(cpuUno,450);return}
+ if(["skip","reverse","+2","+4"].includes(c.v)){uno.turn="player";drawUno();status("بطاقة حركة! الكمبيوتر تخطّى دوره.");return}
  uno.turn="cpu";drawUno();status("الكمبيوتر يفكر…");unoTimer=setTimeout(cpuUno,500);
 }
-function drawUnoCard(){if(uno.turn!=="player"||uno.over)return;takeUnoCard("player");uno.turn="cpu";drawUno();status("سحبت بطاقة. دور الكمبيوتر.");unoTimer=setTimeout(cpuUno,500)}
+function drawUnoCard(){if(uno.turn!=="player"||uno.over)return;if(uno.hand.some(unoPlayable)){status("لديك بطاقة صالحة للعب — لا تحتاج إلى السحب.");return}takeUnoCard("player");uno.turn="cpu";drawUno();status("سحبت بطاقة. دور الكمبيوتر.");unoTimer=setTimeout(cpuUno,500)}
 function cpuUno(){
  if(uno.over)return;const i=uno.cpu.findIndex(c=>c.c==="wild"||c.c===uno.color||c.v===uno.discard.at(-1).v);
  if(i<0){takeUnoCard("cpu");uno.turn="player";drawUno();status("الكمبيوتر سحب بطاقة. دورك.");return}
  const c=uno.cpu.splice(i,1)[0];uno.discard.push(c);uno.color=c.c==="wild"?unoColors[Math.floor(Math.random()*4)]:c.c;
  if(!uno.cpu.length){uno.over=true;drawUno();status("الكمبيوتر فاز في أونو.");return}
  if(c.v==="+2")for(let n=0;n<2;n++)takeUnoCard("player");if(c.v==="+4")for(let n=0;n<4;n++)takeUnoCard("player");
+ if(["skip","reverse","+2","+4"].includes(c.v)){uno.turn="cpu";drawUno();status("الكمبيوتر لعب بطاقة حركة وتجاوز دورك.");unoTimer=setTimeout(cpuUno,500);return}
  uno.turn="player";drawUno();status("الكمبيوتر لعب "+unoLabel(c)+" — اللون "+unoColorName[uno.color]+". دورك.");
 }
 function initTug(){
