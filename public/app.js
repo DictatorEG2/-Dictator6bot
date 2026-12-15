@@ -154,7 +154,7 @@ function connectDrop(col,mark){
 }
 function drawConnect(){
  const board=$("arcade-board");board.className="arcade-board connect-board";board.innerHTML="";
- for(let r=0;r<6;r++)for(let c=0;c<7;c++){const b=document.createElement("button");b.type="button";b.className="connect-cell "+(connectBoard[r*7+c]==="P"?"player-disc":connectBoard[r*7+c]==="C"?"cpu-disc":"");b.disabled=connectOver||!!connectBoard[c]&&r===0;b.setAttribute("aria-label","العمود "+(c+1));b.onclick=()=>playConnect(c);board.append(b)}
+ for(let r=0;r<6;r++)for(let c=0;c<7;c++){const b=document.createElement("button");b.type="button";b.className="connect-cell "+(connectBoard[r*7+c]==="P"?"player-disc":connectBoard[r*7+c]==="C"?"cpu-disc":"");b.disabled=connectOver||!!connectBoard[c];b.setAttribute("aria-label","العمود "+(c+1));b.onclick=()=>playConnect(c);board.append(b)}
 }
 function playConnect(col){
  if(connectOver||connectBoard[col])return;
