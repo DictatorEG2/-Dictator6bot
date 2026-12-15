@@ -186,3 +186,10 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - Added isolated penalty rules helpers and automated tests for direction validation, scoring, alternating roles, and the 3-goal win condition.
 - This is the first visual-quality implementation slice, not a claim that every catalogue game has already received the reference-video animation/audio treatment. Other games still require per-game animation and sound passes.
 - No D1 schema, paid service, external asset, production deployment, or merge was introduced. Physical-device Telegram WebView testing remains outstanding.
+
+
+## Shared animation and audio pass — 2026-12-15
+- Added `public/game-fx.js`, a lightweight shared 2D interaction layer for Mini App games: event-driven synthesized UI/game feedback sounds, mute control, reduced-motion support, and entrance/press feedback for dynamically rendered game pieces/cards.
+- Added shared depth/transition polish for card, board, tube, and disc elements, including UNO/Memory/Dominoes/Chess/Checkers/Connect Four/Water Sort board interactions. The action-game canvas titles continue to use their own animation loops and pointer controls.
+- Loaded the shared FX module in the Mini App and included it in JavaScript syntax checks.
+- Scope note: this is a cross-game baseline, not yet a full bespoke animation rebuild of every game to the reference video's quality. Per-game physics, richer character/scene animation, detailed sound design, and multiplayer networking still require individual implementation and testing. No claim that all 21 games now match the reference video.
