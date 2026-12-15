@@ -116,6 +116,39 @@ function connectWinner(mark){
  for(let r=0;r<6;r++)for(let c=0;c<7;c++){const i=r*7+c;if(connectBoard[i]!==mark)continue;for(const[dr,dc]of dirs){let n=1;for(let k=1;k<4;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=6||cc<0||cc>=7||connectBoard[rr*7+cc]!==mark)break;n++}if(n>=4)return true}}
  return false;
 }
+function connectHasWin(board,mark){
+ const dirs=[[1,0],[0,1],[1,1],[1,-1]];
+ for(let r=0;r<6;r++)for(let c=0;c<7;c++){if(board[r*7+c]!==mark)continue;for(const[dr,dc]of dirs){let n=1;for(let k=1;k<4;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=6||cc<0||cc>=7||board[rr*7+cc]!==mark)break;n++}if(n>=4)return true}}
+ return false;
+}
+function connectDropOn(board,col,mark){for(let r=5;r>=0;r--){const i=r*7+col;if(!board[i]){board[i]=mark;return true}}return false}
+function connectEvaluate(board){
+ let score=0;for(let r=0;r<6;r++)if(board[r*7+3]==="C")score+=5;else if(board[r*7+3]==="P")score-=5;
+ const windows=[];for(let r=0;r<6;r++)for(let c=0;c<7;c++){
+  if(c<=3)windows.push([0,1,2,3].map(k=>r*7+c+k));
+  if(r<=2)windows.push([0,1,2,3].map(k=>(r+k)*7+c));
+  if(r<=2&&c<=3)windows.push([0,1,2,3].map(k=>(r+k)*7+c+k));
+  if(r>=3&&c<=3)windows.push([0,1,2,3].map(k=>(r-k)*7+c+k));
+ }
+ for(const w of windows){const vals=w.map(i=>board[i]),cpu=vals.filter(v=>v==="C").length,you=vals.filter(v=>v==="P").length,empty=4-cpu-you;
+  if(cpu===4)score+=100000;else if(cpu===3&&empty===1)score+=80;else if(cpu===2&&empty===2)score+=12;
+  if(you===4)score-=100000;else if(you===3&&empty===1)score-=95;else if(you===2&&empty===2)score-=10;
+ }
+ return score;
+}
+function connectSearch(board,depth,alpha,beta,maximizing){
+ if(connectHasWin(board,"C"))return 100000+depth;
+ if(connectHasWin(board,"P"))return -100000-depth;
+ const available=[3,2,4,1,5,0,6].filter(c=>!board[c]);
+ if(!depth||!available.length)return connectEvaluate(board);
+ if(maximizing){let value=-Infinity;for(const c of available){const next=board.slice();connectDropOn(next,c,"C");value=Math.max(value,connectSearch(next,depth-1,alpha,beta,false));alpha=Math.max(alpha,value);if(alpha>=beta)break}return value}
+ let value=Infinity;for(const c of available){const next=board.slice();connectDropOn(next,c,"P");value=Math.min(value,connectSearch(next,depth-1,alpha,beta,true));beta=Math.min(beta,value);if(alpha>=beta)break}return value;
+}
+function connectBestMove(){
+ const available=[3,2,4,1,5,0,6].filter(c=>!connectBoard[c]);let best=available[0]??-1,bestScore=-Infinity;
+ for(const c of available){const next=connectBoard.slice();connectDropOn(next,c,"C");const score=connectSearch(next,4,-Infinity,Infinity,false);if(score>bestScore){bestScore=score;best=c}}
+ return best;
+}
 function connectDrop(col,mark){
  for(let row=5;row>=0;row--){const i=row*7+col;if(!connectBoard[i]){connectBoard[i]=mark;return i}}return -1;
 }
@@ -127,7 +160,7 @@ function playConnect(col){
  if(connectOver||connectBoard[col])return;
  connectDrop(col,"P");if(connectWinner("P")){connectOver=true;$("arcade-status").textContent="فزت! أربعة على التوالي 🎉";drawConnect();return}
  if(connectBoard.every(Boolean)){connectOver=true;$("arcade-status").textContent="تعادل!";drawConnect();return}
- const winMove=connectFindMove("C"),blockMove=connectFindMove("P"),move=winMove>=0?winMove:blockMove>=0?blockMove:connectAvailable()[Math.floor(Math.random()*connectAvailable().length)];
+ const move=connectBestMove();
  if(move!==undefined&&move>=0)connectDrop(move,"C");
  if(connectWinner("C")){connectOver=true;$("arcade-status").textContent="الكمبيوتر فاز هذه الجولة."}
  else if(connectBoard.every(Boolean)){connectOver=true;$("arcade-status").textContent="تعادل!"}
