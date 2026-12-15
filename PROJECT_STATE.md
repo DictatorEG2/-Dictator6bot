@@ -76,8 +76,8 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 - Existing preview URL remains: `https://b1cd1559-dictator6bot.dictatoreg.workers.dev`.
 - Home screen has now been redesigned with a restrained navy/blue-green palette, responsive cards, simplified copy, and clearer status labels.
 - Removed emoji-only catalogue icons and added ten original SVG illustrations under `public/games/`.
-- Two games are currently usable from the Mini App: Snakes and Ladders (server-authoritative room flow for 2–4 players) and XO (local play against the computer only).
-- The other eight catalogue games are marked upcoming and are not falsely presented as playable.
+- The Mini App catalogue now has playable entry points for all 13 listed games: Snakes and Ladders (server-authoritative 2–4 player rooms), XO, Connect Four, Memory, Water Sort, Penalty Shootout, Air Hockey, Chess, Checkers, Dominoes, UNO, Tug of War, and Quiz.
+- Except for Snakes and Ladders, these are local single-player/versus-computer modes; they do not yet claim online multiplayer, cloud saves, or persistent Mini App scores.
 - Existing game launch, Telegram initData validation, Worker routing, and D1 binding were preserved.
 - The Mini App catalogue is a distinct surface from Telegram inline-keyboard games. A game is not complete in the Mini App until its actual graphical board, rules/actions, and multiplayer behavior where applicable are implemented and tested.
 - Existing `src/games.js` has tested rule engines for Chess, XO, Connect Four, Checkers, Dots and Boxes, Battleship, Word, Snakes and Ladders, Minesweeper, Mastermind, Memory, 2048, Rock Paper Scissors, Ludo (hidden), and a retained Dominoes engine branch. Prefer reusing these rules where suitable, while keeping Mini App board UI and server-authoritative API separate.
@@ -93,8 +93,9 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 - Verify D1 migration 0002 against the configured remote database before deployment.
 - Ludo cross-shaped board/home areas remain pending.
 - Review Dots and Boxes presentation and remaining edge cases during live testing.
-- Build server-authoritative Mini App rooms/actions and real interactive boards for the eight upcoming catalogue games.
-- Upgrade XO from local-only to online multiplayer.
+- Upgrade XO and the local board/card games to server-authoritative multiplayer where requested.
+- Complete chained multi-captures in Checkers and add official UNO edge rules, Domino block scoring refinements, and chess repetition/50-move draw rules.
+- Add persistent local progress/settings and per-game results without introducing new services or schema changes.
 - Add Mini App rankings and achievements without disrupting existing bot scoring.
 - Run per-game rules tests, API tests, and live Telegram multi-account tests.
 
@@ -104,7 +105,7 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 
 ## Mini App refinement — 2026-12-15
 - Removed the six experimental arcade prototypes (fishing, archery, bowling, runner, racing, fruit slicing) from the Mini App. They are not part of the approved playable catalogue.
-- Restored the catalogue to the previously approved set: Snakes and Ladders and XO are the only currently playable Mini App games; all other catalogue cards remain clearly marked as upcoming.
+- This earlier two-game-only catalogue state was superseded by the later playable-game implementation below; do not use it as the current status.
 - Reworked the Mini App home screen with responsive image-led game cards using the repository's existing local game artwork, clearer availability labels, and a consistent navy/teal visual system.
 - Reworked the Snakes and Ladders board overlay: ladder rails and rungs, snake bodies/heads, and player markers are rendered in one SVG layer. Player markers are drawn after routes so they remain visible above the board decorations.
 - Fixed a client-side race condition: the 3.5-second room poll no longer overwrites the board while a dice movement/ladder/snake animation is in progress. The roll action is locked during a request and animation to prevent duplicate rolls.
@@ -118,3 +119,18 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - Added original local SVG catalogue artwork and responsive game UI. No external game assets, paid services, new secrets, D1 schema changes, or production deployment.
 - These games are implemented as local single-player arcade modes; they do not claim online multiplayer or persistent scores.
 - Verify each game on the Cloudflare PR preview and in Telegram WebView before release; CI does not prove touch behavior on physical devices.
+
+
+## Mini App playable-games rebuild — 2026-12-15
+- Fixed a launch-breaking null DOM reference: openArcade() updated arcade-mode-pill, but the element was missing from public/index.html. The missing element is now present.
+- Rebuilt Water Sort with progressive color counts, move history/undo, hints, and next-level progression.
+- Rebuilt Penalty Shootout as a five-round duel: the player alternates between taking a shot and choosing a goalkeeper dive against the computer.
+- Rebuilt Air Hockey with touch/pointer paddle control, a moving computer opponent, puck-wall/paddle collisions, goals, score tracking, and a five-point match.
+- Added local versus-computer Chess, Checkers, Dominoes, and UNO, plus Tug of War and a 10-question Quiz.
+- Chess supports legal movement, check/checkmate, stalemate, castling, en passant, and automatic queen promotion. Repetition and 50-move draw claims are not yet implemented.
+- Checkers supports diagonal movement, mandatory captures, and king promotion. Multi-jump capture continuation still needs refinement.
+- Dominoes and UNO are two-player local-vs-computer implementations; they are not Telegram multiplayer rooms.
+- Added responsive board/card styling and an automated smoke test that loads each new game mode and verifies initial board rendering. This smoke test does not replace full move-by-move gameplay testing.
+- The catalogue currently exposes 13 playable entry points. Only Snakes and Ladders has server-authoritative multiplayer rooms; the other 12 modes are local.
+- No production deployment, PR merge, D1 migration, new secret, paid service, or external game asset was introduced.
+- Remaining release gate: CI must pass, then each game must be manually tested in the Cloudflare preview and Telegram Android WebView. Do not claim physical-device verification until performed.
