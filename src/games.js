@@ -143,15 +143,16 @@ export function applyMove(state, playerId, action) {
     if(hasLine(s.board,disc,4,6,7)) return {state:s,result:"win",winner:s.players[idx]};
     if(s.board.every(Boolean)) return {state:s,result:"draw"};
   } else if(s.type==="chess") {
-    const chess=new Chess(s.fen);
+    const chess=new Chess(s.fen),pieceAt=chess.get(action),ownColor=idx===0?"w":"b";
     if(!s.selected) {
-      const piece=chess.get(action);
-      if(!piece||piece.color!==(idx===0?"w":"b")) throw new Error("اختر قطعة من قطعك");
+      if(!pieceAt||pieceAt.color!==ownColor) throw new Error("اختر قطعة من قطعك");
       s.selected=action;
       return {state:s};
     }
+    if(action===s.selected){s.selected=null;return {state:s,message:"تم إلغاء اختيار القطعة."};}
+    if(pieceAt?.color===ownColor){s.selected=action;return {state:s,message:"تم اختيار القطعة الجديدة."};}
     try { chess.move({from:s.selected,to:action,promotion:"q"}); }
-    catch { s.selected=null; return {state:s,message:"النقلة غير قانونية، اختر قطعة من جديد"}; }
+    catch { return {state:s,message:"هذه الخانة ليست حركة قانونية. اختر إحدى الخانات المضيئة."}; }
     s.fen=chess.fen();s.selected=null;
     if(chess.isCheckmate()) return {state:s,result:"win",winner:s.players[idx]};
     if(chess.isDraw()) return {state:s,result:"draw"};
@@ -163,6 +164,11 @@ export function applyMove(state, playerId, action) {
       if(s.board[to]?.toLowerCase()!==(idx===0?"r":"b")) throw new Error("اختر قطعة من قطعك");
       if(!available.some(([from])=>from===to)) throw new Error("هناك أسر إجباري؛ اختر قطعة تستطيع الأسر");
       s.selected=to;return {state:s};
+    }
+    if(to===s.selected){s.selected=null;return {state:s,message:"تم إلغاء اختيار القطعة."};}
+    if(s.board[to]?.toLowerCase()===(idx===0?"r":"b")){
+      if(!checkersMoves(s.board,idx).some(([from])=>from===to))throw new Error("هناك أسر إجباري؛ اختر قطعة تستطيع الأسر");
+      s.selected=to;return {state:s,message:"تم اختيار قطعة أخرى."};
     }
     const from=s.selected,legal=available.find(([f,t])=>f===from&&t===to);
     if(!legal) throw new Error("نقلة غير قانونية أو يجب إكمال الأسر");
@@ -473,12 +479,23 @@ export function renderGame(s) {
   };
   if(s.type==="chess") {
     const chess=new Chess(s.fen),board=chess.board(),symbols={wp:"♙",wn:"♘",wb:"♗",wr:"♖",wq:"♕",wk:"♔",bp:"♟",bn:"♞",bb:"♝",br:"♜",bq:"♛",bk:"♚"};
-    return {text:"♟️ الشطرنج\nالدور: "+turn+(s.selected?"\nالقطعة المختارة: "+s.selected:""),keyboard:board.map((row,r)=>row.map((p,c)=>({text:p?symbols[p.color+p.type]:"·",callback_data:"move:"+String.fromCharCode(97+c)+(8-r)})))};
+    const legal=new Set(s.selected?chess.moves({square:s.selected,verbose:true}).map(move=>move.to):[]);
+    const selected=s.selected;
+    const keyboard=board.map((row,r)=>row.map((p,c)=>{
+      const square=String.fromCharCode(97+c)+(8-r),isSelected=square===selected,isLegal=legal.has(square);
+      const piece=p?symbols[p.color+p.type]:"·";
+      return {text:isSelected?"🟨"+piece:isLegal?(p?"🎯"+piece:"🟢"):piece,callback_data:"move:"+square};
+    }));
+    return {text:"♟️ الشطرنج\nالدور: "+turn+(selected?"\n🟨 القطعة المختارة: "+selected+"\n🟢 الخانات المضيئة هي النقلات القانونية. اضغط واحدة لنقل القطعة.\n🎯 يمكنك اختيار قطعة أخرى أو الضغط على القطعة نفسها لإلغاء الاختيار.":"\nاختر إحدى قطعك لعرض حركاتها القانونية."),keyboard};
   }
-  if(s.type==="checkers") return {
-    text:"⚫🔴 الداما\nالدور: "+turn+"\n"+Array.from({length:8},(_,r)=>s.board.slice(r*8,r*8+8).map(v=>v==="r"?"🔴":v==="b"?"⚫":v==="R"?"🔴👑":v==="B"?"⚫👑":"▫️").join("")).join("\n"),
-    keyboard:Array.from({length:8},(_,r)=>s.board.slice(r*8,r*8+8).map((v,c)=>({text:v==="r"?"🔴":v==="R"?"🔴👑":v==="b"?"⚫":v==="B"?"⚫👑":"·",callback_data:"move:"+(r*8+c)})))
-  };
+  if(s.type==="checkers") {
+    const legal=new Set(s.selected===null?[]:checkersMoves(s.board,s.turn,s.selected).map(([,to])=>to));
+    const keyboard=Array.from({length:8},(_,r)=>s.board.slice(r*8,r*8+8).map((v,c)=>{
+      const square=r*8+c,isSelected=square===s.selected,isLegal=legal.has(square),piece=v==="r"?"🔴":v==="R"?"🔴👑":v==="b"?"⚫":v==="B"?"⚫👑":"·";
+      return {text:isSelected?"🟨"+piece:isLegal?"🟢":piece,callback_data:"move:"+square};
+    }));
+    return {text:"⚫🔴 الداما\nالدور: "+turn+(s.selected!==null?"\n🟨 القطعة المختارة: "+(s.selected+1)+"\n🟢 الحركات القانونية مضيئة.":"\nاختر قطعة لعرض حركاتها المتاحة.")+"\n"+Array.from({length:8},(_,r)=>s.board.slice(r*8,r*8+8).map(v=>v==="r"?"🔴":v==="b"?"⚫":v==="R"?"🔴👑":v==="B"?"⚫👑":"▫️").join("")).join("\n"),keyboard};
+  }
   if(s.type==="dots") {
     const keyboard=Array.from({length:7},(_,r)=>Array.from({length:7},(_,c)=>{
       if(r%2===0&&c%2===0)return {text:"•",callback_data:"noop"};
