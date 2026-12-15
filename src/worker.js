@@ -37,8 +37,8 @@ export function resolveGameAlias(value){
  let best=null,bestDistance=Infinity;
  for(const [alias,type] of Object.entries(GAME_ALIASES)){
   const candidate=normalizeArabic(alias);
-  if(candidate===input||candidate.replace(/\\s/g,"")===input.replace(/\\s/g,""))return type;
-  const compactInput=input.replace(/\\s/g,""),compactCandidate=candidate.replace(/\\s/g,"");
+  if(candidate===input||candidate.replaceAll(" ","")===input.replaceAll(" ",""))return type;
+  const compactInput=input.replaceAll(" ",""),compactCandidate=candidate.replaceAll(" ","");
   const distance=Math.min(editDistance(input,candidate),editDistance(compactInput,compactCandidate));
   const limit=Math.max(compactInput.length,compactCandidate.length)>=8?2:1;
   if(distance<=limit&&distance<bestDistance){best=type;bestDistance=distance;}
