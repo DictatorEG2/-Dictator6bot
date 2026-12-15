@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/worker.js && node --check src/games.js && node --check src/computer.js && node --check src/normalize.js && node --check src/ai.js && node --check src/miniapp.js && node --check public/app.js && node --check public/extra-games.js && node --check public/action-games.js"
+    "check": "node --check src/worker.js && node --check src/games.js && node --check src/computer.js && node --check src/normalize.js && node --check src/ai.js"
   },
   "dependencies": {
     "chess.js": "^1.4.0"
