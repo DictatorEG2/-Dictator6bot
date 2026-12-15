@@ -14,7 +14,7 @@ const last=game.lastRoll?game.lastRoll.roll+" — "+(game.lastRoll.transition?(g
 $("game-status").textContent=game.status==="finished"?"🏆 الفائز: "+(game.players.find(p=>p.id===game.winner)?.name||""):last;
 $("join-game").classList.toggle("hidden",game.status!=="lobby"||game.players.some(p=>p.id===user.id));
 $("start-game").classList.toggle("hidden",game.status!=="lobby"||game.hostId!==user.id);
-$("roll").classList.toggle("hidden",game.status!=="active"||game.players[game.turn]?.id!==user.id);
+$("roll").classList.toggle("hidden",game.status!=="active"||game.players[game.turn]?.id!==user.id);$("roll").disabled=rollPending||isAnimating;
 $("share").classList.toggle("hidden",!game.id);
 }
 function drawRoutes(board){
@@ -63,7 +63,7 @@ async function animateRoll(next){
   if(roll.transition){await new Promise(resolve=>setTimeout(resolve,180));const dir=roll.transition.to>roll.transition.from?1:-1;for(let n=roll.transition.from+dir;dir>0?n<=roll.transition.to:n>=roll.transition.to;n+=dir)await step(n)}
  }finally{game=next;isAnimating=false;render()}
 }
-$("roll").onclick=async()=>{try{const next=(await api("/api/games/"+game.id+"/roll")).game;await animateRoll(next)}catch(e){notice(e.message)}};
+$("roll").onclick=async()=>{if(rollPending||isAnimating||!game)return;rollPending=true;render();try{const next=(await api("/api/games/"+game.id+"/roll")).game;await animateRoll(next)}catch(e){notice(e.message)}finally{rollPending=false;render()}};
 $("share").onclick=()=>{const url=shareUrl||("https://t.me/share/url?url="+encodeURIComponent("https://t.me/"+botUsername+"?start=room_"+game.id));if(tg.openTelegramLink)tg.openTelegramLink(url);else navigator.clipboard?.writeText(url).then(()=>notice("تم نسخ رابط الغرفة."))};
 const backToLibrary=()=>{$("game-panel").classList.add("hidden");$("local-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
 $("back").onclick=backToLibrary;$("back-home").onclick=backToLibrary;
