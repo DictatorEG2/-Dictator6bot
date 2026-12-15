@@ -221,8 +221,8 @@ function chessEval(b){let v=0;for(let i=0;i<64;i++){const p=b[i];if(!p)continue;
 function chessUpdateRights(rights,m,before){
  const r={...rights},p=before[m.from],captured=before[m.to];
  if(p==="K")r.K=r.Q=false;if(p==="k")r.k=r.q=false;
- if(m.from===63||captured==="R")r.K=false;if(m.from===56||captured==="R")r.Q=false;
- if(m.from===7||captured==="r")r.k=false;if(m.from===0||captured==="r")r.q=false;
+ if(m.from===63||(m.to===63&&captured==="R"))r.K=false;if(m.from===56||(m.to===56&&captured==="R"))r.Q=false;
+ if(m.from===7||(m.to===7&&captured==="r"))r.k=false;if(m.from===0||(m.to===0&&captured==="r"))r.q=false;
  return r;
 }
 function chessCommit(move){
@@ -258,9 +258,9 @@ function chessCpu(){
  let best=moves[0],bestScore=-Infinity;
  for(const m of moves){
   const first=chessApply(chess.board,m),rights=chessUpdateRights(chess.rights,m,chess.board),ep=chess.board[m.from]?.toLowerCase()==="p"&&Math.abs(m.to-m.from)===16?(m.from+m.to)>>1:null;
-  const replies=chessLegal(first.board,"w",rights,ep);let score=replies.length?Infinity:chessEval(first.board);
+  const replies=chessLegal(first.board,"w",rights,ep);let score=replies.length?Infinity:(chessInCheck(first.board,"w")?100000:0);
   for(const reply of replies){const second=chessApply(first.board,reply),v=chessEval(second.board);if(v<score)score=v}
-  score=-score+(first.captured?(chessValue[first.captured.toLowerCase()]||0)*.12:0);
+  score+=(first.captured?(chessValue[first.captured.toLowerCase()]||0)*.12:0);
   if(score>bestScore){bestScore=score;best=m}
  }
  chessCommit(best);
