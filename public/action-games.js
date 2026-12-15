@@ -1,13 +1,13 @@
 (()=>{
 "use strict";
 const W=480,H=720,$=id=>document.getElementById(id);
-let mode="",canvas=null,ctx=null,state=null,raf=0,last=0,down=false,lastPoint=null,swipe=[];
+let mode="",canvas=null,ctx=null,state=null,raf=0,last=0,down=false,lastPoint=null,gestureStart=null,swipe=[];
 const status=s=>{$("arcade-status").textContent=s};
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function start(next){
  stop();mode=next;const root=$("arcade-board");root.className="arcade-board action-canvas-board";root.innerHTML='<canvas id="action-canvas" width="960" height="1440" aria-label="لعبة أركيد ثنائية الأبعاد"></canvas><p class="action-help" id="action-help"></p>';
- canvas=$("action-canvas");ctx=canvas.getContext("2d");ctx.scale(2,2);down=false;lastPoint=null;swipe=[];
+ canvas=$("action-canvas");ctx=canvas.getContext("2d");ctx.scale(2,2);down=false;lastPoint=null;gestureStart=null;swipe=[];
  state=initState(next);$("action-help").textContent=state.help;status(state.message);
  canvas.addEventListener("pointerdown",pointerDown);canvas.addEventListener("pointermove",pointerMove);canvas.addEventListener("pointerup",pointerUp);canvas.addEventListener("pointercancel",pointerUp);
  last=performance.now();raf=requestAnimationFrame(loop);
@@ -15,14 +15,14 @@ function start(next){
 function stop(){if(raf)cancelAnimationFrame(raf);raf=0;state=null;canvas=null;ctx=null;down=false}
 function reset(){start(mode)}
 function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
-function pointerDown(e){if(!state||state.over||state.won)return;canvas.setPointerCapture(e.pointerId);down=true;lastPoint=point(e);swipe=[lastPoint];handleDown(lastPoint)}
+function pointerDown(e){if(!state||state.over||state.won)return;canvas.setPointerCapture(e.pointerId);down=true;lastPoint=point(e);gestureStart=lastPoint;swipe=[lastPoint];handleDown(lastPoint)}
 function pointerMove(e){if(!state||!down)return;const p=point(e),prev=lastPoint||p;lastPoint=p;swipe.push(p);if(swipe.length>12)swipe.shift();handleMove(p,prev)}
 function pointerUp(e){if(!state)return;const p=point(e);down=false;handleUp(p)}
 function loop(now){if(!state||state.over||state.won){draw();raf=0;return}const dt=Math.min(.035,Math.max(.008,(now-last)/1000));last=now;update(dt);draw();if(state&&!state.over&&!state.won)raf=requestAnimationFrame(loop);else raf=0}
 function finish(won,msg){state.over=!won;state.won=!!won;state.message=msg;status(msg);draw()}
 function initState(m){
  if(m==="badland")return{player:{x:116,y:330,vy:0},obstacles:[{x:570,gap:330,w:76,h:190,passed:false}],speed:205,score:0,spawn:0,help:"اضغط باستمرار على الشاشة ليرتفع الكائن، واتركه ليسقط بين العوائق.",message:"حلّق بين الصخور ولا تلمسها."};
- if(m==="hook")return{player:{x:92,y:510,vx:3,vy:0},anchors:[{x:120,y:150},{x:285,y:100},{x:440,y:190}],anchor:0,length:220,attached:true,angle:1.05,angular:0,score:0,help:"اضغط لترك الحبل أو التعلّق بالنقطة التالية. اعبر البوابات حتى النهاية.",message:"تأرجح بالحبل واقفز بين نقاط التعلّق."};
+ if(m==="hook")return{player:{x:280,y:300,vx:3,vy:0},anchors:[{x:120,y:150},{x:285,y:100},{x:440,y:190}],anchor:0,length:220,attached:true,angle:.78,angular:0,score:0,help:"اضغط لترك الحبل أو التعلّق بالنقطة التالية. اعبر البوابات حتى النهاية.",message:"تأرجح بالحبل واقفز بين نقاط التعلّق."};
  if(m==="cutrope")return{candy:{x:240,y:265,vx:0,vy:0},ropes:[{x:110,y:90,length:205,cut:false},{x:370,y:90,length:205,cut:false}],stars:[{x:180,y:400,taken:false},{x:240,y:500,taken:false},{x:300,y:400,taken:false}],score:0,help:"اقطع الحبال بلمسها، واجمع النجوم وأسقط الحلوى داخل فم الوحش.",message:"اقطع الحبال بالترتيب الصحيح."};
  if(m==="geometry")return{player:{x:112,y:585,vy:0,rot:0},ground:620,obstacles:[{x:590,w:35,h:56},{x:850,w:35,h:56}],speed:300,score:0,help:"اضغط للقفز فوق المسامير. لا تصطدم بالعوائق.",message:"اقفز مع الإيقاع وتجاوز العقبات."};
  if(m==="doodle")return{player:{x:240,y:560,vy:-360},camera:0,target:240,platforms:[{x:240,y:640,w:110},{x:110,y:520,w:90},{x:350,y:400,w:95},{x:220,y:280,w:85},{x:90,y:160,w:90},{x:330,y:40,w:95}],score:0,help:"حرّك إصبعك يمينًا ويسارًا لتوجيه الشخصية. اقفز تلقائيًا فوق المنصات.",message:"اصعد لأعلى ولا تسقط."};
@@ -39,9 +39,9 @@ function handleDown(p){
  else if(mode==="doodle")state.target=p.x;
  else if(mode==="knifehit")throwKnife();
 }
-function handleMove(p,prev){if(mode==="doodle")state.target=p.x}
+function handleMove(p,prev){if(mode==="doodle")state.target=p.x;if(mode==="fruitslice")sliceFruit(prev,p)}
 function handleUp(p){
- if(mode==="paperio"&&lastPoint){const dx=p.x-lastPoint.x,dy=p.y-lastPoint.y;if(Math.abs(dx)+Math.abs(dy)>14)state.dir=Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)}}
+ if(mode==="paperio"&&gestureStart){const dx=p.x-gestureStart.x,dy=p.y-gestureStart.y;if(Math.abs(dx)+Math.abs(dy)>14)state.dir=Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)}}
 }
 function lineDistance(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy))}
 function hookTap(){
@@ -54,7 +54,7 @@ function throwKnife(){const s=state;if(s.flying||s.remaining<=0)return;s.flying=
 function update(dt){
  const s=state;
  if(mode==="badland"){
-  const p=s.player;p.vy+=880*dt;p.y+=p.vy*dt;for(const o of s.obstacles){o.x-=s.speed*dt;if(o.x+o.w<0){o.x=Math.max(...s.obstacles.map(v=>v.x))+285;o.gap=rnd(235,465);o.passed=false;s.score++;s.speed=Math.min(310,s.speed+3)}if(p.x+18>o.x&&p.x-18<o.x+o.w&&(p.y-17<o.gap-o.h/2||p.y+17>o.gap+o.h/2))finish(false,"اصطدمت بالصخور! حاول مرة أخرى.");if(!o.passed&&o.x+o.w<p.x){o.passed=true;status("النقاط: "+(++s.score))}}if(p.y<22||p.y>690)finish(false,"ارتطمت بالحافة. أعد المحاولة.");
+  const p=s.player;p.vy+=880*dt;p.y+=p.vy*dt;for(const o of s.obstacles){o.x-=s.speed*dt;if(o.x+o.w<0){o.x=W+rnd(180,280);o.gap=rnd(235,465);o.passed=false;s.speed=Math.min(310,s.speed+3)}if(p.x+18>o.x&&p.x-18<o.x+o.w&&(p.y-17<o.gap-o.h/2||p.y+17>o.gap+o.h/2))finish(false,"اصطدمت بالصخور! حاول مرة أخرى.");if(!o.passed&&o.x+o.w<p.x){o.passed=true;status("النقاط: "+(++s.score))}}if(p.y<22||p.y>690)finish(false,"ارتطمت بالحافة. أعد المحاولة.");
  }
  if(mode==="hook"){
   const p=s.player;p.vy+=760*dt;
@@ -72,7 +72,7 @@ function update(dt){
  }
  if(mode==="geometry"){
   const p=s.player;p.vy+=1450*dt;p.y+=p.vy*dt;p.rot+=dt*3;
-  for(const o of s.obstacles){o.x-=s.speed*dt;if(o.x< -50){o.x+=280+rnd(0,90);o.h=rnd(42,72);s.score++;s.speed=Math.min(420,s.speed+4);status("المسافة: "+s.score)}if(p.x+22>o.x&&p.x-22<o.x+o.w&&p.y+20>s.ground-o.h)finish(false,"اصطدمت بالعائق! اضغط لعبة جديدة.");}
+  for(const o of s.obstacles){o.x-=s.speed*dt;if(o.x< -50){o.x=W+rnd(170,270);o.h=rnd(42,72);s.score++;s.speed=Math.min(420,s.speed+4);status("المسافة: "+s.score)}if(p.x+22>o.x&&p.x-22<o.x+o.w&&p.y+20>s.ground-o.h)finish(false,"اصطدمت بالعائق! اضغط لعبة جديدة.");}
   if(p.y>s.ground){p.y=s.ground;p.vy=0}if(s.score>=25)finish(true,"🏆 أكملت المسار!");
  }
  if(mode==="doodle"){
@@ -88,7 +88,7 @@ function update(dt){
    s.tick++;if(s.tick%5===0){s.cpu.x+=s.cpu.dir;if(s.cpu.x<1||s.cpu.x>18){s.cpu.dir*=-1;s.cpu.y=clamp(s.cpu.y+1,1,26)}}if(s.cpu.x===s.x&&s.cpu.y===s.y&&s.trail.length)finish(false,"الخصم قطع مسارك!")}
  }
  if(mode==="knifehit"){
-  s.angle+=s.rotation*dt;if(s.flying){s.flying.t+=dt;s.flying.y-=1550*dt;if(s.flying.y<385){const hitAngle=-Math.PI/2-s.angle,collision=s.embedded.some(a=>Math.abs(Math.atan2(Math.sin(a-hitAngle),Math.cos(a-hitAngle)))<.22);if(collision){s.flying=null;finish(false,"اصطدمت بسكين أخرى! انتهى التحدي.");}else{s.embedded.push(hitAngle);s.flying=null;s.remaining--;s.score++;if(!s.remaining)finish(true,"🏆 أصبت الجذع بكل السكاكين!");else status("متبقي "+s.remaining+" سكاكين.");}}}
+  s.angle+=s.rotation*dt;if(s.flying){s.flying.t+=dt;s.flying.y-=1550*dt;if(s.flying.y<385){const hitAngle=Math.PI/2-s.angle,collision=s.embedded.some(a=>Math.abs(Math.atan2(Math.sin(a-hitAngle),Math.cos(a-hitAngle)))<.22);if(collision){s.flying=null;finish(false,"اصطدمت بسكين أخرى! انتهى التحدي.");}else{s.embedded.push(hitAngle);s.flying=null;s.remaining--;s.score++;if(!s.remaining)finish(true,"🏆 أصبت الجذع بكل السكاكين!");else status("متبقي "+s.remaining+" سكاكين.");}}}
  }
  if(mode==="fruitslice"){
   s.spawn+=dt;if(s.spawn>.72){s.spawn=0;const bomb=Math.random()<.13;s.fruits.push({x:rnd(55,425),y:735,vx:rnd(-100,100),vy:rnd(-760,-620),r:bomb?25:rnd(24,32),bomb,sliced:false,kind:Math.floor(Math.random()*5),rot:rnd(-1,1)})}
@@ -159,7 +159,7 @@ function drawPaper(){
 }
 function drawKnife(){
  bg("#1b2437","#101723");for(let i=0;i<7;i++){ctx.strokeStyle="#ffffff0b";ctx.lineWidth=2;ctx.beginPath();ctx.arc(240,320,140+i*30,0,Math.PI*2);ctx.stroke()}
- ctx.save();ctx.translate(240,315);ctx.rotate(state.angle);const g=ctx.createRadialGradient(-25,-30,10,0,0,105);g.addColorStop(0,"#dca36c");g.addColorStop(.6,"#925b37");g.addColorStop(1,"#4a2c20");circle(0,0,96,g);ctx.strokeStyle="#e7b47b";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,68,0,Math.PI*2);ctx.stroke();for(const a of state.embedded){ctx.save();ctx.rotate(a);drawKnifeShape(0,-97);ctx.restore()}ctx.restore();
+ ctx.save();ctx.translate(240,315);ctx.rotate(state.angle);const g=ctx.createRadialGradient(-25,-30,10,0,0,105);g.addColorStop(0,"#dca36c");g.addColorStop(.6,"#925b37");g.addColorStop(1,"#4a2c20");circle(0,0,96,g);ctx.strokeStyle="#e7b47b";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,68,0,Math.PI*2);ctx.stroke();for(const a of state.embedded){ctx.save();ctx.rotate(a);drawKnifeShape(0,96);ctx.restore()}ctx.restore();
  if(state.flying)drawKnifeShape(240,state.flying.y);else drawKnifeShape(240,660);
  ctx.fillStyle="#fff";ctx.font="bold 20px system-ui";ctx.fillText("KNIVES "+state.remaining,22,42);ctx.fillStyle="#f5d08a";ctx.font="16px system-ui";ctx.fillText("LEVEL "+(Math.floor(state.score/8)+1),22,70);
 }
@@ -173,6 +173,7 @@ function drawFruit(){
 }
 function sliceFruit(a,b){
  for(const f of state.fruits){if(f.sliced)continue;if(lineDistance({x:f.x,y:f.y},a,b)<f.r+7){f.sliced=true;if(f.bomb){finish(false,"انفجرت القنبلة! نتيجتك "+state.score+".");return}else{state.score+=3;for(let i=0;i<12;i++)state.particles.push({x:f.x,y:f.y,vx:rnd(-180,180),vy:rnd(-210,80),life:1,r:rnd(3,7)});status("رائع! "+state.score+" نقطة.");if(state.score>=30)finish(true,"🏆 حققت 30 نقطة!");}}}
+ state.fruits=state.fruits.filter(f=>!f.sliced);
 }
 window.DictatorActionGames={supports:m=>["badland","hook","cutrope","geometry","doodle","paperio","knifehit","fruitslice"].includes(m),start,reset,stop};
 })();
