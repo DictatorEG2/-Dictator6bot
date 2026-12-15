@@ -175,7 +175,7 @@ function takePenalty(direction){
  const cpuGoal=Math.random()<.62;if(cpuGoal)penaltyCpu++;
  $("pen-human").textContent=penaltyHuman;$("pen-cpu").textContent=penaltyCpu;
  $("pen-round").textContent=Math.min(5,penaltyRound+1)+" / 5";
- $("pen-keeper").textContent=keeper===direction?"🧤":"🙌";
+ $("pen-keeper").textContent=keeper===direction?"🧤":"🙌";$("pen-keeper").className="goalkeeper dive-"+keeper;$("arcade-board").querySelector(".football").className="football shot-"+direction;
  $("pen-hint").textContent=(goal?"جوووول! ⚽":"الحارس تصدى للتسديدة 🧤")+" · "+(cpuGoal?"الكمبيوتر سجّل":"الكمبيوتر أضاع");
  penaltyRound++;
  if(penaltyRound>=5){penaltyPhase="done";$("pen-hint").textContent+=" — "+(penaltyHuman>penaltyCpu?"فزت بالمباراة! 🏆":penaltyHuman<penaltyCpu?"الكمبيوتر فاز.":"تعادل!");}
