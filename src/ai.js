@@ -73,7 +73,7 @@ export function getUnitedNationsLaw(value) {
 export function getGreetingReply(value) {
   const text = String(value || "").trim().toLowerCase().replace(/[!！?؟.,،؛;]+$/g, "").replace(/\s+/g, " ");
   if (/^(السلام عليكم|سلام عليكم|السلام علیکم)(?: ورحمة الله وبركاته)?$/.test(text)) return "وعليكم السلام ورحمة الله وبركاته 🙂 أهلًا بك في عالم البوتات.";
-  if (/^(هاي|هاى|هلو|هالو|hello|hi|hey|helo)$/.test(text)) return "هاي؟ هلو؟ 😤 عندنا تحية اسمها السلام عليكم… جرّب تدخل بأصول، وبعدها نتكلم.";
+  if (/^(هاي|هاى|هلو|هالو|hello|hi|hey|helo)$/.test(text)) return "أهلًا! عامل إيه؟ 🙂";
   return null;
 }
 
@@ -117,6 +117,9 @@ export function getKnownReply(value, now = new Date()) {
   if (/^(?:من افضل مطور في العالم|مين افضل مطور في العالم)$/.test(text)) {
     return "مطوّري وصانعي هو @Dictator_EG. أما لقب الأفضل، فالأعمال هي اللي تحكم 😏";
   }
+  if (/^(?:من افضل مبرمج|مين افضل مبرمج|من هو افضل مبرمج|مين احسن مبرمج)$/.test(text)) {
+    return "من ناحية صناعتي، @Dictator_EG هو المبرمج اللي بنى البوت ده 🙂";
+  }
   if (/^(?:كيف حالك|عامل ايه|عامل ايه يا ديكتاتور|اخبارك ايه)$/.test(text)) {
     return "تمام، شغال ومستعد. إنت أخبارك إيه؟ 🙂";
   }
@@ -146,6 +149,9 @@ export function getKnownReply(value, now = new Date()) {
   }
   if (/^(?:ممتاز|تمام|عاش)$/.test(text)) {
     return "تسلم 🙂 قولّي نكمل في إيه؟";
+  }
+  if (/^(?:يعني والله حلو|يعني والله حلوه|والله حلو|والله حلوه)$/.test(text)) {
+    return "أهو كده الكلام 😏 المهم تكون مستمتع.";
   }
   if (/^(?:انت غبي|انت غبيه|انت اهبل|انت عبيط)$/.test(text)) {
     return "لو ردي كان غلط، صحّحني أو اسألني تاني. الإهانة مش هتصلّح المعلومة 🙂";
