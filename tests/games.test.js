@@ -253,6 +253,13 @@ test("Ludo board shows colored pieces and actual newline-separated player status
 test("Dots and Boxes renders a clear 7x7 interactive dot-and-edge board",()=>{const v=renderGame(newGame("dots",a,b));assert.equal(v.keyboard.length,7);assert.ok(v.keyboard.every(row=>row.length===7));assert.ok(v.text.includes("اضغط على الخط"));});
 test("Connect Four labels all seven columns",()=>{const v=renderGame(newGame("connect4",a,b));assert.ok(v.text.includes("1  2  3  4  5  6  7"));assert.deepEqual(v.keyboard[0].map(x=>x.text),["1","2","3","4","5","6","7"]);});
 test("Snakes and Ladders shows player-colored pieces",()=>{const s=newGame("snakes",a,b);s.started=true;s.positions=[1,1];const v=renderGame(s);assert.ok(v.text.includes("🟢"));assert.ok(v.text.includes("🔴"));});
+test("Snakes and Ladders draws snake heads above and tails below",()=>{
+ const s=newGame("snakes",a,b);s.started=true;
+ const v=renderGame(s),cells=v.keyboard.slice(0,10).flat();
+ assert.ok(cells.some(cell=>cell.text.includes("🐍⬇️")));
+ assert.ok(cells.some(cell=>cell.text.includes("🔻")));
+ assert.match(v.text,/رأس الثعبان في الخانة العليا/);
+});
 
 test("bot and war callouts trigger only on standalone words",()=>{
  assert.equal(isBotTrigger("بوت"),true);assert.equal(isBotTrigger("بوت!"),true);assert.equal(isBotTrigger("يا بوت"),false);assert.equal(isBotTrigger("البوت"),false);
