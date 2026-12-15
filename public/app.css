@@ -209,3 +209,9 @@ footer b{color:#a8bbc9}footer span{color:#607f86}
 .chess-piece{font-family:"Noto Sans Symbols 2","DejaVu Sans",serif;font-size:clamp(21px,5vw,40px);line-height:1;filter:drop-shadow(0 2px 2px #0006);pointer-events:none}
 .chess-piece.white{color:#fff9e9;text-shadow:0 1px 2px #24323a,0 0 3px #24323a}
 .chess-piece.black{color:#17232a;text-shadow:0 1px 1px #ffffff55}
+
+
+.action-canvas-board{display:block;max-width:480px;margin:0 auto;padding:10px;border-radius:18px;background:linear-gradient(155deg,#172b3c,#0b1724)}
+.action-canvas-board canvas{display:block;width:100%;height:auto;aspect-ratio:2/3;border:1px solid #41606e;border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 14px 32px #0006}
+.action-help{margin:10px 4px 2px;color:#bdd0d8;text-align:center;font-size:11px;line-height:1.8}
+@media(max-width:420px){.action-canvas-board{padding:6px}.action-help{font-size:10px}}
