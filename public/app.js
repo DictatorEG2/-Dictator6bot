@@ -93,7 +93,7 @@ function resetArcade(){
  if(airFrame)cancelAnimationFrame(airFrame);airFrame=0;airState=null;
  memoryOpen=[];memoryMatched=0;memoryLock=false;connectBoard=Array(42).fill("");connectTurn="P";connectOver=false;waterSelected=-1;penaltyRound=0;penaltyHuman=0;penaltyCpu=0;penaltyPhase="shoot";
 
- $("arcade-status").textContent=arcadeMode==="memory"?"اكشف البطاقات وطابق الأزواج الـ12.":"أوصل أربعة أقراص متتالية قبل الكمبيوتر.";
+ $("arcade-status").textContent=({memory:"اكشف البطاقات وطابق الأزواج الـ12.",connect4:"أوصل أربعة أقراص متتالية قبل الكمبيوتر.",watersort:"رتّب السوائل في الأنابيب.",penalty:"اختر اتجاه التسديدة وسجّل في مرمى الحارس.",airhockey:"اسحب مضربك واصطدم بالقرص لتسجل."})[arcadeMode]||"ابدأ اللعب!";
  if(arcadeMode==="memory"){memoryDeck=[...memoryFaces,...memoryFaces].sort(()=>Math.random()-.5).map((face,id)=>({face,id,matched:false}));drawMemory()}
  else if(arcadeMode==="connect4")drawConnect();
  else if(arcadeMode==="watersort")newWaterPuzzle();
