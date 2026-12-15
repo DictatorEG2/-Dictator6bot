@@ -166,6 +166,7 @@ async function showCategory(env,q,key){
   [{text:"👥 اللعب ضد صديق",callback_data:"menu:group"}],
   [{text:"📖 شرح الألعاب",callback_data:"help:games"}]
  ]});
+ if(key==="group"&&q.message.chat.type==="private")return edit(env,chat,msg,{text:"👥 تحدي صديق متاح داخل مجموعة تيليجرام. أضف البوت إلى المجموعة ثم افتح /play هناك.",keyboard:[[{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]]});
  if(key==="computer"||key==="group"||key==="solo"){
   const solo=["mines","game2048"];
   const types=Object.entries(GAME_TYPES).filter(([type])=>type!=="ludo"&&type!=="domino"&&(key==="computer"||!solo.includes(type)));
