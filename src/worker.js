@@ -2,7 +2,6 @@ import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,getSnakesRouteSquar
 import {chooseComputerActions} from "./computer.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
 import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,getKnownReply} from "./ai.js";
-import {handleMiniAppRequest} from "./miniapp.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{}),...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
@@ -77,13 +76,14 @@ const dictatorDrawLines=["تعادل؟ لم تُحسم المعركة بعد… 
 async function menu(env,chat){
  const rows=[
   [{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],
-  [{text:"👥 اللعب مع الأعضاء",callback_data:"menu:group"}],
-  [{text:"🧠 الألعاب الفردية",callback_data:"menu:solo"}],
-  [{text:"🏆 الترتيب والإنجازات",callback_data:"menu:rank"}],
-  [{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}],
-  [{text:"🎮 فتح Mini App",url:"https://t.me/"+(env.BOT_USERNAME||"Dictator6bot")+"?start=miniapp"}]
+  [{text:"👥 اللعب ضد صديق",callback_data:"menu:group"}],
+  [{text:"📖 شرح الألعاب",callback_data:"help:games"}]
  ];
- return send(env,chat,"🎮 الديكتاتور 6 — اختر ساحة اللعب:",rows);
+ return send(env,chat,"🎮 ساحة ألعاب الديكتاتور\\nاختار طريقة اللعب:",rows);
+}
+async function sendGamesHelp(env,chat,messageId){
+ const rows=Object.entries(GAME_TYPES).filter(([type])=>type!=="ludo"&&type!=="domino").map(([,game])=>"• "+game.name+" — "+game.help);
+ return send(env,chat,"📖 شرح الألعاب المتاحة\\n\\n"+rows.join("\\n\\n"),[],messageId);
 }
 async function invite(env,m,type){
  const target=m.reply_to_message&&m.reply_to_message.from,from=m.from;if(type==="ludo")return send(env,m.chat.id,"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.",[],m.message_id);if(!target)return send(env,m.chat.id,"رد على رسالة اللاعب الذي تريد تحديه.",[]);
@@ -161,12 +161,14 @@ async function awardMatch(env,g,res){
 }
 async function showCategory(env,q,key){
  const chat=q.message.chat.id,msg=q.message.message_id;
- if(key==="home")return edit(env,chat,msg,{text:"🎮 الديكتاتور 6 — اختر ساحة اللعب:",keyboard:[
-  [{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],[{text:"👥 اللعب مع الأعضاء",callback_data:"menu:group"}],[{text:"🧠 الألعاب الفردية",callback_data:"menu:solo"}],[{text:"🏆 الترتيب والإنجازات",callback_data:"menu:rank"}],[{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}]
+ if(key==="home")return edit(env,chat,msg,{text:"🎮 ساحة ألعاب الديكتاتور\\nاختار طريقة اللعب:",keyboard:[
+  [{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],
+  [{text:"👥 اللعب ضد صديق",callback_data:"menu:group"}],
+  [{text:"📖 شرح الألعاب",callback_data:"help:games"}]
  ]});
  if(key==="computer"||key==="group"||key==="solo"){
   const solo=["mines","game2048"];
-  const types=Object.entries(GAME_TYPES).filter(([type])=>type!=="ludo"&&(key==="solo"?["memory","mines","game2048"].includes(type):key==="computer"?!solo.includes(type):!solo.includes(type)));
+  const types=Object.entries(GAME_TYPES).filter(([type])=>type!=="ludo"&&type!=="domino"&&(key==="computer"||!solo.includes(type)));
   const rows=types.map(([type,g])=>[{text:g.name,callback_data:key==="computer"?"ai:"+type:key==="solo"?"solo:"+type:"new:"+type}]);
   if(key==="group")rows.push([{text:"🙈 لعبة الاختباء والبحث",callback_data:"hide:start"}]);
   rows.push([{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]);
@@ -222,6 +224,7 @@ async function replayGame(env,q,id){
 async function callback(env,q){
  const parts=String(q.data||"").split(":"),act=parts[0],key=parts[1];
  if(act==="menu"){await answer(env,q.id,"");return showCategory(env,q,key);}
+ if(act==="help"&&key==="games"){await answer(env,q.id,"");return sendGamesHelp(env,q.message.chat.id,q.message.message_id);}
  if(act==="rank"){
    await ensureScoringSchema(env);
   await answer(env,q.id,"");
@@ -342,17 +345,14 @@ const botReplies=["نعم؟ ارفع تقريرك، القائد الأعلى ي
 const warReplies=["أخيرًا! حالة التأهب القصوى. أيها الجنود، استعدوا… لن نعود إلا وقد حُسمت المعركة 😤","حرب؟ جهّزوا القوات وأعيدوا ترتيب الصفوف. القيادة العليا ستتولى الأمر 😏","إعلان التعبئة! لا تراجع قبل تحقيق الهدف 🙂"];
 const boastReplies=["نصف العالم؟ يبدو أنك تتحدث عن إنجازات القيادة العليا… لا عن إنجازاتك 😏","لا أعرفك؟ سجّل اسمك أولًا في سجلات التاريخ، ثم اطلب مقابلة القائد 🙂","احتلال نصف العالم؟ أرقام متواضعة… أعد حساباتك قبل التفاخر 😤"];
 const challengeReplies=["تتحدّى الديكتاتور؟ طلبك وصل إلى القيادة العليا… انتظر الرد إن كنت مستعدًا 😏","التحدي مقبول من حيث المبدأ؛ لكن لا تلُم القيادة إذا تحولت المواجهة إلى درس 🙂","ارفع مستوى استعدادك أولًا، فأنت تطلب مواجهة القائد الأعلى 😤"];
-async function message(env,m,baseUrl){
+async function message(env,m){
  if(!m.chat||!m.from||m.from.is_bot)return;
  if(m.chat.type==="private"){
   const raw=String(m.text||"").trim();
-  const command=raw.split(" ")[0].split("@")[0];
-  if(command==="/start"||command==="/app"){
-   const payload=raw.split(" ")[1]||"";
-   const room=payload.startsWith("room_")?payload.slice(5):"";
-   const appUrl=(baseUrl||"").replace(/\/$/,"")+"/"+(room?"?room="+encodeURIComponent(room):"");
-   return send(env,m.chat.id,"مرحبًا بك في ساحة ألعاب الديكتاتور. افتح اللعبة من الزر التالي 🙂",[[{text:"🎮 فتح ساحة الألعاب",web_app:{url:appUrl}}]],m.message_id);
-  }
+  let command=raw.split(" ")[0].split("@")[0];
+  if(command.startsWith("/"))command=command.slice(1);
+  command=normalizeArabic(command);
+  if(["start","play","العب","يلا نلعب","ابدأ اللعب","العاب","الالعاب","games"].includes(command))return menu(env,m.chat.id);
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
   if(!creator)return;
   const handled=await handleAiTraining(env,m);
@@ -365,7 +365,7 @@ async function message(env,m,baseUrl){
  const greeting=getGreetingReply(t);if(greeting)return send(env,m.chat.id,greeting,[],m.message_id);
  const aiPrompt=extractAiPrompt(m,env.BOT_USERNAME||"");
  if(aiPrompt)return answerWithAi(env,m,aiPrompt);
- if(isDictatorTrigger(t))return send(env,m.chat.id,dictatorReplies[Math.floor(Math.random()*dictatorReplies.length)],[],m.message_id);if(isCreatorTrigger(t))return send(env,m.chat.id,creatorReplies[Math.floor(Math.random()*creatorReplies.length)],[],m.message_id);if(isBotTrigger(t))return send(env,m.chat.id,dictatorLine(botReplies),[],m.message_id);if(isWarTrigger(t))return send(env,m.chat.id,dictatorLine(warReplies),[],m.message_id);if(isBragTrigger(t))return send(env,m.chat.id,dictatorLine(boastReplies),[],m.message_id);if(isChallengeTrigger(t))return send(env,m.chat.id,dictatorLine(challengeReplies),[],m.message_id);if(["العاب","الالعاب","games"].includes(t))return menu(env,m.chat.id);
+ if(isDictatorTrigger(t))return send(env,m.chat.id,dictatorReplies[Math.floor(Math.random()*dictatorReplies.length)],[],m.message_id);if(isCreatorTrigger(t))return send(env,m.chat.id,creatorReplies[Math.floor(Math.random()*creatorReplies.length)],[],m.message_id);if(isBotTrigger(t))return send(env,m.chat.id,dictatorLine(botReplies),[],m.message_id);if(isWarTrigger(t))return send(env,m.chat.id,dictatorLine(warReplies),[],m.message_id);if(isBragTrigger(t))return send(env,m.chat.id,dictatorLine(boastReplies),[],m.message_id);if(isChallengeTrigger(t))return send(env,m.chat.id,dictatorLine(challengeReplies),[],m.message_id);if(["العب","يلا نلعب","ابدأ اللعب","العاب","الالعاب","games","play"].includes(t))return menu(env,m.chat.id);
  if(["اختباء","الاختباء","لعبة الاختباء"].includes(t)){const host={id:String(m.from.id),name:uname(m.from)},state=createHideSeek(host),id=uid();state.id=id;const view=renderHideSeek(state),sent=await api(env,"sendMessage",{chat_id:m.chat.id,text:view.text,reply_markup:{inline_keyboard:view.keyboard}});const payload=await sent.json();if(payload.ok&&payload.result?.message_id)await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,String(m.chat.id),payload.result.message_id,"hide",host.id,host.name,"group","المجموعة",host.id,JSON.stringify(state)).run();return;}
  if(["ترتيب","الترتيب","leaderboard"].includes(t)){await ensureScoringSchema(env);const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws,points FROM scores WHERE chat_id=? ORDER BY points DESC,wins DESC LIMIT 10").bind(String(m.chat.id)).all();const list=rows.results||[];const body=list.length?list.map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة | 🏆 "+r.wins+" | خسائر "+r.losses+" | تعادل "+r.draws).join("\n"):"لا توجد نتائج مسجلة بعد.";return send(env,m.chat.id,"🏅 ترتيب اللاعبين\n"+body,[]);}
  const aliases={"شطرنج":"chess","الشطرنج":"chess","chess":"chess","xo":"xo","اكس او":"xo","اكس":"xo","اربعه علي التوالي":"connect4","اربعة على التوالي":"connect4","اربع كرات":"connect4","اربعة كرات":"connect4","اربعه":"connect4","اربعة":"connect4","كونكت فور":"connect4","connect four":"connect4","الداما":"checkers","داما":"checkers","checkers":"checkers","النقاط والمربعات":"dots","النقاط":"dots","dots":"dots","معركة السفن":"battleship","السفن":"battleship","حرب السفن":"battleship","battleship":"battleship","تخمين الكلمات":"word","الكلمات":"word","المشنقة":"word","شنقة":"word","hangman":"word","السلم والثعبان":"snakes","سلم وثعبان":"snakes","السلم والسعبان":"snakes","سلم وسعبان":"snakes","السلم":"snakes","snakes":"snakes","كاسحة الالغام":"mines","كاسحه الالغام":"mines","الغام":"mines","minesweeper":"mines","فك الشفرة":"mastermind","الشفرة":"mastermind","mastermind":"mastermind","الذاكرة":"memory","ذاكرة":"memory","memory":"memory","2048":"game2048","حجر ورقة مقص":"rps","حجر ورقه مقص":"rps","حجر مقص":"rps","rock paper scissors":"rps"};
@@ -373,14 +373,11 @@ async function message(env,m,baseUrl){
  if(m.reply_to_message&&gameType)return invite(env,m,gameType);
 }
 export default {async fetch(req,env){
- const url=new URL(req.url);
- if(req.method==="GET"&&env.ASSETS)return env.ASSETS.fetch(req);
- if(req.method==="POST"&&url.pathname.startsWith("/api/"))return handleMiniAppRequest(req,env);
  if(req.method==="GET")return new Response("Dictator Games Bot is running.");
  if(req.method!=="POST")return new Response("Method not allowed",{status:405});
  if(!env.BOT_TOKEN||!env.DB||!env.WEBHOOK_SECRET)return new Response("Missing required Worker configuration",{status:500});
  if(req.headers.get("X-Telegram-Bot-Api-Secret-Token")!==env.WEBHOOK_SECRET)return new Response("Unauthorized",{status:401});
  let u;try{u=await req.json();}catch{return new Response("Bad JSON",{status:400});}
- try{if(u.callback_query)await callback(env,u.callback_query);else if(u.message)await message(env,u.message,url.origin);}catch(e){console.error(e);if(u.callback_query?.id){try{await answer(env,u.callback_query.id,"حدث خطأ أثناء تنفيذ الأمر. حاول مرة أخرى.");}catch{}}}
+ try{if(u.callback_query)await callback(env,u.callback_query);else if(u.message)await message(env,u.message);}catch(e){console.error(e);if(u.callback_query?.id){try{await answer(env,u.callback_query.id,"حدث خطأ أثناء تنفيذ الأمر. حاول مرة أخرى.");}catch{}}}
  return new Response("ok");
 }};
