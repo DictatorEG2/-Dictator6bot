@@ -78,7 +78,7 @@ function finishXo(result){if(xoOver)return;xoOver=true;if(result==="X"){xoScores
 function playXo(index){if(xoCells[index]||xoOver||xoThinking)return;xoCells[index]="X";let result=xoWinner(xoCells);if(result){finishXo(result);return}xoThinking=true;$("local-status").textContent="الكمبيوتر يفكر…";renderXo();const turn=xoTurn;setTimeout(()=>{if(turn!==xoTurn||xoOver)return;const move=minimax(xoCells,"O").index;if(move>=0)xoCells[move]="O";result=xoWinner(xoCells);xoThinking=false;if(result)finishXo(result);else{$("local-status").textContent="دورك الآن — أنت X.";renderXo()}},360)}
 $("local-reset").onclick=resetXo;
 const backFromXo=()=>{$("local-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
-$("#local-back").onclick=backFromXo;$("#local-back-home").onclick=backFromXo;
+$("local-back").onclick=backFromXo;$("local-back-home").onclick=backFromXo;
 
 document.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("click",()=>{
  const selected=card.dataset.game;
