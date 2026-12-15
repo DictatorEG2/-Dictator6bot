@@ -8,17 +8,17 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function start(next){
  stop();mode=next;const root=$("arcade-board");root.className="arcade-board action-canvas-board";root.innerHTML='<canvas id="action-canvas" width="960" height="1440" aria-label="لعبة أركيد ثنائية الأبعاد"></canvas><p class="action-help" id="action-help"></p>';
  canvas=$("action-canvas");ctx=canvas.getContext("2d");ctx.scale(2,2);down=false;lastPoint=null;gestureStart=null;swipe=[];
- state=initState(next);$("action-help").textContent=state.help;status(state.message);
+ state=initState(next);state.fxParticles=[];state.fxShake=0;$("action-help").textContent=state.help;status(state.message);
  canvas.addEventListener("pointerdown",pointerDown);canvas.addEventListener("pointermove",pointerMove);canvas.addEventListener("pointerup",pointerUp);canvas.addEventListener("pointercancel",pointerUp);
  last=performance.now();raf=requestAnimationFrame(loop);
 }
 function stop(){if(raf)cancelAnimationFrame(raf);raf=0;state=null;canvas=null;ctx=null;down=false}
 function reset(){start(mode)}
 function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
-function pointerDown(e){if(!state||state.over||state.won)return;canvas.setPointerCapture(e.pointerId);down=true;lastPoint=point(e);gestureStart=lastPoint;swipe=[lastPoint];handleDown(lastPoint)}
-function pointerMove(e){if(!state||!down)return;const p=point(e),prev=lastPoint||p;lastPoint=p;swipe.push(p);if(swipe.length>12)swipe.shift();handleMove(p,prev)}
+function pointerDown(e){if(!state||state.over||state.won)return;canvas.setPointerCapture(e.pointerId);down=true;lastPoint=point(e);gestureStart=lastPoint;swipe=[lastPoint];spawnFx(lastPoint.x,lastPoint.y,7);gameSound("move");handleDown(lastPoint)}
+function pointerMove(e){if(!state||!down)return;const p=point(e),prev=lastPoint||p;lastPoint=p;swipe.push(p);if(swipe.length>12)swipe.shift();if(mode==="fruitslice"&&Math.random()<.48)spawnFx(p.x,p.y,2);handleMove(p,prev)}
 function pointerUp(e){if(!state)return;const p=point(e);down=false;handleUp(p)}
-function loop(now){if(!state||state.over||state.won){draw();raf=0;return}const dt=Math.min(.035,Math.max(.008,(now-last)/1000));last=now;update(dt);draw();if(state&&!state.over&&!state.won)raf=requestAnimationFrame(loop);else raf=0}
+function loop(now){if(!state||state.over||state.won){draw();raf=0;return}const dt=Math.min(.035,Math.max(.008,(now-last)/1000));last=now;update(dt);updateFx(dt);draw();if(state&&!state.over&&!state.won)raf=requestAnimationFrame(loop);else raf=0}
 function finish(won,msg){state.over=!won;state.won=!!won;state.message=msg;status(msg);draw()}
 function initState(m){
  if(m==="badland")return{player:{x:116,y:330,vy:0},obstacles:[{x:570,gap:330,w:76,h:190,passed:false}],speed:205,score:0,spawn:0,help:"اضغط باستمرار على الشاشة ليرتفع الكائن، واتركه ليسقط بين العوائق.",message:"حلّق بين الصخور ولا تلمسها."};
@@ -47,6 +47,10 @@ function handleMove(p,prev){
 function handleUp(p){
  if(mode==="paperio"&&gestureStart){const dx=p.x-gestureStart.x,dy=p.y-gestureStart.y;if(Math.abs(dx)+Math.abs(dy)>14)state.dir=Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)}}
 }
+function gameSound(kind){try{window.DictatorGameFX?.sound(kind)}catch(_){}}
+function spawnFx(x,y,count=8){if(!state?.fxParticles)return;for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,v=45+Math.random()*190;state.fxParticles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.25+Math.random()*.42,max:.67,r:2+Math.random()*4})}if(state.fxParticles.length>90)state.fxParticles.splice(0,state.fxParticles.length-90)}
+function updateFx(dt){if(!state?.fxParticles)return;for(const p of state.fxParticles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.08,dt);p.vy*=Math.pow(.08,dt);p.life-=dt}state.fxParticles=state.fxParticles.filter(p=>p.life>0);state.fxShake=Math.max(0,(state.fxShake||0)-dt*24)}
+function drawFx(){if(!state?.fxParticles)return;ctx.save();for(const p of state.fxParticles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle="#ffe6a0";ctx.shadowBlur=9;ctx.shadowColor="#ffe6a0";ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}ctx.restore()}
 function lineDistance(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy))}
 function hookTap(){
  const s=state,p=s.player;
@@ -70,8 +74,8 @@ function update(dt){
  if(mode==="cutrope"){
   const c=s.candy;c.vy+=680*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.vx*=.999;
   for(const r of s.ropes)if(!r.cut){const dx=c.x-r.x,dy=c.y-r.y,d=Math.hypot(dx,dy)||1;if(d>r.length){const nx=dx/d,ny=dy/d;c.x=r.x+nx*r.length;c.y=r.y+ny*r.length;const radial=c.vx*nx+c.vy*ny;c.vx-=radial*nx;c.vy-=radial*ny}}
-  for(const star of s.stars)if(!star.taken&&Math.hypot(c.x-star.x,c.y-star.y)<31){star.taken=true;s.score++;status("جمعت نجمة! "+s.score+" / 3")}
-  if(c.y>610&&Math.abs(c.x-240)<70){finish(true,"وصلت الحلوى! جمعت "+s.score+" من 3 نجوم.");}
+  for(const star of s.stars)if(!star.taken&&Math.hypot(c.x-star.x,c.y-star.y)<31){star.taken=true;s.score++;spawnFx(star.x,star.y,12);gameSound("capture");status("جمعت نجمة! "+s.score+" / 3")}
+  if(c.y>610&&Math.abs(c.x-240)<70){spawnFx(240,625,22);gameSound("win");finish(true,"وصلت الحلوى! جمعت "+s.score+" من 3 نجوم.");}
   if(c.y>720||c.x< -20||c.x>500)finish(false,"سقطت الحلوى خارج المسار. جرّب ترتيب قطع الحبال.");
  }
  if(mode==="geometry"){
@@ -92,16 +96,16 @@ function update(dt){
    s.tick++;if(s.tick%5===0){s.cpu.x+=s.cpu.dir;if(s.cpu.x<1||s.cpu.x>18){s.cpu.dir*=-1;s.cpu.y=clamp(s.cpu.y+1,1,26)}}if(s.cpu.x===s.x&&s.cpu.y===s.y&&s.trail.length)finish(false,"الخصم قطع مسارك!")}
  }
  if(mode==="knifehit"){
-  s.angle+=s.rotation*dt;if(s.flying){s.flying.t+=dt;s.flying.y-=1550*dt;if(s.flying.y<385){const hitAngle=Math.PI/2-s.angle,collision=s.embedded.some(a=>Math.abs(Math.atan2(Math.sin(a-hitAngle),Math.cos(a-hitAngle)))<.22);if(collision){s.flying=null;finish(false,"اصطدمت بسكين أخرى! انتهى التحدي.");}else{s.embedded.push(hitAngle);s.flying=null;s.remaining--;s.score++;if(!s.remaining)finish(true,"🏆 أصبت الجذع بكل السكاكين!");else status("متبقي "+s.remaining+" سكاكين.");}}}
+  s.angle+=s.rotation*dt;if(s.flying){s.flying.t+=dt;s.flying.y-=1550*dt;if(s.flying.y<385){const hitAngle=Math.PI/2-s.angle,collision=s.embedded.some(a=>Math.abs(Math.atan2(Math.sin(a-hitAngle),Math.cos(a-hitAngle)))<.22);if(collision){s.flying=null;spawnFx(240,385,24);gameSound("fail");finish(false,"اصطدمت بسكين أخرى! انتهى التحدي.");}else{s.embedded.push(hitAngle);s.flying=null;s.remaining--;s.score++;spawnFx(240,385,12);gameSound("capture");if(!s.remaining)finish(true,"🏆 أصبت الجذع بكل السكاكين!");else status("متبقي "+s.remaining+" سكاكين.");}}}
  }
  if(mode==="fruitslice"){
   s.spawn+=dt;if(s.spawn>.72){s.spawn=0;const bomb=Math.random()<.13;s.fruits.push({x:rnd(55,425),y:735,vx:rnd(-100,100),vy:rnd(-760,-620),r:bomb?25:rnd(24,32),bomb,sliced:false,kind:Math.floor(Math.random()*5),rot:rnd(-1,1)})}
-  for(const f of s.fruits){if(f.sliced)continue;f.vy+=950*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.rot+=dt*2;if(f.y>760){f.sliced=true;if(!f.bomb)s.lives--;}}
+  for(const f of s.fruits){if(f.sliced)continue;f.vy+=950*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.rot+=dt*2;if(f.y>760){f.sliced=true;if(!f.bomb)s.lives--;gameSound("fail");spawnFx(f.x,f.y,18);}}
   s.fruits=s.fruits.filter(f=>!f.sliced||f.y<760);
   for(const p of s.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.life-=dt}
   s.particles=s.particles.filter(p=>p.life>0);
   if(s.lives<=0)finish(false,"انتهت المحاولات! نتيجتك "+s.score+".");
-  if(s.score>=30)finish(true,"🏆 قطّعت الفاكهة وجمعت 30 نقطة!");
+  if(s.score>=30){gameSound("win");finish(true,"🏆 قطّعت الفاكهة وجمعت 30 نقطة!");}
  }
 }
 function paperCapture(s){
