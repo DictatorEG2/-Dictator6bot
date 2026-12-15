@@ -179,7 +179,7 @@ function takePenalty(direction){
  $("pen-hint").textContent=(goal?"جوووول! ⚽":"الحارس تصدى للتسديدة 🧤")+" · "+(cpuGoal?"الكمبيوتر سجّل":"الكمبيوتر أضاع");
  penaltyRound++;
  if(penaltyRound>=5){penaltyPhase="done";$("pen-hint").textContent+=" — "+(penaltyHuman>penaltyCpu?"فزت بالمباراة! 🏆":penaltyHuman<penaltyCpu?"الكمبيوتر فاز.":"تعادل!");}
- else{setTimeout(()=>{penaltyPhase="shoot";$("pen-hint").textContent="دورك! اختر اتجاه التسديدة";},1050)}
+ else{setTimeout(()=>{penaltyPhase="shoot";$("pen-keeper").className="goalkeeper";$("pen-keeper").textContent="🧤";$("arcade-board").querySelector(".football").className="football";$("pen-hint").textContent="دورك! اختر اتجاه التسديدة";},1050)}
 }
 function startAirHockey(){
  const board=$("arcade-board");board.className="arcade-board air-board";board.innerHTML='<canvas id="air-canvas" width="600" height="900" aria-label="ملعب هوكي الطاولة"></canvas><p class="air-help">اسحب مضربك الأزرق واصطدم بالقرص لتسديده نحو مرمى الكمبيوتر.</p>';
