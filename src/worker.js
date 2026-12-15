@@ -390,7 +390,7 @@ async function message(env,m){
   let command=raw.split(" ")[0].split("@")[0];
   if(command.startsWith("/"))command=command.slice(1);
   command=normalizeArabic(command);
-  const playTriggers=["start","play","العب","يلا نلعب","ابدأ اللعب","العاب","الالعاب","games"];
+  const playTriggers=["start","play","العب","يلا نلعب","تعال نلعب","ابدأ اللعب","العاب","الالعاب","games"];
   if(playTriggers.includes(command)||playTriggers.includes(fullText))return menu(env,m.chat.id);
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
   if(!creator)return;
