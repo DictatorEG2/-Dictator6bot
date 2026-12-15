@@ -438,7 +438,7 @@ function snakesBoardDecorations(s){
  }
  for(const [head,tail] of Object.entries(s.snakesMap||{})){
   const route=getSnakesRouteSquares(Number(head),Number(tail));
-  route.forEach((square,index)=>mark(square,index===0?"snakeHead":"snakeBody"));
+  route.forEach((square,index)=>mark(square,index===0?"snakeHead":index===route.length-1?"snakeTail":"snakeBody"));
  }
  return marks;
 }
@@ -446,11 +446,12 @@ function snakesSquareLabel(s,square,decorations=snakesBoardDecorations(s)){
  const players=s.positions.map((position,index)=>position===square?["🟢","🔴","🔵","🟡"][index]:"").filter(Boolean).join("");
  const mark=decorations.get(square)||{};
  const symbols=[];
- if(mark.snakeHead)symbols.push("🐍");
+ if(mark.snakeHead)symbols.push("🐍⬇️");
+ if(mark.snakeBody)symbols.push("〰️");
+ if(mark.snakeTail)symbols.push("🔻");
  if(mark.ladderStart)symbols.push("🪜");
  if(mark.ladderEnd)symbols.push("🔝");
  if(mark.ladderBody)symbols.push("╫");
- if(mark.snakeBody)symbols.push("〰️");
  return players+String(square)+symbols.join("");
 }
 export function renderGame(s) {
@@ -502,7 +503,7 @@ export function renderGame(s) {
       keyboard.push(cells);
     }
     const status=s.lastRoll?s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" — "+(s.lastRoll.overshoot?"لم يتحرك، يحتاج رقمًا مضبوطًا":s.lastRoll.transition?(s.lastRoll.transition.type==="ladder"?"صعد السلم من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to:"نزل مع الثعبان من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to):"وصل إلى "+s.lastRoll.to):"لم يبدأ الرمي بعد";
-    return {text:"🐍🪜 السلم والثعبان — لوحة 100 خانة\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\nالسلالم مرسومة داخل المربعات — ورموز البيادق تظل ظاهرة فوق الخانات.\nاضغط زر النرد للعب.",keyboard:keyboard.concat([[{text:"🎲 رمي النرد",callback_data:"move:roll"}]])};
+    return {text:"🐍🪜 السلم والثعبان — لوحة 100 خانة\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n🐍 رأس الثعبان في الخانة العليا، و🔻 ذيله في الخانة السفلى؛ جسمه ظاهر بينهما.\n🪜 بداية السلم ونهايته موضحتان على اللوحة.\nاضغط زر النرد للعب.",keyboard:keyboard.concat([[{text:"🎲 رمي النرد",callback_data:"move:roll"}]])};
   }
   if(s.type==="word") {
     const letters=["ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
