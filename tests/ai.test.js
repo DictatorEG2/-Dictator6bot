@@ -72,6 +72,14 @@ test("uses natural Egyptian Arabic for greetings and compliments", () => {
   assert.match(getKnownReply("كيف حالك"), /تمام، شغال ومستعد/);
   assert.match(getKnownReply("ممتاز"), /تسلم/);
 });
+test("handles the conversational examples naturally",()=>{
+ assert.match(getKnownReply("كيف حالك اليوم"),/جاهز للدردشة/);
+ assert.match(getKnownReply("اسكت"),/ههدي شوية/);
+ assert.match(getKnownReply("من اكثر شخص تحبه"),/@Dictator_EG/);
+ assert.match(getKnownReply("من هو صديقك"),/@Dictator_EG/);
+ assert.match(getKnownReply("هل فيك العاب"),/اكتب \/play/);
+ assert.match(getKnownReply("تطبيل برو ماكس"),/مجاملة رسمية/);
+});
 
 test("handles insults without insulting users or defending itself aggressively", () => {
   assert.match(getKnownReply("انت غبي"), /الإهانة مش هتصلّح المعلومة/);
