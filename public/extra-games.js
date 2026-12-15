@@ -1,11 +1,11 @@
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
-let mode="",checkBoard=[],checkSelected=-1,checkMoves=[],domino=null,uno=null,tug=null,quiz=null,tugTimer=0,unoTimer=0;
+let mode="",chess=null,checkBoard=[],checkSelected=-1,checkMoves=[],domino=null,uno=null,tug=null,quiz=null,tugTimer=0,unoTimer=0;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const status=s=>{$("arcade-status").textContent=s};
 const board=()=>{$("arcade-board").innerHTML="";return $("arcade-board")};
-function start(next){stop();mode=next;if(next==="checkers")initCheckers();if(next==="domino")initDomino();if(next==="uno")initUno();if(next==="tug")initTug();if(next==="quiz")initQuiz()}
+function start(next){stop();mode=next;if(next==="chess")initChess();if(next==="checkers")initCheckers();if(next==="domino")initDomino();if(next==="uno")initUno();if(next==="tug")initTug();if(next==="quiz")initQuiz()}
 function stop(){if(tugTimer)clearInterval(tugTimer);if(unoTimer)clearTimeout(unoTimer);tugTimer=unoTimer=0}
 function reset(){start(mode)}
 function checkLegal(b,side,from=null){
@@ -159,5 +159,112 @@ function answerQuiz(i){
  status(correct?"إجابة صحيحة!":"إجابة غير صحيحة. الإجابة: "+q[1][q[2]]);
  const next=document.createElement("button");next.className="quiz-next";next.textContent=quiz.index===9?"عرض النتيجة":"السؤال التالي";next.onclick=()=>{quiz.index++;quiz.locked=false;drawQuiz();if(quiz.index>=10)status("انتهى التحدي — نتيجتك "+quiz.score+" من 10.")};$("arcade-board").append(next);
 }
-window.DictatorExtraGames={supports:m=>["checkers","domino","uno","tug","quiz"].includes(m),start,reset,stop};
+
+const chessGlyph={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+const chessValue={p:100,n:320,b:330,r:500,q:900,k:20000};
+const chessStart=()=>["rnbqkbnr","pppppppp","........","........","........","........","PPPPPPPP","RNBQKBNR"].join("").split("").map(x=>x==="."?"":x);
+const chessColor=p=>p?(p===p.toUpperCase()?"w":"b"):null;
+const chessInside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+const chessAt=(b,r,c)=>chessInside(r,c)?b[r*8+c]:"";
+function chessAttacked(b,square,by){
+ const r=square>>3,c=square&7,pawn=by==="w"?"P":"p",dir=by==="w"?1:-1;
+ for(const dc of [-1,1])if(chessAt(b,r+dir,c+dc)===pawn)return true;
+ const knight=by==="w"?"N":"n";
+ for(const[dr,dc]of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])if(chessAt(b,r+dr,c+dc)===knight)return true;
+ const king=by==="w"?"K":"k";
+ for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if((dr||dc)&&chessAt(b,r+dr,c+dc)===king)return true;
+ for(const[dr,dc,types]of [[-1,0,"rq"],[1,0,"rq"],[0,-1,"rq"],[0,1,"rq"],[-1,-1,"bq"],[-1,1,"bq"],[1,-1,"bq"],[1,1,"bq"]]){
+  let nr=r+dr,nc=c+dc;while(chessInside(nr,nc)){const p=chessAt(b,nr,nc);if(p){if(chessColor(p)===by&&types.includes(p.toLowerCase()))return true;break}nr+=dr;nc+=dc}
+ }
+ return false;
+}
+function chessKing(b,color){return b.findIndex(p=>p===(color==="w"?"K":"k"))}
+function chessInCheck(b,color){const k=chessKing(b,color);return k<0||chessAttacked(b,k,color==="w"?"b":"w")}
+function chessPseudo(b,from,rights,ep){
+ const p=b[from],color=chessColor(p),r=from>>3,c=from&7,out=[],enemy=color==="w"?"b":"w",add=(rr,cc,extra={})=>{if(chessInside(rr,cc))out.push({from,to:rr*8+cc,...extra})};
+ if(!p)return out;
+ const type=p.toLowerCase();
+ if(type==="p"){
+  const d=color==="w"?-1:1,start=color==="w"?6:1,last=color==="w"?0:7;
+  if(chessInside(r+d,c)&&!chessAt(b,r+d,c)){add(r+d,c,r+d===last?{promotion:true}:{});if(r===start&&!chessAt(b,r+2*d,c))add(r+2*d,c,{double:true})}
+  for(const dc of [-1,1]){const target=chessAt(b,r+d,c+dc);if(target&&chessColor(target)===enemy)add(r+d,c+dc,r+d===last?{promotion:true}:{});else if(ep===((r+d)*8+c+dc))add(r+d,c+dc,{ep:true})}
+ }else if(type==="n"){
+  for(const[dr,dc]of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){const t=chessAt(b,r+dr,c+dc);if(chessInside(r+dr,c+dc)&&(!t||chessColor(t)===enemy))add(r+dr,c+dc)}
+ }else if(type==="k"){
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc){const t=chessAt(b,r+dr,c+dc);if(chessInside(r+dr,c+dc)&&(!t||chessColor(t)===enemy))add(r+dr,c+dc)}
+  if(color==="w"&&from===60&&!chessInCheck(b,"w")){
+   if(rights.K&&!b[61]&&!b[62]&&b[63]==="R"&&!chessAttacked(b,61,"b")&&!chessAttacked(b,62,"b"))add(6,6,{castle:"K"});
+   if(rights.Q&&!b[59]&&!b[58]&&!b[57]&&b[56]==="R"&&!chessAttacked(b,59,"b")&&!chessAttacked(b,58,"b"))add(7,2,{castle:"Q"});
+  }
+  if(color==="b"&&from===4&&!chessInCheck(b,"b")){
+   if(rights.k&&!b[5]&&!b[6]&&b[7]==="r"&&!chessAttacked(b,5,"w")&&!chessAttacked(b,6,"w"))add(0,6,{castle:"k"});
+   if(rights.q&&!b[3]&&!b[2]&&!b[1]&&b[0]==="r"&&!chessAttacked(b,3,"w")&&!chessAttacked(b,2,"w"))add(0,2,{castle:"q"});
+  }
+ }else{
+  const dirs=type==="b"?[[-1,-1],[-1,1],[1,-1],[1,1]]:type==="r"?[[-1,0],[1,0],[0,-1],[0,1]]:[[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]];
+  for(const[dr,dc]of dirs){let nr=r+dr,nc=c+dc;while(chessInside(nr,nc)){const t=chessAt(b,nr,nc);if(!t)add(nr,nc);else{if(chessColor(t)===enemy)add(nr,nc);break}nr+=dr;nc+=dc}}
+ }
+ return out;
+}
+function chessApply(b,move){
+ const next=b.slice(),p=next[move.from],target=next[move.to];next[move.from]="";next[move.to]=move.promotion?(p==="P"?"Q":"q"):p;
+ if(move.ep)next[move.to+(p==="P"?8:-8)]="";
+ if(move.castle==="K"){next[63]="";next[61]="R"}if(move.castle==="Q"){next[56]="";next[59]="R"}
+ if(move.castle==="k"){next[7]="";next[5]="r"}if(move.castle==="q"){next[0]="";next[3]="r"}
+ return {board:next,captured:target};
+}
+function chessLegal(b,color,rights,ep){
+ const out=[];for(let i=0;i<64;i++)if(chessColor(b[i])===color)for(const m of chessPseudo(b,i,rights,ep)){const moved=chessApply(b,m);if(!chessInCheck(moved.board,color))out.push(m)}
+ return out;
+}
+function chessEval(b){let v=0;for(let i=0;i<64;i++){const p=b[i];if(!p)continue;const val=chessValue[p.toLowerCase()]||0;v+=(chessColor(p)==="b"?val:-val);if("pnbrq".includes(p.toLowerCase())){const r=i>>3,c=i&7,center=7-Math.abs(3.5-r)-Math.abs(3.5-c);v+=(chessColor(p)==="b"?1:-1)*center*2}}return v}
+function chessUpdateRights(rights,m,before){
+ const r={...rights},p=before[m.from],captured=before[m.to];
+ if(p==="K")r.K=r.Q=false;if(p==="k")r.k=r.q=false;
+ if(m.from===63||captured==="R")r.K=false;if(m.from===56||captured==="R")r.Q=false;
+ if(m.from===7||captured==="r")r.k=false;if(m.from===0||captured==="r")r.q=false;
+ return r;
+}
+function chessCommit(move){
+ const before=chess.board,applied=chessApply(before,move),p=before[move.from];
+ chess.rights=chessUpdateRights(chess.rights,move,before);
+ chess.ep=p.toLowerCase()==="p"&&Math.abs(move.to-move.from)===16?(move.from+move.to)>>1:null;
+ chess.board=applied.board;chess.turn=chess.turn==="w"?"b":"w";chess.selected=-1;chess.moves=[];
+ const legal=chessLegal(chess.board,chess.turn,chess.rights,chess.ep),check=chessInCheck(chess.board,chess.turn);
+ if(!legal.length){chess.over=true;chess.result=check?(chess.turn==="b"?"🏆 كش مات! فزت بالشطرنج.":"الكمبيوتر فاز بكش مات."):"تعادل — حالة جمود."}
+ drawChess();
+ if(!chess.over&&chess.turn==="b"){status("الكمبيوتر يفكر…");setTimeout(chessCpu,380)}
+ else if(!chess.over)status(check?"كش! دورك الأبيض — احمِ الملك.":"دورك الأبيض.");
+}
+function initChess(){
+ chess={board:chessStart(),turn:"w",rights:{K:true,Q:true,k:true,q:true},ep:null,selected:-1,moves:[],over:false,result:""};
+ drawChess();status("أنت الأبيض. اختر قطعة ثم خانة قانونية. قواعد الشطرنج الأساسية مفعّلة.");
+}
+function drawChess(){
+ const root=board();root.className="arcade-board chess-board";
+ for(let i=0;i<64;i++){const r=i>>3,c=i&7,b=document.createElement("button"),p=chess.board[i];b.className="chess-square "+((r+c)%2?"dark":"light")+(chess.selected===i?" selected":"")+(chess.moves.some(m=>m.to===i)?" legal":"");b.setAttribute("aria-label","خانة "+(r+1)+","+(c+1));if(p){const span=document.createElement("span");span.className="chess-piece "+(chessColor(p)==="w"?"white":"black");span.textContent=chessGlyph[p];b.append(span)}b.disabled=chess.over;b.onclick=()=>chessTap(i);root.append(b)}
+ if(chess.over)status(chess.result);
+}
+function chessTap(i){
+ if(chess.over||chess.turn!=="w")return;
+ const chosen=chess.moves.find(m=>m.to===i);
+ if(chosen){chessCommit(chosen);return}
+ if(chessColor(chess.board[i])==="w"){chess.selected=i;chess.moves=chessLegal(chess.board,"w",chess.rights,chess.ep).filter(m=>m.from===i);drawChess();status(chess.moves.length?"اختر خانة مميزة لنقل القطعة.":"لا توجد حركة قانونية لهذه القطعة.");}
+ else{chess.selected=-1;chess.moves=[];drawChess()}
+}
+function chessCpu(){
+ if(!chess||chess.over||chess.turn!=="b")return;
+ const moves=chessLegal(chess.board,"b",chess.rights,chess.ep);if(!moves.length)return;
+ let best=moves[0],bestScore=-Infinity;
+ for(const m of moves){
+  const first=chessApply(chess.board,m),rights=chessUpdateRights(chess.rights,m,chess.board),ep=chess.board[m.from]?.toLowerCase()==="p"&&Math.abs(m.to-m.from)===16?(m.from+m.to)>>1:null;
+  const replies=chessLegal(first.board,"w",rights,ep);let score=replies.length?Infinity:chessEval(first.board);
+  for(const reply of replies){const second=chessApply(first.board,reply),v=chessEval(second.board);if(v<score)score=v}
+  score=-score+(first.captured?(chessValue[first.captured.toLowerCase()]||0)*.12:0);
+  if(score>bestScore){bestScore=score;best=m}
+ }
+ chessCommit(best);
+}
+
+window.DictatorExtraGames={supports:m=>["chess","checkers","domino","uno","tug","quiz"].includes(m),start,reset,stop};
 })();
