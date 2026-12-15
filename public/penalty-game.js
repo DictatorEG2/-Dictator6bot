@@ -1,4 +1,6 @@
-const resolvePenalty=(shot,dive)=>({goal:shot!==dive,shot,dive});\nconst nextShooter=current=>current===1?2:1;\nconst isWinner=(score,target=3)=>score>=target;
+const resolvePenalty=(shot,dive)=>({goal:shot!==dive,shot,dive});
+const nextShooter=current=>current===1?2:1;
+const isWinner=(score,target=3)=>score>=target;
 (() => {
 "use strict";
 const W=480,H=720,$=id=>document.getElementById(id);
