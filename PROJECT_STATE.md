@@ -111,3 +111,10 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - Improved XO feedback with a short computer-turn pause, input locking while the computer responds, depth-aware minimax scoring, and a persistent per-session score counter.
 - Automated CI and a real Telegram WebView smoke test are still required. Do not claim production readiness until the preview is tested on mobile with two Telegram accounts.
 - No production deployment, merge, D1 schema change, paid service, or external asset dependency was introduced.
+
+
+## Mini App games added — 2026-12-15
+- Added three new 2D Mini App games on the development branch: Water Sort (tube sorting puzzle), Penalty Shootout (directional kicks against a goalkeeper with a five-round score), and Air Hockey (touch-controlled paddle and puck against a simple computer opponent).
+- Added original local SVG catalogue artwork and responsive game UI. No external game assets, paid services, new secrets, D1 schema changes, or production deployment.
+- These games are implemented as local single-player arcade modes; they do not claim online multiplayer or persistent scores.
+- Verify each game on the Cloudflare PR preview and in Telegram WebView before release; CI does not prove touch behavior on physical devices.
