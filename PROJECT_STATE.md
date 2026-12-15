@@ -76,7 +76,7 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 - Existing preview URL remains: `https://b1cd1559-dictator6bot.dictatoreg.workers.dev`.
 - Home screen has now been redesigned with a restrained navy/blue-green palette, responsive cards, simplified copy, and clearer status labels.
 - Removed emoji-only catalogue icons and added ten original SVG illustrations under `public/games/`.
-- The Mini App catalogue now has playable entry points for all 13 listed games: Snakes and Ladders (server-authoritative 2–4 player rooms), XO, Connect Four, Memory, Water Sort, Penalty Shootout, Air Hockey, Chess, Checkers, Dominoes, UNO, Tug of War, and Quiz.
+- The Mini App catalogue now has playable entry points for all 21 listed games: Snakes and Ladders (server-authoritative 2–4 player rooms), XO, Connect Four, Memory, Water Sort, Penalty Shootout, Air Hockey, Chess, Checkers, Dominoes, UNO, Tug of War, and Quiz.
 - Except for Snakes and Ladders, these are local single-player/versus-computer modes; they do not yet claim online multiplayer, cloud saves, or persistent Mini App scores.
 - Existing game launch, Telegram initData validation, Worker routing, and D1 binding were preserved.
 - The Mini App catalogue is a distinct surface from Telegram inline-keyboard games. A game is not complete in the Mini App until its actual graphical board, rules/actions, and multiplayer behavior where applicable are implemented and tested.
@@ -132,7 +132,7 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - Dominoes and UNO are two-player local-vs-computer implementations; they are not Telegram multiplayer rooms.
 - Added responsive board/card styling, a depth-limited alpha-beta opponent for Connect Four, stricter UNO Wild Draw Four/draw-card handling, and a pass action for blocked Domino turns.
 - Added an automated smoke test that loads each new game mode and verifies initial board rendering. This smoke test does not replace full move-by-move gameplay testing.
-- The catalogue currently exposes 13 playable entry points. Only Snakes and Ladders has server-authoritative multiplayer rooms; the other 12 modes are local.
+- The catalogue currently exposes 21 playable entry points. Only Snakes and Ladders has server-authoritative multiplayer rooms; the other 20 modes are local.
 - No production deployment, PR merge, D1 migration, new secret, paid service, or external game asset was introduced.
 - Remaining release gate: CI must pass, then each game must be manually tested in the Cloudflare preview and Telegram Android WebView. Do not claim physical-device verification until performed.
 
@@ -152,3 +152,11 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - The Snakes and Ladders host-start and duplicate-roll fixes are in the same development branch.
 
 - Cloudflare's latest PR comment reports the newer preview build as Skipped / Not deployed (commit 90b975f). The last confirmed deployed preview is still the older commit 3e3d5b6 at https://b71b7468-dictator6bot.dictatoreg.workers.dev; it does not contain the latest gameplay and Snakes fixes.
+
+
+## Eight additional 2D arcade games — 2026-12-15
+- Added original 2D canvas games: Dark Forest Flight (BADLAND-inspired), Stickman Hook, Cut the Rope, Geometry Run, Doodle Jump, Territory Capture (Paper.io-inspired), Knife Hit, and Fruit Slice.
+- Each game has its own input and game loop: tap-to-fly, rope swing/release, rope cutting and candy physics, timed jumping, platform bouncing, territory trail/capture, rotating target knife throws, and swipe-based fruit slicing with bombs.
+- Added eight original local SVG catalogue illustrations and responsive touch-first canvas styling. No copied commercial game art, external game assets, paid services, or 3D rendering.
+- Added smoke tests for all eight game initializers and included the action-game source in CI syntax checks.
+- All eight are local arcade modes; none claims online multiplayer or cloud score persistence.
