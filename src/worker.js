@@ -52,7 +52,7 @@ async function handleStickerAdmin(env,m){
  const creator=String(m.from?.username||"").replace(/^@/,"").toLowerCase();
  if(creator!==String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase())return false;
  const raw=String(m.caption||m.text||"").trim();
- const match=raw.match(/^(?:\\/)?(?:ملصق|sticker)\\s+(فوز|خسارة|خساره|تعادل|win|loss|draw)$/i);
+ const match=raw.match(/^(?:\/)?(?:ملصق|sticker)\s+(فوز|خسارة|خساره|تعادل|win|loss|draw)$/i);
  if(!match)return false;
  const keys={فوز:"win",خسارة:"loss",خساره:"loss",تعادل:"draw",win:"win",loss:"loss",draw:"draw"};
  const key=keys[match[1].toLowerCase()];
