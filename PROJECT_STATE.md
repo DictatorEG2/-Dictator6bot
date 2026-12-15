@@ -140,7 +140,7 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 ## Snakes room launch fixes — 2026-12-15
 - Fixed the server response shape: game views now include hostId, which the frontend needs to show the host-only Start button. Previously the host could create a room but never receive the start control.
 - Locked the dice action during the network request and token animation, then re-enabled it after completion; background room polling remains paused during the action.
-- Latest CI on code commit 39041c97e3dd05d683c1690e9dcdd8e52ac92f0d passed: npm install, npm run check, and npm test.
+- Latest CI on code commit e962b04f4534237215bbd669d51fe343451717f4 passed: npm install, npm run check, and npm test.
 - The last confirmed Cloudflare preview deployment in the PR comment is commit 3e3d5b6; it predates the hostId/dice-lock fixes. Do not describe that preview as containing the latest fixes until Cloudflare reports a deployment for the current head.
 
 
@@ -160,3 +160,6 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - Added eight original local SVG catalogue illustrations and responsive touch-first canvas styling. No copied commercial game art, external game assets, paid services, or 3D rendering.
 - Added smoke tests for all eight game initializers and included the action-game source in CI syntax checks.
 - All eight are local arcade modes; none claims online multiplayer or cloud score persistence.
+
+- The latest CI run also passed both action-game initializer smoke tests and the extra board/card game smoke tests.
+- The current preview deployment has not advanced beyond commit 2556feb; it predates the action-game catalogue integration and later Snakes invitation fixes.
