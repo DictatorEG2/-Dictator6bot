@@ -1,12 +1,13 @@
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
-let mode="",chess=null,checkBoard=[],checkSelected=-1,checkMoves=[],domino=null,uno=null,tug=null,quiz=null,tugTimer=0,unoTimer=0;
+let mode="",extraEpoch=0,chess=null,checkBoard=[],checkSelected=-1,checkMoves=[],domino=null,uno=null,tug=null,quiz=null,tugTimer=0,unoTimer=0;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const status=s=>{$("arcade-status").textContent=s};
 const board=()=>{$("arcade-board").innerHTML="";return $("arcade-board")};
+function later(fn,delay){const epoch=extraEpoch;return setTimeout(()=>{if(epoch===extraEpoch)fn()},delay)}
 function start(next){stop();mode=next;if(next==="chess")initChess();if(next==="checkers")initCheckers();if(next==="domino")initDomino();if(next==="uno")initUno();if(next==="tug")initTug();if(next==="quiz")initQuiz()}
-function stop(){if(tugTimer)clearInterval(tugTimer);if(unoTimer)clearTimeout(unoTimer);tugTimer=unoTimer=0}
+function stop(){extraEpoch++;if(tugTimer)clearInterval(tugTimer);if(unoTimer)clearTimeout(unoTimer);tugTimer=unoTimer=0}
 function reset(){start(mode)}
 function checkLegal(b,side,from=null){
  const out=[],dirs=side==="r"?[-1]:[1],kingDirs=[-1,1],rows=from===null?Array.from({length:64},(_,i)=>i):[from];
@@ -30,7 +31,7 @@ function checkTap(i){
   const move=checkMoves.find(m=>m[1]===i),p=checkBoard[move[0]];checkBoard[i]=p;checkBoard[move[0]]="";if(move[2]!==undefined)checkBoard[move[2]]="";
   if(p==="r"&&i<8)checkBoard[i]="R";checkSelected=-1;checkMoves=[];
   if(!checkBoard.some(x=>x.toLowerCase()==="b")||!checkLegal(checkBoard,"b").length){drawCheckers();status("🏆 فزت! لم تعد للكمبيوتر حركة قانونية.");return}
-  drawCheckers();status("الكمبيوتر يفكر…");setTimeout(checkCpu,420);return;
+  drawCheckers();status("الكمبيوتر يفكر…");later(checkCpu,420);return;
  }
  if(checkBoard[i]?.toLowerCase()==="r"){
   const all=checkLegal(checkBoard,"r"),moves=all.filter(m=>m[0]===i);
@@ -52,9 +53,9 @@ function initDomino(){
 function drawDomino(){
  const root=board();root.className="arcade-board domino-board";
  const ends=domino.chain.length?'<div class="domino-ends"><b>الطرف الأيسر: '+domino.chain[0][0]+'</b><b>الطرف الأيمن: '+domino.chain.at(-1)[1]+'</b></div>':"";
- root.innerHTML='<div class="domino-opponent">الكمبيوتر · '+domino.cpu.length+' قطع متبقية</div><div class="domino-chain">'+(domino.chain.map(t=>'<span class="domino-tile">'+tile(t)+'</span>').join("")||'<span class="domino-empty">ابدأ السلسلة بقطعة من يدك</span>')+'</div>'+ends+'<div class="domino-hand-label">يدك · '+domino.hand.length+' قطع</div><div class="domino-hand">'+domino.hand.map((t,i)=>'<button type="button" class="domino-tile '+(i===domino.selected?"selected":"")+'" data-tile="'+i+'">'+tile(t)+'</button>').join("")+'</div><div class="domino-actions"><button id="domino-left" '+(domino.selected<0?"disabled":"")+'>وضع يسار</button><button id="domino-right" '+(domino.selected<0?"disabled":"")+'>وضع يمين</button><button id="domino-draw" '+(domino.selected>=0||!domino.stock.length?"disabled":"")+'>سحب قطعة ('+domino.stock.length+')</button></div>';
+ root.innerHTML='<div class="domino-opponent">الكمبيوتر · '+domino.cpu.length+' قطع متبقية</div><div class="domino-chain">'+(domino.chain.map(t=>'<span class="domino-tile">'+tile(t)+'</span>').join("")||'<span class="domino-empty">ابدأ السلسلة بقطعة من يدك</span>')+'</div>'+ends+'<div class="domino-hand-label">يدك · '+domino.hand.length+' قطع</div><div class="domino-hand">'+domino.hand.map((t,i)=>'<button type="button" class="domino-tile '+(i===domino.selected?"selected":"")+'" data-tile="'+i+'">'+tile(t)+'</button>').join("")+'</div><div class="domino-actions"><button id="domino-left" '+(domino.selected<0?"disabled":"")+'>وضع يسار</button><button id="domino-right" '+(domino.selected<0?"disabled":"")+'>وضع يمين</button><button id="domino-draw" '+(domino.selected>=0||!domino.stock.length?"disabled":"")+'>سحب قطعة ('+domino.stock.length+')</button><button id="domino-pass" '+(domino.selected>=0||domino.stock.length||domino.hand.some(t=>canDomino(t,"left")||canDomino(t,"right"))?"disabled":"")+'>تمرير الدور</button></div>';
  root.querySelectorAll("[data-tile]").forEach(b=>b.onclick=()=>{domino.selected=Number(b.dataset.tile);drawDomino()});
- $("domino-left").onclick=()=>playDomino("left");$("domino-right").onclick=()=>playDomino("right");$("domino-draw").onclick=drawDominoTile;
+ $("domino-left").onclick=()=>playDomino("left");$("domino-right").onclick=()=>playDomino("right");$("domino-draw").onclick=drawDominoTile;$("domino-pass").onclick=passDomino;
 }
 function canDomino(t,side){if(!domino.chain.length)return true;return side==="left"?t.includes(domino.chain[0][0]):t.includes(domino.chain.at(-1)[1])}
 function playDomino(side){
@@ -62,8 +63,9 @@ function playDomino(side){
  if(!domino.chain.length){domino.chain.push(t)}else if(side==="left"&&canDomino(t,side)){if(t[0]===domino.chain[0][0])t.reverse();domino.chain.unshift(t)}else if(side==="right"&&canDomino(t,side)){if(t[1]===domino.chain.at(-1)[1])t.reverse();domino.chain.push(t)}else{status("هذه القطعة لا تطابق الطرف المختار.");return}
  domino.hand.splice(domino.selected,1);domino.selected=-1;
  if(!domino.hand.length){domino.over=true;drawDomino();status("🏆 فزت بالدومينو!");return}
- drawDomino();status("الكمبيوتر يلعب…");setTimeout(dominoCpu,450);
+ drawDomino();status("الكمبيوتر يلعب…");later(dominoCpu,450);
 }
+function passDomino(){if(domino.over||domino.stock.length||domino.hand.some(t=>canDomino(t,"left")||canDomino(t,"right")))return;status("مررت الدور — الكمبيوتر يلعب.");later(dominoCpu,350)}
 function drawDominoTile(){
  if(domino.over||domino.selected>=0)return;
  while(domino.stock.length){const t=domino.stock.pop();domino.hand.push(t);if(canDomino(t,"left")||canDomino(t,"right"))break}
@@ -95,7 +97,7 @@ function drawUno(){
 }
 function takeUnoCard(player){if(!uno.deck.length){if(uno.discard.length>1){const top=uno.discard.pop();uno.deck=shuffle(uno.discard.splice(0));uno.discard=[top]}else return null}const card=uno.deck.pop();(player==="player"?uno.hand:uno.cpu).push(card);return card}
 function playUno(i){
- if(uno.over||uno.turn!=="player")return;const c=uno.hand[i];if(!c||!unoPlayable(c)){status("هذه البطاقة لا تطابق اللون أو الرقم.");return}
+ if(uno.over||uno.turn!=="player")return;if(uno.pendingWild>=0){status("اختر لون البطاقة البرية أولًا.");return}const c=uno.hand[i];if(!c||!unoPlayable(c)){status("هذه البطاقة لا تطابق اللون أو الرقم.");return}
  if(c.c==="wild"){uno.pendingWild=i;status("اختر لون البطاقة البرية من الأزرار.");return}
  applyUno(i,c.c);
 }
@@ -106,16 +108,16 @@ function applyUno(index,color){
  if(c.v==="+2"){takeUnoCard("cpu");takeUnoCard("cpu")}
  if(c.v==="+4"){for(let i=0;i<4;i++)takeUnoCard("cpu")}
  if(["skip","reverse","+2","+4"].includes(c.v)){uno.turn="player";drawUno();status("بطاقة حركة! الكمبيوتر تخطّى دوره.");return}
- uno.turn="cpu";drawUno();status("الكمبيوتر يفكر…");unoTimer=setTimeout(cpuUno,500);
+ uno.turn="cpu";drawUno();status("الكمبيوتر يفكر…");unoTimer=later(cpuUno,500);
 }
-function drawUnoCard(){if(uno.turn!=="player"||uno.over)return;if(uno.hand.some(unoPlayable)){status("لديك بطاقة صالحة للعب — لا تحتاج إلى السحب.");return}takeUnoCard("player");uno.turn="cpu";drawUno();status("سحبت بطاقة. دور الكمبيوتر.");unoTimer=setTimeout(cpuUno,500)}
+function drawUnoCard(){if(uno.turn!=="player"||uno.over)return;if(uno.pendingWild>=0){status("اختر لون البطاقة البرية أولًا.");return}if(uno.hand.some(unoPlayable)){status("لديك بطاقة صالحة للعب — لا تحتاج إلى السحب.");return}takeUnoCard("player");uno.turn="cpu";drawUno();status("سحبت بطاقة. دور الكمبيوتر.");unoTimer=later(cpuUno,500)}
 function cpuUno(){
  if(uno.over)return;const i=uno.cpu.findIndex(c=>c.c==="wild"||c.c===uno.color||c.v===uno.discard.at(-1).v);
  if(i<0){takeUnoCard("cpu");uno.turn="player";drawUno();status("الكمبيوتر سحب بطاقة. دورك.");return}
  const c=uno.cpu.splice(i,1)[0];uno.discard.push(c);uno.color=c.c==="wild"?unoColors[Math.floor(Math.random()*4)]:c.c;
  if(!uno.cpu.length){uno.over=true;drawUno();status("الكمبيوتر فاز في أونو.");return}
  if(c.v==="+2")for(let n=0;n<2;n++)takeUnoCard("player");if(c.v==="+4")for(let n=0;n<4;n++)takeUnoCard("player");
- if(["skip","reverse","+2","+4"].includes(c.v)){uno.turn="cpu";drawUno();status("الكمبيوتر لعب بطاقة حركة وتجاوز دورك.");unoTimer=setTimeout(cpuUno,500);return}
+ if(["skip","reverse","+2","+4"].includes(c.v)){uno.turn="cpu";drawUno();status("الكمبيوتر لعب بطاقة حركة وتجاوز دورك.");unoTimer=later(cpuUno,500);return}
  uno.turn="player";drawUno();status("الكمبيوتر لعب "+unoLabel(c)+" — اللون "+unoColorName[uno.color]+". دورك.");
 }
 function initTug(){
@@ -233,7 +235,7 @@ function chessCommit(move){
  const legal=chessLegal(chess.board,chess.turn,chess.rights,chess.ep),check=chessInCheck(chess.board,chess.turn);
  if(!legal.length){chess.over=true;chess.result=check?(chess.turn==="b"?"🏆 كش مات! فزت بالشطرنج.":"الكمبيوتر فاز بكش مات."):"تعادل — حالة جمود."}
  drawChess();
- if(!chess.over&&chess.turn==="b"){status("الكمبيوتر يفكر…");setTimeout(chessCpu,380)}
+ if(!chess.over&&chess.turn==="b"){status("الكمبيوتر يفكر…");later(chessCpu,380)}
  else if(!chess.over)status(check?"كش! دورك الأبيض — احمِ الملك.":"دورك الأبيض.");
 }
 function initChess(){
