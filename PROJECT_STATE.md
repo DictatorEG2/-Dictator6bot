@@ -134,3 +134,10 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - The catalogue currently exposes 13 playable entry points. Only Snakes and Ladders has server-authoritative multiplayer rooms; the other 12 modes are local.
 - No production deployment, PR merge, D1 migration, new secret, paid service, or external game asset was introduced.
 - Remaining release gate: CI must pass, then each game must be manually tested in the Cloudflare preview and Telegram Android WebView. Do not claim physical-device verification until performed.
+
+
+## Snakes room launch fixes — 2026-12-15
+- Fixed the server response shape: game views now include hostId, which the frontend needs to show the host-only Start button. Previously the host could create a room but never receive the start control.
+- Locked the dice action during the network request and token animation, then re-enabled it after completion; background room polling remains paused during the action.
+- Latest CI on commit 11f85ed7d2c3c3e4c4bff29ebb285f9af279f537 passed: npm install, npm run check, and npm test.
+- The last confirmed Cloudflare preview deployment in the PR comment is commit 3e3d5b6; it predates the hostId/dice-lock fixes. Do not describe that preview as containing the latest fixes until Cloudflare reports a deployment for the current head.
