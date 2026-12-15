@@ -133,11 +133,11 @@ function connectFindMove(mark){
 $("arcade-reset").onclick=resetArcade;
 const closeArcade=()=>{$("arcade-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
 $("arcade-back").onclick=closeArcade;$("arcade-home").onclick=closeArcade;
-\ndocument.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("click",()=>{
+document.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("click",()=>{
  const selected=card.dataset.game;
  if(selected==="xo"){showLocalXo();return}
  if(selected==="snakes"){createSnakesRoom();return}
- 
+ if(selected==="memory"||selected==="connect4"){openArcade(selected);return}
  notice("اللعبة دي ضمن خطة التطوير، ولسه مش متاحة للتجربة.");
 }));
 init();setInterval(()=>{if(game&&game.status!=="finished"&&!isAnimating&&!rollPending)refresh().catch(()=>{})},3500);
