@@ -350,10 +350,12 @@ async function message(env,m){
  if(!m.chat||!m.from||m.from.is_bot)return;
  if(m.chat.type==="private"){
   const raw=String(m.text||"").trim();
+  const fullText=normalizeArabic(raw);
   let command=raw.split(" ")[0].split("@")[0];
   if(command.startsWith("/"))command=command.slice(1);
   command=normalizeArabic(command);
-  if(["start","play","العب","يلا نلعب","ابدأ اللعب","العاب","الالعاب","games"].includes(command))return menu(env,m.chat.id);
+  const playTriggers=["start","play","العب","يلا نلعب","ابدأ اللعب","العاب","الالعاب","games"];
+  if(playTriggers.includes(command)||playTriggers.includes(fullText))return menu(env,m.chat.id);
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
   if(!creator)return;
   const handled=await handleAiTraining(env,m);
