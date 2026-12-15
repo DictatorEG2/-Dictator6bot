@@ -140,7 +140,7 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 ## Snakes room launch fixes — 2026-12-15
 - Fixed the server response shape: game views now include hostId, which the frontend needs to show the host-only Start button. Previously the host could create a room but never receive the start control.
 - Locked the dice action during the network request and token animation, then re-enabled it after completion; background room polling remains paused during the action.
-- Latest CI on commit 11f85ed7d2c3c3e4c4bff29ebb285f9af279f537 passed: npm install, npm run check, and npm test.
+- Latest CI on code commit 39041c97e3dd05d683c1690e9dcdd8e52ac92f0d passed: npm install, npm run check, and npm test.
 - The last confirmed Cloudflare preview deployment in the PR comment is commit 3e3d5b6; it predates the hostId/dice-lock fixes. Do not describe that preview as containing the latest fixes until Cloudflare reports a deployment for the current head.
 
 
@@ -150,3 +150,5 @@ SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
 - UNO now restricts Wild Draw Four when a matching-color card is held and allows a playable card drawn by the player to be played immediately.
 - Domino now exposes a pass action only when the stock is empty and the player has no legal placement.
 - The Snakes and Ladders host-start and duplicate-roll fixes are in the same development branch.
+
+- Cloudflare's latest PR comment reports the newer preview build as Skipped / Not deployed (commit 90b975f). The last confirmed deployed preview is still the older commit 3e3d5b6 at https://b71b7468-dictator6bot.dictatoreg.workers.dev; it does not contain the latest gameplay and Snakes fixes.
