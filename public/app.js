@@ -87,7 +87,7 @@ let waterTubes=[],waterSelected=-1,waterLevel=1,waterMoves=0,waterHistory=[],pen
 const memoryFaces=["🌙","⭐","⚡","💎","🔥","🍀","🎯","🧩","🎵","🪐","🦊","🐼"];
 function openArcade(mode){
  arcadeMode=mode; $("welcome").classList.add("hidden");$("game-panel").classList.add("hidden");$("local-panel").classList.add("hidden");$("arcade-panel").classList.remove("hidden");
- $("arcade-title").textContent=({memory:"لعبة الذاكرة",connect4:"أربعة على التوالي",watersort:"ترتيب السوائل",penalty:"ضربات الجزاء",airhockey:"هوكي الطاولة",checkers:"الداما",domino:"الدومينو",uno:"أونو",tug:"شد الحبل",quiz:"تحدي المعلومات"})[mode]||"لعبة جديدة";$("arcade-mode-pill").textContent=({memory:"تحدي فردي",connect4:"ضد الكمبيوتر",watersort:"ألغاز بمراحل",penalty:"ضد الكمبيوتر",airhockey:"ضد الكمبيوتر",checkers:"ضد الكمبيوتر",domino:"ضد الكمبيوتر",uno:"ضد الكمبيوتر",tug:"ضد الكمبيوتر",quiz:"تحدي فردي"})[mode]||"لعب سريع";resetArcade();
+ $("arcade-title").textContent=({memory:"لعبة الذاكرة",connect4:"أربعة على التوالي",watersort:"ترتيب السوائل",penalty:"ضربات الجزاء",airhockey:"هوكي الطاولة",chess:"الشطرنج",checkers:"الداما",domino:"الدومينو",uno:"أونو",tug:"شد الحبل",quiz:"تحدي المعلومات"})[mode]||"لعبة جديدة";$("arcade-mode-pill").textContent=({memory:"تحدي فردي",connect4:"ضد الكمبيوتر",watersort:"ألغاز بمراحل",penalty:"ضد الكمبيوتر",airhockey:"ضد الكمبيوتر",chess:"ضد الكمبيوتر",checkers:"ضد الكمبيوتر",domino:"ضد الكمبيوتر",uno:"ضد الكمبيوتر",tug:"ضد الكمبيوتر",quiz:"تحدي فردي"})[mode]||"لعب سريع";resetArcade();
 }
 function resetArcade(){
  if(airFrame)cancelAnimationFrame(airFrame);airFrame=0;airState=null;
@@ -313,7 +313,7 @@ document.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("cl
  const selected=card.dataset.game;
  if(selected==="xo"){showLocalXo();return}
  if(selected==="snakes"){createSnakesRoom();return}
- if(["memory","connect4","watersort","penalty","airhockey","checkers","domino","uno","tug","quiz"].includes(selected)){openArcade(selected);return}
+ if(["memory","connect4","watersort","penalty","airhockey","chess","checkers","domino","uno","tug","quiz"].includes(selected)){openArcade(selected);return}
  notice("اللعبة دي ضمن خطة التطوير، ولسه مش متاحة للتجربة.");
 }));
 init();setInterval(()=>{if(game&&game.status!=="finished"&&!isAnimating&&!rollPending)refresh().catch(()=>{})},3500);
