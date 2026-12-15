@@ -1,5 +1,24 @@
 # PROJECT STATE — Dictator6bot
 
+## Current approved direction — 2026-12-16 (supersedes all earlier Mini App plans)
+- **No Mini App, no Telegram Web App, no external game website, and no web-game frontend.** The user explicitly cancelled the Mini App direction.
+- All game entry points, boards, moves, invitations, and results must work inside ordinary Telegram chats/groups using Telegram Bot API messages and inline keyboard buttons.
+- Keep Cloudflare Workers as the bot runtime and Cloudflare D1 as its existing database.
+- The actual Cloudflare deployment branch is `feature/group-games-v1`. Do not target `main` for this work.
+- Root `/العب` and `/play` menu: play against Dictator, play against a friend, and game explanations.
+- Friend challenge flow: select a game, reply to the target player's Telegram message with the game name, then the target accepts or declines the invitation.
+- Preserve existing Telegram game engines, scoring, group play, AI, and bot behavior. Do not silently remove game engines or database data.
+- The old Mini App implementation and its static frontend have been removed from the deployment path; any game that existed only in that frontend must be ported to Telegram chat before being considered available.
+- No production deployment has been performed by this update. Keep `main` untouched.
+
+## Project boundaries
+- Standalone Telegram group-games bot in this repository.
+- No Tomvia or Dictator_gram code, integration, deletion, replacement, or modification.
+- Runtime: Cloudflare Workers + the existing D1 database. Free-tier services only; no R2, VPS, or paid service.
+- Never commit Telegram tokens, webhook secrets, or Cloudflare credentials.
+
+# PROJECT STATE — Dictator6bot
+
 ## Project boundaries
 - Standalone Telegram group-games bot in this repository.
 - No Tomvia or Dictator_gram code, integration, deletion, replacement, or modification.
