@@ -81,7 +81,59 @@ $("local-reset").onclick=resetXo;
 const backFromXo=()=>{$("local-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
 $("local-back").onclick=backFromXo;$("local-back-home").onclick=backFromXo;
 
-document.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("click",()=>{
+
+let arcadeMode="",memoryDeck=[],memoryOpen=[],memoryMatched=0,memoryLock=false,connectBoard=Array(42).fill(""),connectTurn="P",connectOver=false;
+const memoryFaces=["🌙","⭐","⚡","💎","🔥","🍀","🎯","🧩","🎵","🪐","🦊","🐼"];
+function openArcade(mode){
+ arcadeMode=mode; $("welcome").classList.add("hidden");$("game-panel").classList.add("hidden");$("local-panel").classList.add("hidden");$("arcade-panel").classList.remove("hidden");
+ $("arcade-title").textContent=mode==="memory"?"لعبة الذاكرة":"أربعة على التوالي";resetArcade();
+}
+function resetArcade(){
+ memoryOpen=[];memoryMatched=0;memoryLock=false;connectBoard=Array(42).fill("");connectTurn="P";connectOver=false;
+ $("arcade-status").textContent=arcadeMode==="memory"?"اكشف البطاقات وطابق الأزواج الـ12.":"أوصل أربعة أقراص متتالية قبل الكمبيوتر.";
+ if(arcadeMode==="memory"){memoryDeck=[...memoryFaces,...memoryFaces].sort(()=>Math.random()-.5).map((face,id)=>({face,id,matched:false}));drawMemory()}else drawConnect();
+}
+function drawMemory(){
+ const board=$("arcade-board");board.className="arcade-board memory-board";board.innerHTML="";
+ memoryDeck.forEach((card,index)=>{const b=document.createElement("button");b.type="button";b.className="memory-card"+(card.matched?" matched":"")+(memoryOpen.includes(index)?" revealed":"");b.textContent=card.matched||memoryOpen.includes(index)?card.face:"?";b.disabled=card.matched||memoryLock||memoryOpen.includes(index);b.setAttribute("aria-label",card.matched||memoryOpen.includes(index)?card.face:"بطاقة مخفية");b.onclick=()=>flipMemory(index);board.append(b)});
+}
+function flipMemory(index){
+ if(memoryLock||memoryDeck[index].matched||memoryOpen.includes(index))return;
+ memoryOpen.push(index);drawMemory();
+ if(memoryOpen.length===2){const [a,b]=memoryOpen;if(memoryDeck[a].face===memoryDeck[b].face){memoryDeck[a].matched=memoryDeck[b].matched=true;memoryMatched+=1;memoryOpen=[];drawMemory();if(memoryMatched===12)$("arcade-status").textContent="ممتاز! أكملت كل الأزواج 🎉"}
+ else{memoryLock=true;$("arcade-status").textContent="مش متطابقين — حاول تفتكر مكانهم.";setTimeout(()=>{memoryOpen=[];memoryLock=false;drawMemory()},850)}}
+}
+function connectWinner(mark){
+ const dirs=[[1,0],[0,1],[1,1],[1,-1]];
+ for(let r=0;r<6;r++)for(let c=0;c<7;c++){const i=r*7+c;if(connectBoard[i]!==mark)continue;for(const[dr,dc]of dirs){let n=1;for(let k=1;k<4;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=6||cc<0||cc>=7||connectBoard[rr*7+cc]!==mark)break;n++}if(n>=4)return true}}
+ return false;
+}
+function connectDrop(col,mark){
+ for(let row=5;row>=0;row--){const i=row*7+col;if(!connectBoard[i]){connectBoard[i]=mark;return i}}return -1;
+}
+function drawConnect(){
+ const board=$("arcade-board");board.className="arcade-board connect-board";board.innerHTML="";
+ for(let r=0;r<6;r++)for(let c=0;c<7;c++){const b=document.createElement("button");b.type="button";b.className="connect-cell "+(connectBoard[r*7+c]==="P"?"player-disc":connectBoard[r*7+c]==="C"?"cpu-disc":"");b.disabled=connectOver||!!connectBoard[c]&&r===0;b.setAttribute("aria-label","العمود "+(c+1));b.onclick=()=>playConnect(c);board.append(b)}
+}
+function playConnect(col){
+ if(connectOver||connectBoard[col])return;
+ connectDrop(col,"P");if(connectWinner("P")){connectOver=true;$("arcade-status").textContent="فزت! أربعة على التوالي 🎉";drawConnect();return}
+ if(connectBoard.every(Boolean)){connectOver=true;$("arcade-status").textContent="تعادل!";drawConnect();return}
+ const winMove=connectFindMove("C"),blockMove=connectFindMove("P"),move=winMove>=0?winMove:blockMove>=0?blockMove:connectAvailable()[Math.floor(Math.random()*connectAvailable().length)];
+ if(move!==undefined&&move>=0)connectDrop(move,"C");
+ if(connectWinner("C")){connectOver=true;$("arcade-status").textContent="الكمبيوتر فاز هذه الجولة."}
+ else if(connectBoard.every(Boolean)){connectOver=true;$("arcade-status").textContent="تعادل!"}
+ else $("arcade-status").textContent="دورك — اختر عمودًا.";
+ drawConnect();
+}
+function connectAvailable(){return Array.from({length:7},(_,i)=>i).filter(c=>!connectBoard[c])}
+function connectFindMove(mark){
+ for(const c of connectAvailable()){const copy=[...connectBoard];for(let r=5;r>=0;r--){const i=r*7+c;if(!copy[i]){copy[i]=mark;break}}const old=connectBoard;connectBoard=copy;const wins=connectWinner(mark);connectBoard=old;if(wins)return c}return -1;
+}
+$("arcade-reset").onclick=resetArcade;
+const closeArcade=()=>{$("arcade-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
+$("arcade-back").onclick=closeArcade;$("arcade-home").onclick=closeArcade;
+\ndocument.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("click",()=>{
  const selected=card.dataset.game;
  if(selected==="xo"){showLocalXo();return}
  if(selected==="snakes"){createSnakesRoom();return}
