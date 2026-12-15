@@ -79,11 +79,11 @@ async function menu(env,chat){
   [{text:"👥 اللعب ضد صديق",callback_data:"menu:group"}],
   [{text:"📖 شرح الألعاب",callback_data:"help:games"}]
  ];
- return send(env,chat,"🎮 ساحة ألعاب الديكتاتور\\nاختار طريقة اللعب:",rows);
+ return send(env,chat,"🎮 ساحة ألعاب الديكتاتور\nاختار طريقة اللعب:",rows);
 }
 async function sendGamesHelp(env,chat,messageId){
  const rows=Object.entries(GAME_TYPES).filter(([type])=>type!=="ludo"&&type!=="domino").map(([,game])=>"• "+game.name+" — "+game.help);
- return send(env,chat,"📖 شرح الألعاب المتاحة\\n\\n"+rows.join("\\n\\n"),[],messageId);
+ return send(env,chat,"📖 شرح الألعاب المتاحة\n\n"+rows.join("\n\n"),[],messageId);
 }
 async function invite(env,m,type){
  const target=m.reply_to_message&&m.reply_to_message.from,from=m.from;if(type==="ludo")return send(env,m.chat.id,"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.",[],m.message_id);if(!target)return send(env,m.chat.id,"رد على رسالة اللاعب الذي تريد تحديه.",[]);
@@ -161,7 +161,7 @@ async function awardMatch(env,g,res){
 }
 async function showCategory(env,q,key){
  const chat=q.message.chat.id,msg=q.message.message_id;
- if(key==="home")return edit(env,chat,msg,{text:"🎮 ساحة ألعاب الديكتاتور\\nاختار طريقة اللعب:",keyboard:[
+ if(key==="home")return edit(env,chat,msg,{text:"🎮 ساحة ألعاب الديكتاتور\nاختار طريقة اللعب:",keyboard:[
   [{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],
   [{text:"👥 اللعب ضد صديق",callback_data:"menu:group"}],
   [{text:"📖 شرح الألعاب",callback_data:"help:games"}]
