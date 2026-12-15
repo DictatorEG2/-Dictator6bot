@@ -87,7 +87,7 @@ let waterTubes=[],waterSelected=-1,waterLevel=1,waterMoves=0,waterHistory=[],pen
 const memoryFaces=["🌙","⭐","⚡","💎","🔥","🍀","🎯","🧩","🎵","🪐","🦊","🐼"];
 function openArcade(mode){
  arcadeMode=mode; $("welcome").classList.add("hidden");$("game-panel").classList.add("hidden");$("local-panel").classList.add("hidden");$("arcade-panel").classList.remove("hidden");
- $("arcade-title").textContent=({memory:"لعبة الذاكرة",connect4:"أربعة على التوالي",watersort:"ترتيب السوائل",penalty:"ضربات الجزاء",airhockey:"هوكي الطاولة"})[mode]||"لعبة جديدة";resetArcade();
+ $("arcade-title").textContent=({memory:"لعبة الذاكرة",connect4:"أربعة على التوالي",watersort:"ترتيب السوائل",penalty:"ضربات الجزاء",airhockey:"هوكي الطاولة"})[mode]||"لعبة جديدة";$("arcade-mode-pill").textContent=({memory:"تحدي فردي",connect4:"ضد الكمبيوتر",watersort:"ألغاز بمراحل",penalty:"ضد الكمبيوتر",airhockey:"ضد الكمبيوتر"})[mode]||"لعب سريع";resetArcade();
 }
 function resetArcade(){
  if(airFrame)cancelAnimationFrame(airFrame);airFrame=0;airState=null;
