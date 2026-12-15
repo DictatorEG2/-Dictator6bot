@@ -87,17 +87,17 @@ let waterTubes=[],waterSelected=-1,waterLevel=1,waterMoves=0,waterHistory=[],pen
 const memoryFaces=["🌙","⭐","⚡","💎","🔥","🍀","🎯","🧩","🎵","🪐","🦊","🐼"];
 function openArcade(mode){
  arcadeMode=mode; $("welcome").classList.add("hidden");$("game-panel").classList.add("hidden");$("local-panel").classList.add("hidden");$("arcade-panel").classList.remove("hidden");
- $("arcade-title").textContent=({memory:"لعبة الذاكرة",connect4:"أربعة على التوالي",watersort:"ترتيب السوائل",penalty:"ضربات الجزاء",airhockey:"هوكي الطاولة",chess:"الشطرنج",checkers:"الداما",domino:"الدومينو",uno:"أونو",tug:"شد الحبل",quiz:"تحدي المعلومات",badland:"مغامرة الغابة",hook:"تأرجح الحبل",cutrope:"اقطع الحبل",geometry:"هندسة القفز",doodle:"قفزة دودل",paperio:"احتلال المناطق",knifehit:"رمي السكاكين",fruitslice:"تقطيع الفاكهة"})[mode]||"لعبة جديدة";$("arcade-mode-pill").textContent=({memory:"تحدي فردي",connect4:"ضد الكمبيوتر",watersort:"ألغاز بمراحل",penalty:"ضد الكمبيوتر",airhockey:"ضد الكمبيوتر",chess:"ضد الكمبيوتر",checkers:"ضد الكمبيوتر",domino:"ضد الكمبيوتر",uno:"ضد الكمبيوتر",tug:"ضد الكمبيوتر",quiz:"تحدي فردي",badland:"أركيد 2D",hook:"أركيد 2D",cutrope:"ألغاز فيزيائية",geometry:"أركيد 2D",doodle:"أركيد 2D",paperio:"استراتيجية خفيفة",knifehit:"تحدي مهارة",fruitslice:"أركيد 2D"})[mode]||"لعب سريع";resetArcade();
+ $("arcade-title").textContent=({memory:"لعبة الذاكرة",connect4:"أربعة على التوالي",watersort:"ترتيب السوائل",penalty:"ضربات الجزاء",airhockey:"هوكي الطاولة",chess:"الشطرنج",checkers:"الداما",domino:"الدومينو",uno:"أونو",tug:"شد الحبل",quiz:"تحدي المعلومات",badland:"مغامرة الغابة",hook:"تأرجح الحبل",cutrope:"اقطع الحبل",geometry:"هندسة القفز",doodle:"قفزة دودل",paperio:"احتلال المناطق",knifehit:"رمي السكاكين",fruitslice:"تقطيع الفاكهة"})[mode]||"لعبة جديدة";$("arcade-mode-pill").textContent=({memory:"تحدي فردي",connect4:"ضد الكمبيوتر",watersort:"ألغاز بمراحل",penalty:"لاعبان بالتبادل",airhockey:"ضد الكمبيوتر",chess:"ضد الكمبيوتر",checkers:"ضد الكمبيوتر",domino:"ضد الكمبيوتر",uno:"ضد الكمبيوتر",tug:"ضد الكمبيوتر",quiz:"تحدي فردي",badland:"أركيد 2D",hook:"أركيد 2D",cutrope:"ألغاز فيزيائية",geometry:"أركيد 2D",doodle:"أركيد 2D",paperio:"استراتيجية خفيفة",knifehit:"تحدي مهارة",fruitslice:"أركيد 2D"})[mode]||"لعب سريع";resetArcade();
 }
 function resetArcade(){
- if(airFrame)cancelAnimationFrame(airFrame);airFrame=0;airState=null;
+ if(airFrame)cancelAnimationFrame(airFrame);airFrame=0;airState=null;if(window.DictatorPenaltyGame)window.DictatorPenaltyGame.stop();
  memoryOpen=[];memoryMatched=0;memoryLock=false;connectBoard=Array(42).fill("");connectTurn="P";connectOver=false;waterSelected=-1;waterMoves=0;waterHistory=[];penaltyRound=0;penaltyHuman=0;penaltyCpu=0;penaltyPhase="shoot";penaltyCpuShot="";
 
- $("arcade-status").textContent=({memory:"اكشف البطاقات وطابق الأزواج الـ12.",connect4:"أوصل أربعة أقراص متتالية قبل الكمبيوتر.",watersort:"رتّب السوائل في الأنابيب.",penalty:"اختر اتجاه التسديدة وسجّل في مرمى الحارس.",airhockey:"اسحب مضربك واصطدم بالقرص لتسجل."})[arcadeMode]||"ابدأ اللعب!";
+ $("arcade-status").textContent=({memory:"اكشف البطاقات وطابق الأزواج الـ12.",connect4:"أوصل أربعة أقراص متتالية قبل الكمبيوتر.",watersort:"رتّب السوائل في الأنابيب.",penalty:"لاعبان يتبادلان التسديد والحراسة بالسحب والإفلات؛ أول من يسجل 3 أهداف يفوز.",airhockey:"اسحب مضربك واصطدم بالقرص لتسجل."})[arcadeMode]||"ابدأ اللعب!";
  if(arcadeMode==="memory"){memoryDeck=[...memoryFaces,...memoryFaces].sort(()=>Math.random()-.5).map((face,id)=>({face,id,matched:false}));drawMemory()}
  else if(arcadeMode==="connect4")drawConnect();
  else if(arcadeMode==="watersort")newWaterPuzzle();
- else if(arcadeMode==="penalty")drawPenalty();
+ else if(arcadeMode==="penalty"&&window.DictatorPenaltyGame)window.DictatorPenaltyGame.start();
  else if(arcadeMode==="airhockey")startAirHockey();
  else if(window.DictatorExtraGames?.supports(arcadeMode))window.DictatorExtraGames.start(arcadeMode);
  else if(window.DictatorActionGames?.supports(arcadeMode))window.DictatorActionGames.start(arcadeMode);
