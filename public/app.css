@@ -200,3 +200,12 @@ footer b{color:#a8bbc9}footer span{color:#607f86}
 .quiz-next{display:block;margin:16px auto 0;min-width:140px;background:#1e6c67}
 .quiz-result{text-align:center;padding:40px 10px}.quiz-result>b{font-size:52px;color:#8ce5d1}.quiz-result h3{font-size:20px}
 @media(max-width:420px){.checker-square{border-radius:3px}.checker-piece{border-width:2px}.domino-half{width:20px;height:30px}.quiz-options{grid-template-columns:1fr}.quiz-question{font-size:18px}}
+
+.chess-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;max-width:520px;margin:12px auto;padding:7px;border:1px solid #5b7180;border-radius:15px;background:#182b38;aspect-ratio:1;box-shadow:0 14px 28px #0005}
+.chess-square{display:grid;place-items:center;min-width:0;min-height:0;border:0;border-radius:3px;padding:0}
+.chess-square.light{background:#e2d6bc}.chess-square.dark{background:#55776f}
+.chess-square.selected{outline:3px solid #f2c86d;outline-offset:-3px}
+.chess-square.legal:after{content:"";width:25%;height:25%;border-radius:50%;background:#102b29aa;box-shadow:0 0 0 4px #ffffff22}
+.chess-piece{font-family:"Noto Sans Symbols 2","DejaVu Sans",serif;font-size:clamp(21px,5vw,40px);line-height:1;filter:drop-shadow(0 2px 2px #0006);pointer-events:none}
+.chess-piece.white{color:#fff9e9;text-shadow:0 1px 2px #24323a,0 0 3px #24323a}
+.chess-piece.black{color:#17232a;text-shadow:0 1px 1px #ffffff55}
