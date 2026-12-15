@@ -15,6 +15,7 @@
 - The menu contains: play against Dictator, play against a friend, and game explanations.
 - Playing against Dictator starts a supported game with the bot's computer player.
 - Friend challenges are created in a group by replying to the target player's message with the game name. The target can accept or decline.
+- Finished games keep the replay and exit buttons. Result stickers are optional and configured by the bot owner using `ملصق فوز`, `ملصق خسارة`, and `ملصق تعادل` while replying to a sticker or sending a sticker with that caption. Sticker file IDs are stored in D1.
 - The game board, controls, turns, results, replay, and exit stay in Telegram messages and inline keyboards.
 - Private-chat friend challenges show a prompt to use a Telegram group.
 
@@ -37,4 +38,5 @@
 - Latest chat-only cleanup commit: `11f270789ea88670c170f2fe7da50935e4ff5950`.
 - Latest CI run for the cleanup series must be checked before release.
 - No Telegram live-game verification is claimed unless tested in a real group.
+- Telegram Bot API cannot trigger device vibration in ordinary chats; use native Telegram message/alert behavior only, without promising forced haptics.
 - No production deployment is claimed by this work.
