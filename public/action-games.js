@@ -67,7 +67,7 @@ function update(dt){
   const c=s.candy;c.vy+=680*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.vx*=.999;
   for(const r of s.ropes)if(!r.cut){const dx=c.x-r.x,dy=c.y-r.y,d=Math.hypot(dx,dy)||1;if(d>r.length){const nx=dx/d,ny=dy/d;c.x=r.x+nx*r.length;c.y=r.y+ny*r.length;const radial=c.vx*nx+c.vy*ny;c.vx-=radial*nx;c.vy-=radial*ny}}
   for(const star of s.stars)if(!star.taken&&Math.hypot(c.x-star.x,c.y-star.y)<31){star.taken=true;s.score++;status("جمعت نجمة! "+s.score+" / 3")}
-  if(c.y>610&&Math.abs(c.x-240)<70){finish(s.score>=2,"وصلت الحلوى! "+s.score+" من 3 نجوم.");}
+  if(c.y>610&&Math.abs(c.x-240)<70){finish(true,"وصلت الحلوى! جمعت "+s.score+" من 3 نجوم.");}
   if(c.y>720||c.x< -20||c.x>500)finish(false,"سقطت الحلوى خارج المسار. جرّب ترتيب قطع الحبال.");
  }
  if(mode==="geometry"){
