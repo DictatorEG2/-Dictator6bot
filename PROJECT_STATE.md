@@ -100,3 +100,14 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 
 ## Workflow
 SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
+
+
+## Mini App refinement — 2026-12-15
+- Removed the six experimental arcade prototypes (fishing, archery, bowling, runner, racing, fruit slicing) from the Mini App. They are not part of the approved playable catalogue.
+- Restored the catalogue to the previously approved set: Snakes and Ladders and XO are the only currently playable Mini App games; all other catalogue cards remain clearly marked as upcoming.
+- Reworked the Mini App home screen with responsive image-led game cards using the repository's existing local game artwork, clearer availability labels, and a consistent navy/teal visual system.
+- Reworked the Snakes and Ladders board overlay: ladder rails and rungs, snake bodies/heads, and player markers are rendered in one SVG layer. Player markers are drawn after routes so they remain visible above the board decorations.
+- Fixed a client-side race condition: the 3.5-second room poll no longer overwrites the board while a dice movement/ladder/snake animation is in progress. The roll action is locked during a request and animation to prevent duplicate rolls.
+- Improved XO feedback with a short computer-turn pause, input locking while the computer responds, depth-aware minimax scoring, and a persistent per-session score counter.
+- Automated CI and a real Telegram WebView smoke test are still required. Do not claim production readiness until the preview is tested on mobile with two Telegram accounts.
+- No production deployment, merge, D1 schema change, paid service, or external asset dependency was introduced.
