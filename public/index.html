@@ -28,9 +28,9 @@
             <h1 id="hero-title">ساحة الألعاب<br><em>اختر لعبتك وابدأ التحدي.</em></h1>
             <p>تحدَّ أصدقاءك، كوّن غرفتك، واصعد إلى قمة الترتيب.</p>
             <div class="hero-meta">
-              <span class="hero-count"><b>10</b> ألعاب مخططة</span>
+              <span class="hero-count"><b>16</b> ألعاب مخططة</span>
               <span class="hero-separator"></span>
-              <span>01 نموذج متاح الآن</span>
+              <span>08 ألعاب متاحة الآن</span>
             </div>
           </div>
           <div class="hero-art" aria-hidden="true">
@@ -44,7 +44,7 @@
 
         <div class="arena-stats"><div><b>10</b><span>ألعاب مخططة</span></div><div><b>01</b><span>نموذج متاح الآن</span></div><div><b>∞</b><span>تحديات قادمة</span></div></div><div id="library" class="section-heading">
           <div><span class="section-kicker">اكتشف والعب</span><h2>مكتبة الألعاب</h2></div>
-          <span class="availability">2 متاحة الآن</span>
+          <span class="availability">8 متاحة الآن</span>
         </div>
 
         <div class="game-grid">
@@ -99,6 +99,36 @@
             <span class="card-arrow" aria-hidden="true">↗</span>
           </button>
         </div>
+          <button class="game-card available arcade-card" data-game="fishing" type="button">
+            <span class="game-art art-fishing"><img src="https://images.unsplash.com/photo-1432375252447-8f90cd499157?auto=format&fit=crop&w=1000&q=82" alt="" loading="lazy"><span class="art-label">ARCADE</span></span>
+            <span class="game-info"><span class="game-title">صيد السمك</span><span class="game-subtitle">Fishing</span><span class="game-status"><i></i> العب الآن · فردي وتحدي</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card available arcade-card" data-game="archery" type="button">
+            <span class="game-art art-archery"><img src="https://images.unsplash.com/photo-1666816584311-ba40d5299760?auto=format&fit=crop&w=1000&q=82" alt="" loading="lazy"><span class="art-label">ARCADE</span></span>
+            <span class="game-info"><span class="game-title">القوس والسهم</span><span class="game-subtitle">Archery</span><span class="game-status"><i></i> العب الآن · فردي وتحدي</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card available arcade-card" data-game="bowling" type="button">
+            <span class="game-art art-bowling"><img src="https://images.unsplash.com/photo-1641548705420-e1dfa920eaa3?auto=format&fit=crop&w=1000&q=82" alt="" loading="lazy"><span class="art-label">ARCADE</span></span>
+            <span class="game-info"><span class="game-title">البولينغ</span><span class="game-subtitle">Bowling</span><span class="game-status"><i></i> العب الآن · فردي وتحدي</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card available arcade-card" data-game="runner" type="button">
+            <span class="game-art art-runner"><img src="https://images.unsplash.com/photo-1771859759696-ad840ed0707b?auto=format&fit=crop&w=1000&q=82" alt="" loading="lazy"><span class="art-label">ARCADE</span></span>
+            <span class="game-info"><span class="game-title">الجري اللانهائي</span><span class="game-subtitle">Endless Runner</span><span class="game-status"><i></i> العب الآن · فردي وتحدي</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card available arcade-card" data-game="racing" type="button">
+            <span class="game-art art-racing"><img src="https://images.unsplash.com/photo-1666350773137-cbc310aaf909?auto=format&fit=crop&w=1000&q=82" alt="" loading="lazy"><span class="art-label">ARCADE</span></span>
+            <span class="game-info"><span class="game-title">سباق السيارات</span><span class="game-subtitle">Racing</span><span class="game-status"><i></i> العب الآن · فردي وتحدي</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="game-card available arcade-card" data-game="fruit" type="button">
+            <span class="game-art art-fruit"><img src="https://images.unsplash.com/photo-1734212229054-ff66a46b9e05?auto=format&fit=crop&w=1000&q=82" alt="" loading="lazy"><span class="art-label">ARCADE</span></span>
+            <span class="game-info"><span class="game-title">تقطيع الفواكه</span><span class="game-subtitle">Fruit Slice</span><span class="game-status"><i></i> العب الآن · فردي وتحدي</span></span>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </button>
         <div class="library-foot"><span class="foot-mark">✳</span><span>كل لعبة لها لوحة مستقلة، وقواعد واضحة، وتجربة مصممة للمنافسة.</span></div>
       </section>
 
@@ -116,6 +146,20 @@
         <button id="back" class="back" type="button">العودة إلى مكتبة الألعاب</button>
       </section>
 
+
+      <section id="arcade-panel" class="arcade-panel hidden">
+        <div class="game-head"><div><span class="section-kicker">DICTATOR ARCADE</span><h2 id="arcade-title">اللعبة</h2></div><span id="arcade-state" class="state-pill">تحدي جديد</span></div>
+        <div class="arcade-toolbar">
+          <div class="arcade-modes" role="group" aria-label="نمط اللعب">
+            <button type="button" class="mode-button selected" data-mode="cpu">ضد الكمبيوتر</button>
+            <button type="button" class="mode-button" data-mode="friend">تحدي صديق</button>
+          </div>
+          <div class="arcade-scoreline"><span>نتيجتك <b id="arcade-score">0</b></span><span>الهدف <b id="arcade-target">0</b></span></div>
+        </div>
+        <div class="arcade-stage"><canvas id="arcade-canvas" width="900" height="540" aria-label="منطقة اللعب"></canvas><div id="arcade-overlay" class="arcade-overlay hidden"></div></div>
+        <p id="arcade-help" class="arcade-help">المس الشاشة للتحكم.</p>
+        <div class="arcade-actions"><button id="arcade-start" class="primary" type="button">ابدأ اللعب</button><button id="arcade-back" class="secondary" type="button">العودة للمكتبة</button></div>
+      </section>
       <section id="local-panel" class="game-panel hidden">
         <div class="game-head"><div><span class="section-kicker">QUICK MATCH · VS COMPUTER</span><h2 id="local-title">إكس أو</h2></div><span class="state-pill">ضد الكمبيوتر</span></div>
         <p id="local-status" class="game-status">دورك الآن — أنت X.</p>
@@ -127,5 +171,6 @@
     <footer><span class="footer-brand">DICTATOR GAMES</span><span>مصممة للعب معًا</span></footer>
   </div>
   <script src="/app.js"></script>
+  <script src="/arcade.js"></script>
 </body>
 </html>
