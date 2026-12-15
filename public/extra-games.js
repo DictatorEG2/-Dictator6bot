@@ -123,8 +123,8 @@ function applyUno(index,color){
 }
 function drawUnoCard(){if(uno.turn!=="player"||uno.over)return;if(uno.pendingWild>=0){status("اختر لون البطاقة البرية أولًا.");return}if(uno.hand.some(unoPlayable)){status("لديك بطاقة صالحة للعب — لا تحتاج إلى السحب.");return}const card=takeUnoCard("player");if(card&&unoPlayable(card)){drawUno();status("سحبت بطاقة قابلة للعب — يمكنك استخدامها الآن.");return}uno.turn="cpu";drawUno();status("سحبت بطاقة. دور الكمبيوتر.");unoTimer=later(cpuUno,500)}
 function cpuUno(){
- if(uno.over)return;const i=uno.cpu.findIndex(c=>(c.c==="wild"&&(c.v!=="+4"||!uno.cpu.some(other=>other!==c&&other.c===uno.color)))||c.c===uno.color||c.v===uno.discard.at(-1).v);
- if(i<0){const drawn=takeUnoCard("cpu");if(drawn&&((drawn.c==="wild"&&(drawn.v!=="+4"||!uno.cpu.some(other=>other!==drawn&&other.c===uno.color)))||drawn.c===uno.color||drawn.v===uno.discard.at(-1).v)){unoTimer=later(cpuUno,320);drawUno();status("الكمبيوتر سحب بطاقة قابلة للعب…");return}uno.turn="player";drawUno();status("الكمبيوتر سحب بطاقة. دورك.");return}
+ if(uno.over)return;const i=uno.cpu.findIndex(c=>c.c==="wild"?(c.v!=="+4"||!uno.cpu.some(other=>other!==c&&other.c===uno.color)):(c.c===uno.color||c.v===uno.discard.at(-1).v));
+ if(i<0){const drawn=takeUnoCard("cpu");if(drawn&&(drawn.c==="wild"?(drawn.v!=="+4"||!uno.cpu.some(other=>other!==drawn&&other.c===uno.color)):(drawn.c===uno.color||drawn.v===uno.discard.at(-1).v))){unoTimer=later(cpuUno,320);drawUno();status("الكمبيوتر سحب بطاقة قابلة للعب…");return}uno.turn="player";drawUno();status("الكمبيوتر سحب بطاقة. دورك.");return}
  const c=uno.cpu.splice(i,1)[0];uno.discard.push(c);uno.color=c.c==="wild"?unoColors[Math.floor(Math.random()*4)]:c.c;
  if(!uno.cpu.length){uno.over=true;drawUno();status("الكمبيوتر فاز في أونو.");return}
  if(c.v==="+2")for(let n=0;n<2;n++)takeUnoCard("player");if(c.v==="+4")for(let n=0;n<4;n++)takeUnoCard("player");
