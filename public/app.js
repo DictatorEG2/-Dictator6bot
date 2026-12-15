@@ -83,15 +83,22 @@ $("local-back").onclick=backFromXo;$("local-back-home").onclick=backFromXo;
 
 
 let arcadeMode="",memoryDeck=[],memoryOpen=[],memoryMatched=0,memoryLock=false,connectBoard=Array(42).fill(""),connectTurn="P",connectOver=false;
+let waterTubes=[],waterSelected=-1,penaltyRound=0,penaltyHuman=0,penaltyCpu=0,penaltyPhase="shoot",airFrame=0,airState=null;
 const memoryFaces=["🌙","⭐","⚡","💎","🔥","🍀","🎯","🧩","🎵","🪐","🦊","🐼"];
 function openArcade(mode){
  arcadeMode=mode; $("welcome").classList.add("hidden");$("game-panel").classList.add("hidden");$("local-panel").classList.add("hidden");$("arcade-panel").classList.remove("hidden");
- $("arcade-title").textContent=mode==="memory"?"لعبة الذاكرة":"أربعة على التوالي";resetArcade();
+ $("arcade-title").textContent=({memory:"لعبة الذاكرة",connect4:"أربعة على التوالي",watersort:"ترتيب السوائل",penalty:"ضربات الجزاء",airhockey:"هوكي الطاولة"})[mode]||"لعبة جديدة";resetArcade();
 }
 function resetArcade(){
- memoryOpen=[];memoryMatched=0;memoryLock=false;connectBoard=Array(42).fill("");connectTurn="P";connectOver=false;
+ if(airFrame)cancelAnimationFrame(airFrame);airFrame=0;airState=null;
+ memoryOpen=[];memoryMatched=0;memoryLock=false;connectBoard=Array(42).fill("");connectTurn="P";connectOver=false;waterSelected=-1;penaltyRound=0;penaltyHuman=0;penaltyCpu=0;penaltyPhase="shoot";
+
  $("arcade-status").textContent=arcadeMode==="memory"?"اكشف البطاقات وطابق الأزواج الـ12.":"أوصل أربعة أقراص متتالية قبل الكمبيوتر.";
- if(arcadeMode==="memory"){memoryDeck=[...memoryFaces,...memoryFaces].sort(()=>Math.random()-.5).map((face,id)=>({face,id,matched:false}));drawMemory()}else drawConnect();
+ if(arcadeMode==="memory"){memoryDeck=[...memoryFaces,...memoryFaces].sort(()=>Math.random()-.5).map((face,id)=>({face,id,matched:false}));drawMemory()}
+ else if(arcadeMode==="connect4")drawConnect();
+ else if(arcadeMode==="watersort")newWaterPuzzle();
+ else if(arcadeMode==="penalty")drawPenalty();
+ else if(arcadeMode==="airhockey")startAirHockey();
 }
 function drawMemory(){
  const board=$("arcade-board");board.className="arcade-board memory-board";board.innerHTML="";
@@ -130,14 +137,82 @@ function connectAvailable(){return Array.from({length:7},(_,i)=>i).filter(c=>!co
 function connectFindMove(mark){
  for(const c of connectAvailable()){const copy=[...connectBoard];for(let r=5;r>=0;r--){const i=r*7+c;if(!copy[i]){copy[i]=mark;break}}const old=connectBoard;connectBoard=copy;const wins=connectWinner(mark);connectBoard=old;if(wins)return c}return -1;
 }
-$("arcade-reset").onclick=resetArcade;
-const closeArcade=()=>{$("arcade-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
+
+function newWaterPuzzle(){
+ const colors=["#f15b64","#45b7e8","#f3c64e"],balls=colors.flatMap(c=>Array(4).fill(c));
+ for(let i=balls.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[balls[i],balls[j]]=[balls[j],balls[i]]}
+ waterTubes=Array.from({length:5},(_,i)=>i<3?balls.slice(i*4,i*4+4):[]);
+ while(waterTubes.slice(0,3).every(t=>t.length===4&&t.every(c=>c===t[0])))waterTubes[0].reverse();
+ $("arcade-status").textContent="انقل السائل العلوي إلى أنبوب فارغ أو فوق لون مطابق. رتّب الألوان كلها.";
+ drawWater();
+}
+function drawWater(){
+ const board=$("arcade-board");board.className="arcade-board water-board";board.innerHTML="";
+ waterTubes.forEach((tube,i)=>{const b=document.createElement("button");b.type="button";b.className="water-tube"+(waterSelected===i?" selected":"");b.setAttribute("aria-label","أنبوب "+(i+1));
+ const stack=document.createElement("span");stack.className="water-stack";
+ tube.forEach(color=>{const segment=document.createElement("i");segment.style.background=color;stack.append(segment)});b.append(stack);b.onclick=()=>tapWaterTube(i);board.append(b)});
+}
+function tapWaterTube(i){
+ if(waterSelected<0){if(waterTubes[i].length){waterSelected=i;drawWater()}return}
+ if(waterSelected===i){waterSelected=-1;drawWater();return}
+ const from=waterTubes[waterSelected],to=waterTubes[i],color=from[from.length-1];
+ if(to.length<4&&(!to.length||to[to.length-1]===color)){
+  let count=0;while(from.length&&from[from.length-1]===color&&to.length<4){to.push(from.pop());count++}
+  $("arcade-status").textContent="نقلت "+count+" من وحدات اللون. أكمل ترتيب الأنابيب.";
+  waterSelected=-1;drawWater();
+  if(waterTubes.every(t=>!t.length||(t.length===4&&t.every(c=>c===t[0]))))$("arcade-status").textContent="أحسنت! رتّبت كل السوائل بنجاح 🎉";
+ }else{$("arcade-status").textContent="لا يمكن وضع لون مختلف فوق هذا الأنبوب.";waterSelected=-1;drawWater()}
+}
+function drawPenalty(){
+ const board=$("arcade-board");board.className="arcade-board penalty-board";board.innerHTML="";
+ board.innerHTML='<div class="penalty-score"><span>أنت <b id="pen-human">0</b></span><span>الجولة <b id="pen-round">1 / 5</b></span><span>الحارس <b id="pen-cpu">0</b></span></div><div class="penalty-goal"><div class="goal-net"></div><div class="goalkeeper" id="pen-keeper">🧤</div><div class="football">⚽</div></div><p class="penalty-hint" id="pen-hint">اختر مكان التسديدة</p><div class="penalty-directions"><button data-shot="left">يسار ↖</button><button data-shot="center">الوسط ↑</button><button data-shot="right">يمين ↗</button></div>';
+ board.querySelectorAll("[data-shot]").forEach(b=>b.onclick=()=>takePenalty(b.dataset.shot));
+}
+function takePenalty(direction){
+ if(penaltyPhase!=="shoot")return;
+ penaltyPhase="result";const keeper=["left","center","right"][Math.floor(Math.random()*3)],goal=keeper!==direction;
+ if(goal)penaltyHuman++;
+ const cpuGoal=Math.random()<.62;if(cpuGoal)penaltyCpu++;
+ $("pen-human").textContent=penaltyHuman;$("pen-cpu").textContent=penaltyCpu;
+ $("pen-round").textContent=Math.min(5,penaltyRound+1)+" / 5";
+ $("pen-keeper").textContent=keeper===direction?"🧤":"🙌";
+ $("pen-hint").textContent=(goal?"جوووول! ⚽":"الحارس تصدى للتسديدة 🧤")+" · "+(cpuGoal?"الكمبيوتر سجّل":"الكمبيوتر أضاع");
+ penaltyRound++;
+ if(penaltyRound>=5){penaltyPhase="done";$("pen-hint").textContent+=" — "+(penaltyHuman>penaltyCpu?"فزت بالمباراة! 🏆":penaltyHuman<penaltyCpu?"الكمبيوتر فاز.":"تعادل!");}
+ else{setTimeout(()=>{penaltyPhase="shoot";$("pen-hint").textContent="دورك! اختر اتجاه التسديدة";},1050)}
+}
+function startAirHockey(){
+ const board=$("arcade-board");board.className="arcade-board air-board";board.innerHTML='<canvas id="air-canvas" width="600" height="900" aria-label="ملعب هوكي الطاولة"></canvas><p class="air-help">اسحب مضربك الأزرق واصطدم بالقرص لتسديده نحو مرمى الكمبيوتر.</p>';
+ const canvas=$("air-canvas"),ctx=canvas.getContext("2d");
+ airState={x:300,y:450,vx:2.8,vy:-3.5,player:{x:300,y:735},cpu:{x:300,y:165},score:0,cpuScore:0,last:performance.now()};
+ const pos=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*600/r.width,y:(e.clientY-r.top)*900/r.height}};
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);const p=pos(e);airState.player.x=Math.max(55,Math.min(545,p.x));airState.player.y=Math.max(500,Math.min(835,p.y));};
+ canvas.onpointermove=e=>{if(e.buttons&&airState){const p=pos(e);airState.player.x=Math.max(55,Math.min(545,p.x));airState.player.y=Math.max(500,Math.min(835,p.y));}};
+ const draw=now=>{
+  if(!airState)return;const s=airState,dt=Math.min(2,(now-s.last)/16.67);s.last=now;
+  s.cpu.x+=(s.x-s.cpu.x)*.035*dt;s.cpu.y+=(Math.max(85,Math.min(365,s.y-210))-s.cpu.y)*.025*dt;
+  s.x+=s.vx*dt;s.y+=s.vy*dt;
+  if(s.x<30||s.x>570){s.x=Math.max(30,Math.min(570,s.x));s.vx*=-.92}
+  if(s.y<22&&s.x>205&&s.x<395){s.score++;s.x=300;s.y=450;s.vx=(Math.random()-.5)*4;s.vy=3.5}
+  else if(s.y>878&&s.x>205&&s.x<395){s.cpuScore++;s.x=300;s.y=450;s.vx=(Math.random()-.5)*4;s.vy=-3.5}
+  else if(s.y<32||s.y>868)s.vy*=-.9;
+  [[s.player,1],[s.cpu,-1]].forEach(([p,side])=>{const dx=s.x-p.x,dy=s.y-p.y,d=Math.hypot(dx,dy),min=57;if(d<min){const nx=dx/(d||1),ny=dy/(d||1);s.x=p.x+nx*min;s.y=p.y+ny*min;s.vx=nx*7+(p.x-(side===1?300:s.cpu.x))*.015;s.vy=ny*7+(side===1?-2:2)}});
+  ctx.clearRect(0,0,600,900);ctx.fillStyle="#0b5b58";ctx.fillRect(0,0,600,900);ctx.strokeStyle="#b9eee0";ctx.lineWidth=5;ctx.strokeRect(20,20,560,860);ctx.beginPath();ctx.moveTo(20,450);ctx.lineTo(580,450);ctx.stroke();ctx.beginPath();ctx.arc(300,450,85,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#102e3b";ctx.fillRect(205,0,190,25);ctx.fillRect(205,875,190,25);
+  const mallet=(p,color)=>{ctx.beginPath();ctx.arc(p.x,p.y,42,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.lineWidth=7;ctx.strokeStyle="#d6fff6";ctx.stroke();ctx.beginPath();ctx.arc(p.x-10,p.y-12,10,0,Math.PI*2);ctx.fillStyle="#ffffff88";ctx.fill()};
+  mallet(s.cpu,"#f1ad4d");mallet(s.player,"#35bde8");ctx.beginPath();ctx.arc(s.x,s.y,22,0,Math.PI*2);ctx.fillStyle="#f7f8f5";ctx.fill();ctx.lineWidth=5;ctx.strokeStyle="#1b3440";ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 38px sans-serif";ctx.textAlign="center";ctx.fillText(s.cpuScore+"  :  "+s.score,300,490);
+  if(s.score>=5||s.cpuScore>=5){ctx.fillStyle="#061722dd";ctx.fillRect(35,370,530,150);ctx.fillStyle="#fff";ctx.font="bold 38px sans-serif";ctx.fillText(s.score>=5?"فزت بالمباراة!":"الكمبيوتر فاز",300,455);ctx.font="24px sans-serif";ctx.fillText("اضغط لعبة جديدة لإعادة اللعب",300,495);return}
+  airFrame=requestAnimationFrame(draw);
+ };
+ airFrame=requestAnimationFrame(draw);
+}
+\n$("arcade-reset").onclick=resetArcade;
+const closeArcade=()=>{if(airFrame)cancelAnimationFrame(airFrame);airFrame=0;airState=null;$("arcade-panel").classList.add("hidden");$("welcome").classList.remove("hidden")};
 $("arcade-back").onclick=closeArcade;$("arcade-home").onclick=closeArcade;
 document.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("click",()=>{
  const selected=card.dataset.game;
  if(selected==="xo"){showLocalXo();return}
  if(selected==="snakes"){createSnakesRoom();return}
- if(selected==="memory"||selected==="connect4"){openArcade(selected);return}
+ if(["memory","connect4","watersort","penalty","airhockey"].includes(selected)){openArcade(selected);return}
  notice("اللعبة دي ضمن خطة التطوير، ولسه مش متاحة للتجربة.");
 }));
 init();setInterval(()=>{if(game&&game.status!=="finished"&&!isAnimating&&!rollPending)refresh().catch(()=>{})},3500);
