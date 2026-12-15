@@ -39,7 +39,11 @@ function handleDown(p){
  else if(mode==="doodle")state.target=p.x;
  else if(mode==="knifehit")throwKnife();
 }
-function handleMove(p,prev){if(mode==="doodle")state.target=p.x;if(mode==="fruitslice")sliceFruit(prev,p)}
+function handleMove(p,prev){
+ if(mode==="doodle")state.target=p.x;
+ if(mode==="fruitslice")sliceFruit(prev,p);
+ if(mode==="paperio"&&gestureStart){const dx=p.x-gestureStart.x,dy=p.y-gestureStart.y;if(Math.abs(dx)+Math.abs(dy)>22){state.dir=Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)};gestureStart=p}}
+}
 function handleUp(p){
  if(mode==="paperio"&&gestureStart){const dx=p.x-gestureStart.x,dy=p.y-gestureStart.y;if(Math.abs(dx)+Math.abs(dy)>14)state.dir=Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)}}
 }
