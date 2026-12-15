@@ -33,6 +33,28 @@ test("chess requires selecting then moving a piece",()=>{
  s=applyMove(s,"1","e4").state;
  assert.equal(s.turn,1);
 });
+test("chess highlights only legal destinations after selecting a piece",()=>{
+ let s=newGame("chess",a,b);s=applyMove(s,"1","e2").state;
+ const view=renderGame(s),buttons=view.keyboard.flat();
+ assert.ok(buttons.find(b=>b.callback_data==="move:e2").text.startsWith("🟨"));
+ assert.ok(buttons.find(b=>b.callback_data==="move:e3").text.startsWith("🟢"));
+ assert.ok(buttons.find(b=>b.callback_data==="move:e4").text.startsWith("🟢"));
+ assert.ok(!buttons.find(b=>b.callback_data==="move:e5").text.startsWith("🟢"));
+});
+test("chess can switch selected pieces and cancel selection without losing the turn",()=>{
+ let s=newGame("chess",a,b);
+ s=applyMove(s,"1","e2").state;s=applyMove(s,"1","g1").state;
+ assert.equal(s.selected,"g1");assert.equal(s.turn,0);
+ s=applyMove(s,"1","g1").state;assert.equal(s.selected,null);assert.equal(s.turn,0);
+});
+test("checkers highlights legal moves for the selected piece",()=>{
+ let s=newGame("checkers",a,b);s=applyMove(s,"1",40).state;
+ const buttons=renderGame(s).keyboard.flat();
+ assert.ok(buttons.find(b=>b.callback_data==="move:33").text.startsWith("🟢"));
+ assert.ok(buttons.find(b=>b.callback_data==="move:35").text.startsWith("🟢"));
+ assert.ok(!buttons.find(b=>b.callback_data==="move:42").text.startsWith("🟢"));
+});
+
 test("checkers allows a basic diagonal opening move",()=>{
  let s=newGame("checkers",a,b);
  s=applyMove(s,"1",40).state;
