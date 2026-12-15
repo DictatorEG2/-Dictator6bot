@@ -169,22 +169,3 @@ footer{border-color:#1b3048}
 @media(max-width:900px){.app-shell{padding-left:137px;padding-right:15px}.game-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-art{inset-inline-end:0;opacity:.8}}
 @media(max-width:620px){.app-shell{padding:10px 12px 12px 12px}.side-nav{display:none}.topbar{height:54px;margin-bottom:10px}.brand-copy strong{font-size:15px}.brand-copy small{font-size:8px}.hero{min-height:190px;padding:19px 17px}.hero-content{max-width:70%}.hero-art{width:145px;height:150px;inset-inline-end:-8px;opacity:.48}.hero:before{font-size:40px;inset-inline-end:0;width:42%;opacity:.34}.hero h1{font-size:27px}.hero p{font-size:10px}.hero-meta{gap:7px;font-size:8px}.arena-stats{gap:6px;margin-bottom:17px}.arena-stats>div{min-height:58px;gap:5px;flex-direction:column}.arena-stats b{font-size:18px}.arena-stats span{font-size:8px}.section-heading h2{font-size:20px}.game-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.game-art{aspect-ratio:1.42/1}.game-info{min-height:82px;margin-top:-37px;padding:6px 5px 9px}.game-title{font-size:12px}.game-subtitle{font-size:8px}.game-status{font-size:8px;padding:3px 7px}}
 @media(max-width:360px){.hero-content{max-width:76%}.hero-art{opacity:.28}.game-grid{gap:7px}.game-title{font-size:11px}}
-
-/* Dictator Arcade — touch-first canvas games */
-.arcade-panel{padding:18px 0 8px}
-.arcade-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px;flex-wrap:wrap}
-.arcade-modes{display:flex;gap:6px;background:#091728;border:1px solid #25405d;padding:4px;border-radius:12px}
-.mode-button{border:0;border-radius:8px;background:transparent;color:#a8bdd2;padding:9px 12px;font-size:11px;font-weight:800}
-.mode-button.selected{background:#12628e;color:#eaf8ff}
-.arcade-scoreline{display:flex;gap:14px;color:#9fb4ca;font-size:11px}
-.arcade-scoreline b{color:#fff;font-size:15px;margin-inline-start:4px}
-.arcade-stage{position:relative;overflow:hidden;border:1px solid #315271;border-radius:16px;background:#071321;box-shadow:0 14px 35px #0006;touch-action:none}
-#arcade-canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;touch-action:none}
-.arcade-overlay{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:#06101dcc;backdrop-filter:blur(5px);font-size:20px;font-weight:850;line-height:1.8}
-.arcade-overlay.hidden{display:none}
-.arcade-help{min-height:38px;margin:12px 2px;color:#b5c7da;font-size:12px;line-height:1.8}
-.arcade-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.arcade-actions button{width:100%}
-.arcade-card .game-status{color:#69d9ff}
-.arcade-card .game-status i{background:#25c3ff}
-@media(max-width:620px){.arcade-toolbar{align-items:stretch}.arcade-modes{flex:1}.mode-button{flex:1;padding:9px 7px}.arcade-scoreline{justify-content:space-around}.arcade-actions{gap:7px}}

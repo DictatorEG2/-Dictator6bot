@@ -46,7 +46,7 @@ function moveLane(x){state.lane=clamp(Math.floor((x-170)/190),0,2)}
 function hitFruit(p){for(const o of objects){if(Math.hypot(p.x-o.x,p.y-o.y)<o.r+20&&!o.hit){o.hit=true;if(o.type==="bomb"){score=Math.max(0,score-30);state.penalty=true}else score+=10}}}
 document.addEventListener("keydown",e=>{if(!running)return;if(e.key==="ArrowLeft"||e.key==="a")state.lane=clamp((state.lane??1)-1,0,2);if(e.key==="ArrowRight"||e.key==="d")state.lane=clamp((state.lane??1)+1,0,2);if(e.key===" "&&(current==="runner"))state.jump=.7});
 document.querySelectorAll(".mode-button").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;document.querySelectorAll(".mode-button").forEach(x=>x.classList.toggle("selected",x===b));playerScores=[];round=1;reset();$("arcade-start").textContent="ابدأ اللعب"}));
-$("arcade-start").addEventListener("click",()=>{if(mode==="friend"&&round===2)playerScores.push(Math.round(score));start()});
+$("arcade-start").addEventListener("click",()=>{start()});
 $("arcade-back").addEventListener("click",()=>{running=false;cancelAnimationFrame(raf);$("arcade-panel").classList.add("hidden");$("welcome").classList.remove("hidden")});
 window.openArcade=open;
 draw();
