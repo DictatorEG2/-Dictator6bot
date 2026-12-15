@@ -158,8 +158,8 @@ async function awardMatch(env,g,res){
 }
 async function showCategory(env,q,key){
  const chat=q.message.chat.id,msg=q.message.message_id;
- if(key==="home")return edit(env,chat,msg,{text:"🎮 الديكتاتور 6 — اختر ساحة اللعب:",keyboard:[
-  [{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],[{text:"👥 اللعب مع الأعضاء",callback_data:"menu:group"}],[{text:"🧠 الألعاب الفردية",callback_data:"menu:solo"}],[{text:"🏆 الترتيب والإنجازات",callback_data:"menu:rank"}],[{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}]
+ if(key==="home")return edit(env,chat,msg,{text:"🎮 ساحة ألعاب الديكتاتور\nاختار طريقة اللعب:",keyboard:[
+  [{text:"⚔️ العب ضد الديكتاتور",callback_data:"menu:computer"}],[{text:"👥 العب ضد صديق",callback_data:"menu:friends"}],[{text:"📖 شرح الألعاب",callback_data:"help:games"}]
  ]});
  if(key==="computer"||key==="friends"||key==="group"||key==="solo"){
   const solo=["mines","game2048"];
