@@ -56,7 +56,8 @@ function draw(){if(!ctx||!game)return;ctx.clearRect(0,0,W,H);const sky=ctx.creat
  drawShooter();
  // Ball and trail
  if(game.phase==="flight"){ctx.strokeStyle="#ffffff90";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(240,610);ctx.lineTo(game.ball.x,game.ball.y);ctx.stroke()}
- if(game.particles?.length){ctx.save();for(const q of game.particles){ctx.globalAlpha=Math.max(0,q.life);ctx.fillStyle=game.result?.goal?"#ffe18a":"#a8e8ff";ctx.beginPath();ctx.arc(q.x,q.y,3+q.life*2,0,Math.PI*2);ctx.fill()}ctx.restore()}\n drawBall(game.ball.x,game.ball.y);
+ if(game.particles?.length){ctx.save();for(const q of game.particles){ctx.globalAlpha=Math.max(0,q.life);ctx.fillStyle=game.result?.goal?"#ffe18a":"#a8e8ff";ctx.beginPath();ctx.arc(q.x,q.y,3+q.life*2,0,Math.PI*2);ctx.fill()}ctx.restore()}
+ drawBall(game.ball.x,game.ball.y);
  if(drag&&game.phase==="shoot"){ctx.strokeStyle="#fff3b0";ctx.lineWidth=5;ctx.setLineDash([9,9]);ctx.beginPath();ctx.moveTo(240,610);ctx.lineTo(drag.current.x,drag.current.y);ctx.stroke();ctx.setLineDash([]);drawArrow(240,610,drag.current.x,drag.current.y)}
  if(drag&&game.phase==="dive"){ctx.strokeStyle="#8de8dc";ctx.lineWidth=4;ctx.setLineDash([7,8]);ctx.beginPath();ctx.moveTo(240,295);ctx.lineTo(drag.current.x,drag.current.y);ctx.stroke();ctx.setLineDash([])}
  ctx.fillStyle="#f2f7e9";ctx.font="bold 17px system-ui";ctx.textAlign="center";ctx.fillText("PLAYER "+game.shooter,240,690);
