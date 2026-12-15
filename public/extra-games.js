@@ -29,19 +29,30 @@ function drawCheckers(){
 function checkTap(i){
  if(checkSelected>=0&&checkMoves.some(m=>m[1]===i)){
   const move=checkMoves.find(m=>m[1]===i),p=checkBoard[move[0]];checkBoard[i]=p;checkBoard[move[0]]="";if(move[2]!==undefined)checkBoard[move[2]]="";
-  if(p==="r"&&i<8)checkBoard[i]="R";checkSelected=-1;checkMoves=[];
+  if(p==="r"&&i<8)checkBoard[i]="R";
+  const more=move[2]!==undefined?checkLegal(checkBoard,"r",i).filter(m=>m[2]!==undefined):[];
+  if(more.length){checkSelected=i;checkMoves=more;drawCheckers();status("أكمل سلسلة الأسر بنفس القطعة.");return}
+  checkSelected=-1;checkMoves=[];
   if(!checkBoard.some(x=>x.toLowerCase()==="b")||!checkLegal(checkBoard,"b").length){drawCheckers();status("🏆 فزت! لم تعد للكمبيوتر حركة قانونية.");return}
   drawCheckers();status("الكمبيوتر يفكر…");later(checkCpu,420);return;
  }
  if(checkBoard[i]?.toLowerCase()==="r"){
+  if(checkSelected>=0&&checkMoves.some(m=>m[2]!==undefined)&&i!==checkSelected)return;
   const all=checkLegal(checkBoard,"r"),moves=all.filter(m=>m[0]===i);
   if(moves.length){checkSelected=i;checkMoves=moves;drawCheckers();status(moves.some(m=>m[2]!==undefined)?"اختر خانة الأسر.":"اختر خانة الحركة.");}
  }
 }
 function checkCpu(){
- const moves=checkLegal(checkBoard,"b");if(!moves.length){status("🏆 فزت! الكمبيوتر محاصر.");return}
- const captures=moves.filter(m=>m[2]!==undefined),pick=(captures.length?captures:moves)[Math.floor(Math.random()*(captures.length?captures.length:moves.length))],p=checkBoard[pick[0]];
- checkBoard[pick[1]]=p;checkBoard[pick[0]]="";if(pick[2]!==undefined)checkBoard[pick[2]]="";if(p==="b"&&pick[1]>=56)checkBoard[pick[1]]="B";
+ let moves=checkLegal(checkBoard,"b");if(!moves.length){status("🏆 فزت! الكمبيوتر محاصر.");return}
+ let pick=null,chainFrom=null,guard=0;
+ do{
+  const captures=moves.filter(m=>m[2]!==undefined),pool=captures.length?captures:moves;
+  pick=pool[Math.floor(Math.random()*pool.length)];const p=checkBoard[pick[0]];
+  checkBoard[pick[1]]=p;checkBoard[pick[0]]="";if(pick[2]!==undefined)checkBoard[pick[2]]="";
+  if(p==="b"&&pick[1]>=56)checkBoard[pick[1]]="B";
+  chainFrom=pick[2]!==undefined?pick[1]:null;
+  moves=chainFrom!==null?checkLegal(checkBoard,"b",chainFrom).filter(m=>m[2]!==undefined):[];
+ }while(moves.length&&guard++<12);
  if(!checkBoard.some(x=>x.toLowerCase()==="r")||!checkLegal(checkBoard,"r").length){drawCheckers();status("الكمبيوتر فاز. اضغط لعبة جديدة للمحاولة.");return}
  drawCheckers();status("دورك — حرّك قطعة حمراء.");
 }
@@ -98,7 +109,7 @@ function drawUno(){
 function takeUnoCard(player){if(!uno.deck.length){if(uno.discard.length>1){const top=uno.discard.pop();uno.deck=shuffle(uno.discard.splice(0));uno.discard=[top]}else return null}const card=uno.deck.pop();(player==="player"?uno.hand:uno.cpu).push(card);return card}
 function playUno(i){
  if(uno.over||uno.turn!=="player")return;if(uno.pendingWild>=0){status("اختر لون البطاقة البرية أولًا.");return}const c=uno.hand[i];if(!c||!unoPlayable(c)){status("هذه البطاقة لا تطابق اللون أو الرقم.");return}
- if(c.c==="wild"){uno.pendingWild=i;status("اختر لون البطاقة البرية من الأزرار.");return}
+ if(c.c==="wild"){if(c.v==="+4"&&uno.hand.some((card,j)=>j!==i&&card.c===uno.color)){status("لا يمكن لعب +4 ما دمت تملك بطاقة من اللون الحالي.");return}uno.pendingWild=i;status("اختر لون البطاقة البرية من الأزرار.");return}
  applyUno(i,c.c);
 }
 function chooseUnoColor(color){if(uno.pendingWild<0||uno.turn!=="player")return;const i=uno.pendingWild;uno.pendingWild=-1;applyUno(i,color)}
@@ -110,7 +121,7 @@ function applyUno(index,color){
  if(["skip","reverse","+2","+4"].includes(c.v)){uno.turn="player";drawUno();status("بطاقة حركة! الكمبيوتر تخطّى دوره.");return}
  uno.turn="cpu";drawUno();status("الكمبيوتر يفكر…");unoTimer=later(cpuUno,500);
 }
-function drawUnoCard(){if(uno.turn!=="player"||uno.over)return;if(uno.pendingWild>=0){status("اختر لون البطاقة البرية أولًا.");return}if(uno.hand.some(unoPlayable)){status("لديك بطاقة صالحة للعب — لا تحتاج إلى السحب.");return}takeUnoCard("player");uno.turn="cpu";drawUno();status("سحبت بطاقة. دور الكمبيوتر.");unoTimer=later(cpuUno,500)}
+function drawUnoCard(){if(uno.turn!=="player"||uno.over)return;if(uno.pendingWild>=0){status("اختر لون البطاقة البرية أولًا.");return}if(uno.hand.some(unoPlayable)){status("لديك بطاقة صالحة للعب — لا تحتاج إلى السحب.");return}const card=takeUnoCard("player");if(card&&unoPlayable(card)){drawUno();status("سحبت بطاقة قابلة للعب — يمكنك استخدامها الآن.");return}uno.turn="cpu";drawUno();status("سحبت بطاقة. دور الكمبيوتر.");unoTimer=later(cpuUno,500)}
 function cpuUno(){
  if(uno.over)return;const i=uno.cpu.findIndex(c=>c.c==="wild"||c.c===uno.color||c.v===uno.discard.at(-1).v);
  if(i<0){takeUnoCard("cpu");uno.turn="player";drawUno();status("الكمبيوتر سحب بطاقة. دورك.");return}
