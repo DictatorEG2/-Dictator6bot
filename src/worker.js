@@ -72,13 +72,15 @@ const dictatorDrawLines=["تعادل؟ لم تُحسم المعركة بعد… 
 
 async function menu(env,chat){
  const rows=[
-  [{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],
-  [{text:"👥 اللعب مع الأعضاء",callback_data:"menu:group"}],
-  [{text:"🧠 الألعاب الفردية",callback_data:"menu:solo"}],
-  [{text:"🏆 الترتيب والإنجازات",callback_data:"menu:rank"}],
-  [{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}]
+  [{text:"⚔️ العب ضد الديكتاتور",callback_data:"menu:computer"}],
+  [{text:"👥 العب ضد صديق",callback_data:"menu:friends"}],
+  [{text:"📖 شرح الألعاب",callback_data:"help:games"}]
  ];
- return send(env,chat,"🎮 الديكتاتور 6 — اختر ساحة اللعب:",rows);
+ return send(env,chat,"🎮 ساحة ألعاب الديكتاتور\nاختار طريقة اللعب:",rows);
+}
+async function sendGamesHelp(env,chat,messageId){
+ const rows=Object.entries(GAME_TYPES).filter(([type])=>type!=="ludo"&&type!=="domino").map(([,game])=>"• "+game.name+" — "+game.help);
+ return send(env,chat,"📖 شرح الألعاب المتاحة\n\n"+rows.join("\n\n"),[],messageId);
 }
 async function invite(env,m,type){
  const target=m.reply_to_message&&m.reply_to_message.from,from=m.from;if(type==="ludo")return send(env,m.chat.id,"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.",[],m.message_id);if(!target)return send(env,m.chat.id,"رد على رسالة اللاعب الذي تريد تحديه.",[]);
@@ -156,16 +158,17 @@ async function awardMatch(env,g,res){
 }
 async function showCategory(env,q,key){
  const chat=q.message.chat.id,msg=q.message.message_id;
- if(key==="home")return edit(env,chat,msg,{text:"🎮 الديكتاتور 6 — اختر ساحة اللعب:",keyboard:[
-  [{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],[{text:"👥 اللعب مع الأعضاء",callback_data:"menu:group"}],[{text:"🧠 الألعاب الفردية",callback_data:"menu:solo"}],[{text:"🏆 الترتيب والإنجازات",callback_data:"menu:rank"}],[{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}]
+ if(key==="home")return edit(env,chat,msg,{text:"🎮 ساحة ألعاب الديكتاتور\nاختار طريقة اللعب:",keyboard:[
+  [{text:"⚔️ العب ضد الديكتاتور",callback_data:"menu:computer"}],[{text:"👥 العب ضد صديق",callback_data:"menu:friends"}],[{text:"📖 شرح الألعاب",callback_data:"help:games"}]
  ]});
- if(key==="computer"||key==="group"||key==="solo"){
+ if(key==="computer"||key==="friends"||key==="group"||key==="solo"){
   const solo=["mines","game2048"];
-  const types=Object.entries(GAME_TYPES).filter(([type])=>type!=="ludo"&&(key==="solo"?["memory","mines","game2048"].includes(type):key==="computer"?!solo.includes(type):!solo.includes(type)));
+  const types=Object.entries(GAME_TYPES).filter(([type])=>type!=="ludo"&&type!=="domino"&&(key==="solo"?["memory","mines","game2048"].includes(type):key==="computer"?!solo.includes(type):!solo.includes(type)));
   const rows=types.map(([type,g])=>[{text:g.name,callback_data:key==="computer"?"ai:"+type:key==="solo"?"solo:"+type:"new:"+type}]);
-  if(key==="group")rows.push([{text:"🙈 لعبة الاختباء والبحث",callback_data:"hide:start"}]);
-  rows.push([{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]);
-  return edit(env,chat,msg,{text:key==="computer"?"⚔️ اختر لعبة لمواجهة الديكتاتور:":key==="group"?"👥 اختر لعبة وتحدَّ عضوًا بالرد على رسالته باسم اللعبة:":"🧠 الألعاب الفردية:",keyboard:rows});
+  if(key==="group"||key==="friends")rows.push([{text:"🙈 لعبة الاختباء والبحث",callback_data:"hide:start"}]);
+  rows.push([{text:"📖 شرح الألعاب",callback_data:"help:games"}],[{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]);
+  const heading=key==="computer"?"⚔️ اختر اللعبة التي ستواجه بها الديكتاتور:":(key==="friends"||key==="group")?"👥 اختر اللعبة، ثم رد على رسالة صديقك باسمها ليصله التحدي:":"🧠 الألعاب الفردية:";
+  return edit(env,chat,msg,{text:heading,keyboard:rows});
  }
  if(key==="rank")return edit(env,chat,msg,{text:"🏆 الترتيب والإنجازات",keyboard:[[{text:"🏅 ترتيب المجموعة",callback_data:"rank:local"}],[{text:"🌍 الترتيب العالمي",callback_data:"rank:global"}],[{text:"🎖️ إنجازاتي",callback_data:"rank:achievements"}],[{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]]});
  if(key==="weekly"){
@@ -217,6 +220,7 @@ async function replayGame(env,q,id){
 async function callback(env,q){
  const parts=String(q.data||"").split(":"),act=parts[0],key=parts[1];
  if(act==="menu"){await answer(env,q.id,"");return showCategory(env,q,key);}
+ if(act==="help"&&key==="games"){await answer(env,q.id,"");return sendGamesHelp(env,q.message.chat.id,q.message.message_id);}
  if(act==="rank"){
    await ensureScoringSchema(env);
   await answer(env,q.id,"");
@@ -337,7 +341,7 @@ async function message(env,m){
  let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=normalizeArabic(t);const law=getUnitedNationsLaw(t);if(law)return send(env,m.chat.id,law,[],m.message_id);const greeting=getGreetingReply(t);if(greeting)return send(env,m.chat.id,greeting,[],m.message_id);if(["الحاكم","من الحاكم","مين الحاكم","حاكم عالم البوتات"].includes(t))return send(env,m.chat.id,"كود ملك البوتات، الحاكم الأعلى لعالم البوتات. احفظ اللقب جيدًا 😏",[],m.message_id);if(isDictatorTrigger(t))return send(env,m.chat.id,dictatorReplies[Math.floor(Math.random()*dictatorReplies.length)],[],m.message_id);if(isCreatorTrigger(t))return send(env,m.chat.id,creatorReplies[Math.floor(Math.random()*creatorReplies.length)],[],m.message_id);if(isBotTrigger(t))return send(env,m.chat.id,dictatorLine(botReplies),[],m.message_id);if(isWarTrigger(t))return send(env,m.chat.id,dictatorLine(warReplies),[],m.message_id);if(isBragTrigger(t))return send(env,m.chat.id,dictatorLine(boastReplies),[],m.message_id);if(isChallengeTrigger(t))return send(env,m.chat.id,dictatorLine(challengeReplies),[],m.message_id);
   const aiPrompt=extractAiPrompt(m,env.BOT_USERNAME||"");
   if(aiPrompt)return answerWithAi(env,m,aiPrompt);
-  if(["العاب","الالعاب","games"].includes(t))return menu(env,m.chat.id);
+  if(["العب","يلا نلعب","ابدأ اللعب","العاب","الالعاب","games","play"].includes(t))return menu(env,m.chat.id);
  if(["اختباء","الاختباء","لعبة الاختباء"].includes(t)){const host={id:String(m.from.id),name:uname(m.from)},state=createHideSeek(host),id=uid();state.id=id;const view=renderHideSeek(state),sent=await api(env,"sendMessage",{chat_id:m.chat.id,text:view.text,reply_markup:{inline_keyboard:view.keyboard}});const payload=await sent.json();if(payload.ok&&payload.result?.message_id)await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,String(m.chat.id),payload.result.message_id,"hide",host.id,host.name,"group","المجموعة",host.id,JSON.stringify(state)).run();return;}
  if(["ترتيب","الترتيب","leaderboard"].includes(t)){await ensureScoringSchema(env);const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws,points FROM scores WHERE chat_id=? ORDER BY points DESC,wins DESC LIMIT 10").bind(String(m.chat.id)).all();const list=rows.results||[];const body=list.length?list.map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة | 🏆 "+r.wins+" | خسائر "+r.losses+" | تعادل "+r.draws).join("\n"):"لا توجد نتائج مسجلة بعد.";return send(env,m.chat.id,"🏅 ترتيب اللاعبين\n"+body,[]);}
  const aliases={"شطرنج":"chess","الشطرنج":"chess","chess":"chess","xo":"xo","اكس او":"xo","اكس":"xo","اربعه علي التوالي":"connect4","اربعة على التوالي":"connect4","اربع كرات":"connect4","اربعة كرات":"connect4","اربعه":"connect4","اربعة":"connect4","كونكت فور":"connect4","connect four":"connect4","الداما":"checkers","داما":"checkers","checkers":"checkers","النقاط والمربعات":"dots","النقاط":"dots","dots":"dots","معركة السفن":"battleship","السفن":"battleship","حرب السفن":"battleship","battleship":"battleship","تخمين الكلمات":"word","الكلمات":"word","المشنقة":"word","شنقة":"word","hangman":"word","السلم والثعبان":"snakes","سلم وثعبان":"snakes","السلم والسعبان":"snakes","سلم وسعبان":"snakes","السلم":"snakes","snakes":"snakes","كاسحة الالغام":"mines","كاسحه الالغام":"mines","الغام":"mines","minesweeper":"mines","فك الشفرة":"mastermind","الشفرة":"mastermind","mastermind":"mastermind","الذاكرة":"memory","ذاكرة":"memory","memory":"memory","2048":"game2048","حجر ورقة مقص":"rps","حجر ورقه مقص":"rps","حجر مقص":"rps","rock paper scissors":"rps"};
