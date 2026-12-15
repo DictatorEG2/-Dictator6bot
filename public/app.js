@@ -59,6 +59,7 @@ document.querySelectorAll("[data-game]").forEach(card=>card.addEventListener("cl
  const selected=card.dataset.game;
  if(selected==="xo"){showLocalXo();return}
  if(selected==="snakes"){createSnakesRoom();return}
+ if(["fishing","archery","bowling","runner","racing","fruit"].includes(selected)){window.openArcade?.(selected);return;}
  notice("اللعبة دي ضمن خطة التطوير، ولسه مش متاحة للتجربة.");
 }));
 init();setInterval(()=>{if(game&&game.status!=="finished")refresh().catch(()=>{})},3500);
