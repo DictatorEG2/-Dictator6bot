@@ -1,5 +1,6 @@
 import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,getSnakesRouteSquares,createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "./games.js";
 import {chooseComputerActions} from "./computer.js";
+import {Chess} from "chess.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
 import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,getKnownReply} from "./ai.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
@@ -143,7 +144,18 @@ async function startSoloGame(env,chat,user,type){
 async function playComputerTurns(state){
  let s=state,result=null,steps=0;const animationRolls=[];
  while(s.players[s.turn]?.isBot&&steps++<24){
-  const actions=chooseComputerActions(s);
+  let actions=chooseComputerActions(s);
+  if(s.type==="chess"){
+   const chess=new Chess(s.fen),legal=chess.moves({verbose:true});
+   if(!legal.length){
+    if(chess.isCheckmate())return {state:s,result:"win",winner:s.players[(s.turn+s.players.length-1)%s.players.length],animationRolls};
+    if(chess.isDraw())return {state:s,result:"draw",animationRolls};
+    throw new Error("لا توجد نقلة قانونية للديكتاتور رغم أن المباراة لم تُحسم.");
+   }
+   const proposed=actions.length===2?legal.find(move=>move.from===actions[0]&&move.to===actions[1]):null;
+   const move=proposed||legal[0];
+   actions=[move.from,move.to];
+  }
   if(!actions.length)break;
   for(const action of actions){
    const r=applyMove(s,s.players[s.turn].id,action);s=r.state;
