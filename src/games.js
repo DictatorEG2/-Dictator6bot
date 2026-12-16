@@ -521,7 +521,7 @@ export function renderGame(s) {
       keyboard.push(cells);
     }
     const status=s.lastRoll?s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" — "+(s.lastRoll.overshoot?"لم يتحرك، يحتاج رقمًا مضبوطًا":s.lastRoll.transition?(s.lastRoll.transition.type==="ladder"?"صعد السلم من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to:"نزل مع الثعبان من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to):"وصل إلى "+s.lastRoll.to):"لم يبدأ الرمي بعد";
-    return {text:"🐍🪜 السلم والثعبان — لوحة 100 خانة\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n🐍 رأس الثعبان في الخانة العليا، و🔻 ذيله في الخانة السفلى؛ جسمه ظاهر بينهما.\n🪜 بداية السلم ونهايته موضحتان على اللوحة.\nاضغط زر النرد للعب.",keyboard:keyboard.concat([[{text:"🎲 رمي النرد",callback_data:"move:roll"}]])};
+    return {text:"🐍🪜 السلم والثعبان — لوحة 100 خانة\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n🐍 رأس الثعبان في الخانة العليا، و🔻 ذيله في الخانة السفلى؛ جسمه ظاهر بينهما.\n🪜 بداية السلم ونهايته موضحتان على اللوحة.\nاضغط زر النرد للعب.",keyboard:[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]};
   }
   if(s.type==="word") {
     const letters=["ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
