@@ -72,6 +72,7 @@ export function chooseComputerActions(s){
   const available=s.cards.map((v,n)=>n).filter(n=>!s.matched.includes(n)&&!s.revealed.includes(n));
   return available.slice(0,2).map(String);
  }
+ if(s.type==="penalties")return [["left","center","right"][Math.floor(Math.random()*3)]];
  if(s.type==="domino") {
   const hand=s.hands[i],left=s.chain[0]?.[0],right=s.chain.at(-1)?.[1],moves=[];
   hand.forEach((tile,n)=>{if(!s.chain.length)moves.push({n,side:"start",score:tile[0]+tile[1]});else {if(tile.includes(left))moves.push({n,side:"left",score:tile[0]+tile[1]});if(tile.includes(right))moves.push({n,side:"right",score:tile[0]+tile[1]});}});
