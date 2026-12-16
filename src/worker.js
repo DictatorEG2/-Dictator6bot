@@ -126,7 +126,7 @@ async function invite(env,m,type){
 }
 async function startAgainstComputer(env,chat,user,type){
  const human={id:String(user.id),name:uname(user)},computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
- const solo=["mines","game2048"].includes(type);
+ const solo=["mines"].includes(type);
  if(solo)return startSoloGame(env,chat,user,type);
  const s=activateGame(newGame(type,human,computer));
  const game=uid(),v=renderGame(s);
@@ -144,7 +144,6 @@ async function startSoloGame(env,chat,user,type){
 async function playComputerTurns(state){
  let s=state,result=null,steps=0;const animationRolls=[];
  while(s.players[s.turn]?.isBot&&steps++<24){
-  let actions=chooseComputerActions(s);
   if(s.type==="chess"){
    const chess=new Chess(s.fen),legal=chess.moves({verbose:true});
    if(!legal.length){
@@ -152,10 +151,16 @@ async function playComputerTurns(state){
     if(chess.isDraw())return {state:s,result:"draw",animationRolls};
     throw new Error("لا توجد نقلة قانونية للديكتاتور رغم أن المباراة لم تُحسم.");
    }
+   const actions=chooseComputerActions(s);
    const proposed=actions.length===2?legal.find(move=>move.from===actions[0]&&move.to===actions[1]):null;
    const move=proposed||legal[0];
-   actions=[move.from,move.to];
+   chess.move({from:move.from,to:move.to,promotion:"q"});
+   s={...s,fen:chess.fen(),selected:null,turn:(s.turn+1)%s.players.length};
+   if(chess.isCheckmate())return {state:s,result:"win",winner:s.players[(s.turn+s.players.length-1)%s.players.length],animationRolls};
+   if(chess.isDraw())return {state:s,result:"draw",animationRolls};
+   continue;
   }
+  const actions=chooseComputerActions(s);
   if(!actions.length)break;
   for(const action of actions){
    const r=applyMove(s,s.players[s.turn].id,action);s=r.state;
@@ -286,7 +291,7 @@ async function callback(env,q){
 
  if(["new","ai","solo"].includes(act)&&key==="domino")return answer(env,q.id,"الدومينو متوقفة مؤقتًا.");
   if(act==="new")return answer(env,q.id,key==="ludo"?"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.":"لتحدي لاعب في "+(GAME_TYPES[key]?.name||"اللعبة")+", رد على رسالته واكتب اسم اللعبة.");
- if(act==="ai"){if(key==="ludo")return answer(env,q.id,"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.");try{await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,["mines","game2048"].includes(key)?"بدأت اللعبة الفردية 🎯":"بدأت مباراة ضد الديكتاتور 🤖");}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
+ if(act==="ai"){if(key==="ludo")return answer(env,q.id,"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.");try{await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,["mines"].includes(key)?"بدأت اللعبة الفردية 🎯":"بدأت مباراة ضد الديكتاتور 🤖");}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
  if(act==="solo"){try{await startSoloGame(env,q.message.chat.id,q.from,key);return answer(env,q.id,"بدأت اللعبة الفردية 🎯");}catch(e){return answer(env,q.id,e.message||"تعذر بدء اللعبة");}}
  if(act==="noop")return answer(env,q.id,"");
  if(act==="accept"||act==="decline"){
@@ -326,8 +331,10 @@ async function callback(env,q){
   await env.DB.prepare("UPDATE games SET status='cancelled' WHERE chat_id=? AND status='active' AND updated_at<datetime('now','-1 day')").bind(String(q.message.chat.id)).run();
   const g=await env.DB.prepare("SELECT * FROM games WHERE message_id=? AND chat_id=? AND status='active'").bind(q.message.message_id,String(q.message.chat.id)).first();if(!g)return answer(env,q.id,"المباراة انتهت.");
   try{
-   const currentState=JSON.parse(g.state_json);if(currentState.animationLockAt&&Date.now()-currentState.animationLockAt<10000)return answer(env,q.id,"انتظر حتى تكتمل حركة النرد.");delete currentState.animationLockAt;delete currentState.animationRolls;
-   const selectedDomino=action.startsWith("select:")?currentState.hands[currentState.turn]?.[Number(action.slice(7))]:null;let res=applyMove(currentState,q.from.id,action);if(selectedDomino)res.message="قطعتك المختارة: "+dominoFace(selectedDomino);const animationRolls=[];if(res.state.type==="snakes"&&res.state.lastRoll?.path?.length)animationRolls.push({...res.state.lastRoll});if(res.state.players[res.state.turn]?.isBot){const botResult=await playComputerTurns(res.state);animationRolls.push(...(botResult.animationRolls||[]));res=botResult;}if(res.state.type==="snakes"&&animationRolls.length){res.state.animationRolls=animationRolls;res.state.animationLockAt=Date.now();}const done=res.result==="win"||res.result==="draw"||res.result==="loss",next=res.state.players[res.state.turn].id;
+   const currentState=JSON.parse(g.state_json);if(currentState.animationLockAt&&Date.now()-currentState.animationLockAt<10000)return answer(env,q.id,"انتظر حتى يكتمل عرض الحركة.");delete currentState.animationLockAt;delete currentState.animationRolls;
+   const selectedDomino=action.startsWith("select:")?currentState.hands[currentState.turn]?.[Number(action.slice(7))]:null;let res=applyMove(currentState,q.from.id,action);if(selectedDomino)res.message="قطعتك المختارة: "+dominoFace(selectedDomino);const animationRolls=[];if(res.state.type==="snakes"&&res.state.lastRoll?.path?.length)animationRolls.push({...res.state.lastRoll});if(res.state.players[res.state.turn]?.isBot){const botResult=await playComputerTurns(res.state);animationRolls.push(...(botResult.animationRolls||[]));res=botResult;}if(res.state.type==="snakes"&&animationRolls.length){res.state.animationRolls=animationRolls;res.state.animationLockAt=Date.now();}const done=res.result==="win"||res.result==="draw"||res.result==="loss";
+   if(res.state.type==="memory"&&res.state.revealed.length===2&&!done)res.state.animationLockAt=Date.now();
+   const next=res.state.players[res.state.turn].id;
    const saved=await env.DB.prepare("UPDATE games SET state_json=?,turn_id=?,status=?,winner_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(res.state),String(next),(res.result==="win"||res.result==="loss")?"finished":res.result==="draw"?"draw":"active",res.winner?.id||null,g.id,g.state_json).run();
    if(!saved.meta?.changes)return answer(env,q.id,"تم تسجيل حركة أخرى قبل حركتك؛ حدّث اللوحة وحاول من جديد.");
    await answer(env,q.id,res.message||"تم.");
@@ -336,7 +343,7 @@ async function callback(env,q){
     if(res.result==="draw"&&res.state.players.some(p=>p.isBot))v.text+="\n"+dictatorLine(dictatorDrawLines);
     else if(res.winner?.isBot)v.text+="\n"+dictatorLine(dictatorWinLines);
     else if(res.winner&&res.state.players.some(p=>p.isBot))v.text+="\n"+dictatorLine(dictatorLoseLines);
-    else if(res.result==="loss"&&res.loser&&!res.loser.isBot&&res.state.players.some(p=>p.isBot)&&!["mines","memory","game2048"].includes(res.state.type))v.text+="\n"+dictatorLine(dictatorWinLines);
+    else if(res.result==="loss"&&res.loser&&!res.loser.isBot&&res.state.players.some(p=>p.isBot)&&!["mines","memory"].includes(res.state.type))v.text+="\n"+dictatorLine(dictatorWinLines);
     v.keyboard=[[{text:"🔄 إعادة اللعب",callback_data:"replay:"+g.id},{text:"🚪 خروج",callback_data:"exit:"+g.id}]];
     try{await awardMatch(env,g,res);}catch(error){console.error("Score update failed:",error);v.text+="\n⚠️ انتهت المباراة، لكن تعذر تحديث النقاط مؤقتًا."; }
    }
@@ -367,6 +374,18 @@ async function callback(env,q){
      }
     }
     await edit(env,q.message.chat.id,q.message.message_id,v);
+   if(res.state.type==="memory"&&res.state.animationLockAt&&res.state.revealed.length===2){
+    await new Promise(resolve=>setTimeout(resolve,1200));
+    const latest=await env.DB.prepare("SELECT state_json FROM games WHERE id=? AND status='active'").bind(g.id).first();
+    if(latest){
+     const current=JSON.parse(latest.state_json);
+     if(current.animationLockAt===res.state.animationLockAt){
+      current.revealed=[];delete current.animationLockAt;
+      const cleared=await env.DB.prepare("UPDATE games SET state_json=? WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(current),g.id,latest.state_json).run();
+      if(cleared.meta?.changes){res.state=current;await edit(env,q.message.chat.id,q.message.message_id,renderGame(current));}
+     }
+    }
+   }
    if(done){
     const resultSticker=res.result==="draw"?"draw":res.winner?.isBot?"loss":res.result==="loss"?"loss":"win";
     await sendResultSticker(env,q.message.chat.id,resultSticker,q.message.message_id);
@@ -422,7 +441,7 @@ async function message(env,m){
  if(isDictatorTrigger(t))return send(env,m.chat.id,dictatorReplies[Math.floor(Math.random()*dictatorReplies.length)],[],m.message_id);if(isCreatorTrigger(t))return send(env,m.chat.id,creatorReplies[Math.floor(Math.random()*creatorReplies.length)],[],m.message_id);if(isBotTrigger(t))return send(env,m.chat.id,dictatorLine(botReplies),[],m.message_id);if(isWarTrigger(t))return send(env,m.chat.id,dictatorLine(warReplies),[],m.message_id);if(isBragTrigger(t))return send(env,m.chat.id,dictatorLine(boastReplies),[],m.message_id);if(isChallengeTrigger(t))return send(env,m.chat.id,dictatorLine(challengeReplies),[],m.message_id);if(["العب","يلا نلعب","تعال نلعب","ابدأ اللعب","العاب","الالعاب","games","play"].includes(t))return menu(env,m.chat.id);
  if(["اختباء","الاختباء","لعبة الاختباء"].includes(t)){const host={id:String(m.from.id),name:uname(m.from)},state=createHideSeek(host),id=uid();state.id=id;const view=renderHideSeek(state),sent=await api(env,"sendMessage",{chat_id:m.chat.id,text:view.text,reply_markup:{inline_keyboard:view.keyboard}});const payload=await sent.json();if(payload.ok&&payload.result?.message_id)await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,String(m.chat.id),payload.result.message_id,"hide",host.id,host.name,"group","المجموعة",host.id,JSON.stringify(state)).run();return;}
  if(["ترتيب","الترتيب","leaderboard"].includes(t)){await ensureScoringSchema(env);const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws,points FROM scores WHERE chat_id=? ORDER BY points DESC,wins DESC LIMIT 10").bind(String(m.chat.id)).all();const list=rows.results||[];const body=list.length?list.map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة | 🏆 "+r.wins+" | خسائر "+r.losses+" | تعادل "+r.draws).join("\n"):"لا توجد نتائج مسجلة بعد.";return send(env,m.chat.id,"🏅 ترتيب اللاعبين\n"+body,[]);}
- const aliases={"شطرنج":"chess","الشطرنج":"chess","chess":"chess","xo":"xo","اكس او":"xo","اكس":"xo","اربعه علي التوالي":"connect4","اربعة على التوالي":"connect4","اربع كرات":"connect4","اربعة كرات":"connect4","اربعه":"connect4","اربعة":"connect4","كونكت فور":"connect4","connect four":"connect4","الداما":"checkers","داما":"checkers","checkers":"checkers","النقاط والمربعات":"dots","النقاط":"dots","dots":"dots","معركة السفن":"battleship","السفن":"battleship","حرب السفن":"battleship","battleship":"battleship","تخمين الكلمات":"word","الكلمات":"word","المشنقة":"word","شنقة":"word","hangman":"word","السلم والثعبان":"snakes","سلم وثعبان":"snakes","السلم والسعبان":"snakes","سلم وسعبان":"snakes","السلم":"snakes","snakes":"snakes","كاسحة الالغام":"mines","كاسحه الالغام":"mines","الغام":"mines","minesweeper":"mines","فك الشفرة":"mastermind","الشفرة":"mastermind","mastermind":"mastermind","الذاكرة":"memory","ذاكرة":"memory","memory":"memory","2048":"game2048","حجر ورقة مقص":"rps","حجر ورقه مقص":"rps","حجر مقص":"rps","rock paper scissors":"rps"};
+ const aliases={"شطرنج":"chess","الشطرنج":"chess","chess":"chess","xo":"xo","اكس او":"xo","اكس":"xo","اربعه علي التوالي":"connect4","اربعة على التوالي":"connect4","اربع كرات":"connect4","اربعة كرات":"connect4","اربعه":"connect4","اربعة":"connect4","كونكت فور":"connect4","connect four":"connect4","الداما":"checkers","داما":"checkers","checkers":"checkers","النقاط والمربعات":"dots","النقاط":"dots","dots":"dots","معركة السفن":"battleship","السفن":"battleship","حرب السفن":"battleship","battleship":"battleship","تخمين الكلمات":"word","الكلمات":"word","المشنقة":"word","شنقة":"word","hangman":"word","السلم والثعبان":"snakes","سلم وثعبان":"snakes","السلم والسعبان":"snakes","سلم وسعبان":"snakes","السلم":"snakes","snakes":"snakes","كاسحة الالغام":"mines","كاسحه الالغام":"mines","الغام":"mines","minesweeper":"mines","فك الشفرة":"mastermind","الشفرة":"mastermind","mastermind":"mastermind","الذاكرة":"memory","ذاكرة":"memory","memory":"memory","حجر ورقة مقص":"rps","حجر ورقه مقص":"rps","حجر مقص":"rps","rock paper scissors":"rps","ضربات الجزاء":"penalties","ضربات الجزا":"penalties","ركلات الترجيح":"penalties","penalties":"penalties","penalty shootout":"penalties"};
  const gameType=Object.entries(aliases).find(([name])=>{const alias=normalizeArabic(name);return alias===t||alias.replace(/^ال/,"")===t;})?.[1];
  if(m.reply_to_message&&gameType)return invite(env,m,gameType);
 }
