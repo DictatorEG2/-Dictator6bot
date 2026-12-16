@@ -1,5 +1,4 @@
 import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,getSnakesRouteSquares,createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "./games.js";
-import {renderSnakesPng} from "./snakes-image.js";
 import {chooseComputerActions} from "./computer.js";
 import {Chess} from "chess.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
@@ -9,15 +8,6 @@ const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
 const dominoFace=tile=>{const a=Math.min(tile[0],tile[1]),b=Math.max(tile[0],tile[1]),index=6*a-(a*(a-1))/2+b;return String.fromCodePoint(0x1F032+index*2);};
 const edit=(env,chat_id,message_id,v)=>api(env,"editMessageText",{chat_id,message_id,text:v.text,reply_markup:{inline_keyboard:v.keyboard}});
-async function sendSnakesPhoto(env,chat_id,state,view=renderGame(state)){
- const bytes=await renderSnakesPng(state),form=new FormData();form.set("chat_id",String(chat_id));form.set("photo",new Blob([bytes],{type:"image/png"}),"snakes-board.png");form.set("caption",view.text.slice(0,1000));form.set("reply_markup",JSON.stringify({inline_keyboard:view.keyboard}));
- const response=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendPhoto",{method:"POST",body:form});const payload=await response.json();if(!payload.ok)throw new Error(payload.description||"تعذر إرسال لوحة السلم والثعبان");return payload.result;
-}
-async function editSnakesPhoto(env,chat_id,message_id,state,view=renderGame(state)){
- const bytes=await renderSnakesPng(state),form=new FormData();form.set("chat_id",String(chat_id));form.set("message_id",String(message_id));form.set("media",JSON.stringify({type:"photo",media:"attach://snakes-board.png",caption:view.text.slice(0,1000)}));form.set("snakes-board.png",new Blob([bytes],{type:"image/png"}),"snakes-board.png");form.set("reply_markup",JSON.stringify({inline_keyboard:view.keyboard}));
- const response=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/editMessageMedia",{method:"POST",body:form});const payload=await response.json();if(!payload.ok)throw new Error(payload.description||"تعذر تحديث صورة لوحة السلم والثعبان");return payload;
-}
-const editGame=(env,chat_id,message_id,state,view=renderGame(state))=>state.type==="snakes"?editSnakesPhoto(env,chat_id,message_id,state,view):edit(env,chat_id,message_id,view);
 const uid=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
 async function ensureAiSchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_training(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,answer TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
@@ -140,8 +130,7 @@ async function startAgainstComputer(env,chat,user,type){
  if(solo)return startSoloGame(env,chat,user,type);
  const s=activateGame(newGame(type,human,computer));
  const game=uid(),v=renderGame(s);let messageId;
- if(type==="snakes"){const sent=await sendSnakesPhoto(env,chat,s,v);messageId=sent.message_id;}
- else{const sent=await api(env,"sendMessage",{chat_id:chat,text:"🤖 أنت تلعب ضد الديكتاتور 🤖.\n"+v.text,reply_markup:{inline_keyboard:v.keyboard}});const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر بدء مباراة الديكتاتور");messageId=payload.result.message_id;}
+ {const sent=await api(env,"sendMessage",{chat_id:chat,text:"🤖 أنت تلعب ضد الديكتاتور 🤖.\n"+v.text,reply_markup:{inline_keyboard:v.keyboard}});const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر بدء مباراة الديكتاتور");messageId=payload.result.message_id;}
  await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(game,String(chat),messageId,type,human.id,human.name,computer.id,computer.name,human.id,JSON.stringify(s)).run();
 }
 async function startSoloGame(env,chat,user,type){
@@ -279,7 +268,7 @@ async function replayGame(env,q,id){
  const idNew=uid();if(state.type==="hide")state.id=idNew;
  const view=state.type==="hide"?renderHideSeek(state):renderGame(state);
  await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(idNew,old.chat_id,old.message_id,old.game_type,old.player1_id,old.player1_name,old.player2_id,old.player2_name,String(state.players[0].id),JSON.stringify(state)).run();
- if(state.type==="snakes")await editSnakesPhoto(env,q.message.chat.id,q.message.message_id,state,view);else await edit(env,q.message.chat.id,q.message.message_id,view);return answer(env,q.id,"بدأت جولة جديدة دون إعادة احتساب نتيجة المباراة السابقة.");
+ await edit(env,q.message.chat.id,q.message.message_id,view);return answer(env,q.id,"بدأت جولة جديدة دون إعادة احتساب نتيجة المباراة السابقة.");
 }
 async function callback(env,q){
  const parts=String(q.data||"").split(":"),act=parts[0],key=parts[1];
@@ -296,7 +285,7 @@ async function callback(env,q){
  if(act==="hide")return startHideRound(env,q);
  if(["hidejoin","hidestart","hidebox","hidesearch"].includes(act))return hideCallback(env,q,act,parts);
  if(act==="replay")return replayGame(env,q,key);
- if(act==="exit"){const game=await env.DB.prepare("SELECT game_type FROM games WHERE id=? AND chat_id=?").bind(key,String(q.message.chat.id)).first();await env.DB.prepare("UPDATE games SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND chat_id=? AND status IN ('active','finished','draw')").bind(key,String(q.message.chat.id)).run();await answer(env,q.id,"تم إغلاق المباراة.");if(game?.game_type==="snakes")return api(env,"editMessageCaption",{chat_id:q.message.chat.id,message_id:q.message.message_id,caption:"🚪 تم إغلاق المباراة.",reply_markup:{inline_keyboard:[]}});return edit(env,q.message.chat.id,q.message.message_id,{text:"🚪 تم إغلاق المباراة.",keyboard:[]});}
+ if(act==="exit"){const game=await env.DB.prepare("SELECT game_type FROM games WHERE id=? AND chat_id=?").bind(key,String(q.message.chat.id)).first();await env.DB.prepare("UPDATE games SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND chat_id=? AND status IN ('active','finished','draw')").bind(key,String(q.message.chat.id)).run();await answer(env,q.id,"تم إغلاق المباراة.");return edit(env,q.message.chat.id,q.message.message_id,{text:"🚪 تم إغلاق المباراة.",keyboard:[]});}
  const action=String(q.data||"").startsWith("move:")?String(q.data).slice(5):key;
 
  if(["new","ai","solo"].includes(act)&&key==="domino")return answer(env,q.id,"الدومينو متوقفة مؤقتًا.");
@@ -332,10 +321,10 @@ async function callback(env,q){
    if(state.players.length<2)return answer(env,q.id,"يلزم لاعبان على الأقل.");
    state.started=true;
    if(g.game_type==="snakes"){
-    const view=renderGame(state),sent=await sendSnakesPhoto(env,q.message.chat.id,state,view);
-    const saved=await env.DB.prepare("UPDATE games SET state_json=?,message_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(state),sent.message_id,g.id,g.state_json).run();
-    if(!saved.meta?.changes){await api(env,"deleteMessage",{chat_id:q.message.chat.id,message_id:sent.message_id});return answer(env,q.id,"تغيرت المباراة؛ حاول مرة أخرى.");}
-    await api(env,"deleteMessage",{chat_id:q.message.chat.id,message_id:q.message.message_id});return answer(env,q.id,"بدأت اللعبة بلوحة مصورة 🐍🪜");
+    const saved=await env.DB.prepare("UPDATE games SET state_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(state),g.id,g.state_json).run();
+    if(!saved.meta?.changes)return answer(env,q.id,"تغيرت المباراة؛ حاول مرة أخرى.");
+    await answer(env,q.id,"بدأت اللعبة باللوحة التفاعلية 🐍🪜");
+    return edit(env,q.message.chat.id,q.message.message_id,renderGame(state));
    }
   }
   const saved=await env.DB.prepare("UPDATE games SET state_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(state),g.id,g.state_json).run();
