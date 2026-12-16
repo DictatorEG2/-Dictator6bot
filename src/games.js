@@ -567,7 +567,7 @@ export function renderGame(s) {
   }
   if(s.type==="penalties") {
     const labels={left:"⬅️ يسار",center:"⬆️ وسط",right:"➡️ يمين"};
-    const phase=s.phase==="shoot"?"⚽ دور التسديد — اختر اتجاه الكرة":"🧤 دور الحراسة — توقع اتجاه تسديدة الخصم";
+    const phase=s.phase==="shoot"?"⚽ دور "+turn+" في التسديد — اختر اتجاه الكرة":"🧤 دور "+turn+" في الحراسة — توقع اتجاه تسديدة الخصم";
     const last=s.lastShot?"\nآخر تسديدة: "+(s.lastShot.goal?"🥅 هدف!":"🧤 تصدٍ ناجح!")+" — التسديد "+labels[s.lastShot.shot]+" | الحارس "+labels[s.lastShot.save]:"";
     return {text:"⚽ ضربات الجزاء\n"+s.players[0].name+" "+s.scores[0]+" - "+s.scores[1]+" "+s.players[1].name+"\nالجولة: "+Math.min(5,s.round)+"/5 — التسديدات: "+s.shots+"/10\n"+phase+last,keyboard:[[{text:"⬅️ يسار",callback_data:"move:left"},{text:"⬆️ وسط",callback_data:"move:center"},{text:"➡️ يمين",callback_data:"move:right"}]]};
   }
