@@ -340,24 +340,6 @@ export function applyMove(state, playerId, action) {
         return {state:s,result:"win",winner:s.players[winnerIndex]};
       }
     }
-  } else if(s.type==="game2048") {
-    const dir=String(action);if(!["up","down","left","right"].includes(dir))throw new Error("اتجاه غير صحيح");
-    const before=s.board.join(",");
-    const lines=[];
-    for(let k=0;k<4;k++){
-      const ids=Array.from({length:4},(_,j)=>dir==="left"?k*4+j:dir==="right"?k*4+3-j:dir==="up"?j*4+k:(3-j)*4+k);
-      const vals=ids.map(i=>s.board[i]).filter(Boolean),merged=[];
-      for(let j=0;j<vals.length;j++){if(vals[j]===vals[j+1]){merged.push(vals[j]*2);s.score+=vals[j]*2;j++;}else merged.push(vals[j]);}
-      while(merged.length<4)merged.push(0);lines.push([ids,merged]);
-    }
-    for(const [ids,vals] of lines)ids.forEach((id,j)=>s.board[id]=vals[j]);
-    if(before===s.board.join(","))throw new Error("لا توجد حركة في هذا الاتجاه");
-    const empty=s.board.map((v,i)=>v? -1:i).filter(i=>i>=0);
-    if(empty.length){const n=empty[Math.floor(Math.random()*empty.length)];s.board[n]=Math.random()<0.9?2:4;}
-    if(s.board.includes(2048))return {state:s,result:"win",winner:s.players[idx]};
-    const canMove=s.board.some(v=>!v)||s.board.some((v,i)=>(i%4<3&&v===s.board[i+1])||(Math.floor(i/4)<3&&v===s.board[i+4]));
-    if(!canMove)return {state:s,result:"loss",loser:s.players[idx],message:"لا توجد حركات متاحة. انتهت اللعبة."};
-    keepTurn=true;
   } else if(s.type==="rps") {
     const choice=String(action);if(!["rock","paper","scissors"].includes(choice))throw new Error("اختيار غير صحيح");
     if(s.choices[idx])throw new Error("اخترت بالفعل");
