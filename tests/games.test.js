@@ -324,8 +324,8 @@ test("Snakes and Ladders renders a 10x10 inline board with a separate dice butto
  assert.ok(view.keyboard.slice(0,10).every(row=>row.length===10));
  assert.deepEqual(view.keyboard[10],[{text:"🎲 رمي النرد",callback_data:"move:roll"}]);
  assert.ok(view.text.includes("لوحة تفاعلية 10×10"));
- assert.equal(view.keyboard[0][0].text,"100");
- assert.equal(view.keyboard[9][0].text,"1");
+ assert.equal(view.keyboard[0][0].text,"⬆️");
+ assert.equal(view.keyboard[9][0].text,"🪜");
  assert.ok(view.keyboard.slice(0,10).flat().every(cell=>cell.callback_data==="noop"));
 });
 
@@ -513,11 +513,13 @@ test("Dominoes selects a tile and then places it on the selected end",()=>{
  assert.ok(renderGame(s).keyboard.flat().some(x=>x.callback_data==="move:place:left"));
  s=applyMove(s,"1","place:left").state;assert.deepEqual(s.chain[0],[5,2]);assert.equal(s.selectedTile,null);assert.equal(s.hands[0].length,1);
 });
-test("Snakes and Ladders uses a single roll button instead of a grid of square buttons",()=>{
+test("Snakes and Ladders shows the full grid and keeps the dice as the only active board control",()=>{
  let s=newGame("snakes",a,b);s.started=true;s.positions=[5,38];
  const view=renderGame(s);
- assert.deepEqual(view.keyboard,[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]);
- assert.ok(view.text.includes("A: 5/100"));assert.ok(view.text.includes("B: 38/100"));
+ assert.equal(view.keyboard.length,11);
+ assert.ok(view.keyboard.slice(0,10).every(row=>row.length===10));
+ assert.deepEqual(view.keyboard[10],[{text:"🎲 رمي النرد",callback_data:"move:roll"}]);
+ assert.ok(view.text.includes(": 5/100"));assert.ok(view.text.includes(": 38/100"));
 });
 test("Snakes routes follow every board square between both endpoints",()=>{
  for(const [start,end] of [[1,38],[28,84],[98,78],[16,6]]){
