@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {newGame,activateGame,applyMove,GAME_TYPES,renderGame,getSnakesRouteSquares} from "../src/games.js";
 import {chooseComputerActions} from "../src/computer.js";
 import {renderSnakesPng} from "../src/snakes-image.js";
+import {encodeGifFrames} from "../src/snakes-gif.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "../src/normalize.js";
 import {createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "../src/games.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
@@ -548,4 +549,14 @@ test("Snakes image changes when a pawn moves",async()=>{
  const before=await renderSnakesPng(s);s.positions[0]=6;
  const after=await renderSnakesPng(s);
  assert.notDeepEqual([...before],[...after]);
+});
+
+
+test("GIF encoder creates a valid GIF89a animation container",()=>{
+ const frameA={pixels:Uint8Array.from([255,0,0,255,0,255,0,255,0,0,255,255,255,255,255,255]),delay:10};
+ const frameB={pixels:Uint8Array.from([0,0,255,255,255,0,0,255,255,255,255,255,0,255,0,255]),delay:20};
+ const gif=encodeGifFrames(2,2,[frameA,frameB]);
+ assert.equal(String.fromCharCode(...gif.slice(0,6)),"GIF89a");
+ assert.equal(gif.at(-1),0x3B);
+ assert.ok(gif.length>40);
 });
