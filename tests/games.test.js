@@ -34,9 +34,18 @@ test("chess requires selecting then moving a piece",()=>{
  s=applyMove(s,"1","e4").state;
  assert.equal(s.turn,1);
 });
+test("chess renders a coordinate-labelled board and compact square controls",()=>{
+ const view=renderGame(newGame("chess",a,b)),buttons=view.keyboard.flat();
+ assert.match(view.text,/a b c d e f g h/);
+ assert.match(view.text,/8  ♜ ♞ ♝ ♛ ♚ ♝ ♞ ♜/);
+ assert.match(view.text,/1  ♖ ♘ ♗ ♕ ♔ ♗ ♘ ♖/);
+ assert.equal(buttons.length,64);
+ assert.equal(buttons.find(b=>b.callback_data==="move:e2").text,"e2");
+});
 test("chess highlights only legal destinations after selecting a piece",()=>{
  let s=newGame("chess",a,b);s=applyMove(s,"1","e2").state;
  const view=renderGame(s),buttons=view.keyboard.flat();
+ assert.ok(view.text.includes("[♙]"));
  assert.ok(buttons.find(b=>b.callback_data==="move:e2").text.startsWith("🟨"));
  assert.ok(buttons.find(b=>b.callback_data==="move:e3").text.startsWith("🟢"));
  assert.ok(buttons.find(b=>b.callback_data==="move:e4").text.startsWith("🟢"));
