@@ -14,7 +14,7 @@ async function sendSnakesPhoto(env,chat_id,state,view=renderGame(state)){
  const response=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendPhoto",{method:"POST",body:form});const payload=await response.json();if(!payload.ok)throw new Error(payload.description||"تعذر إرسال لوحة السلم والثعبان");return payload.result;
 }
 async function editSnakesPhoto(env,chat_id,message_id,state,view=renderGame(state)){
- const bytes=await renderSnakesPng(state),form=new FormData();form.set("chat_id",String(chat_id));form.set("message_id",String(message_id));form.set("media",JSON.stringify({type:"photo",media:"attach://snakes-board.png",caption:view.text.slice(0,1000)}));form.set("photo",new Blob([bytes],{type:"image/png"}),"snakes-board.png");form.set("reply_markup",JSON.stringify({inline_keyboard:view.keyboard}));
+ const bytes=await renderSnakesPng(state),form=new FormData();form.set("chat_id",String(chat_id));form.set("message_id",String(message_id));form.set("media",JSON.stringify({type:"photo",media:"attach://snakes-board.png",caption:view.text.slice(0,1000)}));form.set("snakes-board.png",new Blob([bytes],{type:"image/png"}),"snakes-board.png");form.set("reply_markup",JSON.stringify({inline_keyboard:view.keyboard}));
  const response=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/editMessageMedia",{method:"POST",body:form});const payload=await response.json();if(!payload.ok)throw new Error(payload.description||"تعذر تحديث صورة لوحة السلم والثعبان");return payload;
 }
 const editGame=(env,chat_id,message_id,state,view=renderGame(state))=>state.type==="snakes"?editSnakesPhoto(env,chat_id,message_id,state,view):edit(env,chat_id,message_id,view);
@@ -263,7 +263,7 @@ async function hideCallback(env,q,act,parts){
   const done=state.phase==="finished",view=renderHideSeek(state);
   if(state.lastFound)view.text+="\n🔎 تم العثور على: "+state.lastFound;
   if(done)view.text+="\n🏁 عُثر على جميع المختبئين!";
-  if(done)view.keyboard=[[{text:"🔄 جولة جديدة",callback_data:"replay:"+g.id},{text:"🚪 خروج",callback_data:"exit:"+g.id}]];
+  if(done)view.keyboard=[[{text:"🔄 جولة جديدة",callback_data:"replay:"+g.id},{text:"🏠 القائمة الرئيسية",callback_data:"menu:home"}]];
   const saved=await env.DB.prepare("UPDATE games SET state_json=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(state),done?"finished":"active",g.id,g.state_json).run();
   if(!saved.meta?.changes)return answer(env,q.id,"تغيرت الجولة؛ حدّث الرسالة وحاول مجددًا.");
   await answer(env,q.id,act==="hidejoin"?"انضممت للجولة":act==="hidebox"?"تم تسجيل اختيارك دون إظهاره للمجموعة":act==="hidesearch"?(state.lastFound?"عثرت على لاعب!":"هذا الصندوق فارغ"):"تم.");
@@ -347,7 +347,7 @@ async function callback(env,q){
   await env.DB.prepare("UPDATE games SET status='cancelled' WHERE chat_id=? AND status='active' AND updated_at<datetime('now','-1 day')").bind(String(q.message.chat.id)).run();
   const g=await env.DB.prepare("SELECT * FROM games WHERE message_id=? AND chat_id=? AND status='active'").bind(q.message.message_id,String(q.message.chat.id)).first();if(!g)return answer(env,q.id,"المباراة انتهت.");
   try{
-   const currentState=JSON.parse(g.state_json);if(currentState.animationLockAt&&Date.now()-currentState.animationLockAt<10000)return answer(env,q.id,"انتظر حتى يكتمل عرض الحركة.");delete currentState.animationLockAt;delete currentState.animationRolls;
+   const currentState=JSON.parse(g.state_json);const lockDuration=currentState.type==="memory"?1400:10000;if(currentState.animationLockAt&&Date.now()-currentState.animationLockAt<lockDuration)return answer(env,q.id,"انتظر حتى يكتمل عرض الحركة.");delete currentState.animationLockAt;delete currentState.animationRolls;
    const selectedDomino=action.startsWith("select:")?currentState.hands[currentState.turn]?.[Number(action.slice(7))]:null;let res=applyMove(currentState,q.from.id,action);if(selectedDomino)res.message="قطعتك المختارة: "+dominoFace(selectedDomino);const animationRolls=[];if(res.state.type==="snakes"&&res.state.lastRoll?.path?.length)animationRolls.push({...res.state.lastRoll});if(res.state.players[res.state.turn]?.isBot){const botResult=await playComputerTurns(res.state);animationRolls.push(...(botResult.animationRolls||[]));res=botResult;}if(res.state.type==="snakes"&&animationRolls.length){res.state.animationRolls=animationRolls;res.state.animationLockAt=Date.now();}const done=res.result==="win"||res.result==="draw"||res.result==="loss";
    if(res.state.type==="memory"&&res.state.revealed.length===2&&!done)res.state.animationLockAt=Date.now();
    const next=res.state.players[res.state.turn].id;
@@ -360,7 +360,7 @@ async function callback(env,q){
     else if(res.winner?.isBot)v.text+="\n"+dictatorLine(dictatorWinLines);
     else if(res.winner&&res.state.players.some(p=>p.isBot))v.text+="\n"+dictatorLine(dictatorLoseLines);
     else if(res.result==="loss"&&res.loser&&!res.loser.isBot&&res.state.players.some(p=>p.isBot)&&!["mines","memory"].includes(res.state.type))v.text+="\n"+dictatorLine(dictatorWinLines);
-    v.keyboard=[[{text:"🔄 إعادة اللعب",callback_data:"replay:"+g.id},{text:"🚪 خروج",callback_data:"exit:"+g.id}]];
+    v.keyboard=[[{text:"🔄 إعادة اللعب",callback_data:"replay:"+g.id},{text:"🏠 القائمة الرئيسية",callback_data:"menu:home"}]];
     try{await awardMatch(env,g,res);}catch(error){console.error("Score update failed:",error);v.text+="\n⚠️ انتهت المباراة، لكن تعذر تحديث النقاط مؤقتًا."; }
    }
    if(res.state.type==="snakes"&&res.state.animationRolls?.length){
