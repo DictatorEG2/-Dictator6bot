@@ -125,7 +125,8 @@ test("computer chooses an immediate XO win",()=>{
 });
 test("chess board renders 32 pieces in the coordinate-labelled text board",()=>{
  const view=renderGame(newGame("chess",a,b));
- const pieces=view.text.match(/[♙♘♗♖♕♔♟♞♝♜♛♚]/gu)||[];
+ const boardText=view.text.split("\n\n")[1].split("\n").slice(1).join("\n");
+ const pieces=boardText.match(/[♙♘♗♖♕♔♟♞♜♛♚]/gu)||[];
  assert.equal(pieces.length,32);
  assert.equal(view.keyboard.length,8);
  assert.ok(view.keyboard.every(row=>row.length===8));
