@@ -1,3 +1,4 @@
+import {Chess} from "chess.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,activateGame,applyMove,GAME_TYPES,renderGame,getSnakesRouteSquares} from "../src/games.js";
