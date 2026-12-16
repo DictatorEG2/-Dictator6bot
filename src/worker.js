@@ -1,5 +1,6 @@
 import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,getSnakesRouteSquares,createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "./games.js";
 import {renderSnakesPng} from "./snakes-image.js";
+import {renderSnakesGif} from "./snakes-gif.js";
 import {chooseComputerActions} from "./computer.js";
 import {Chess} from "chess.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
@@ -24,6 +25,24 @@ const editSnakesPhoto=async(env,chat_id,message_id,state,keyboard)=>{
  form.append("reply_markup",JSON.stringify({inline_keyboard:keyboard}));
  const response=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/editMessageMedia",{method:"POST",body:form});
  const payload=await response.json();if(!payload.ok&&!/message is not modified/i.test(payload.description||""))throw new Error(payload.description||"تعذر تحديث صورة لوحة السلم والثعبان.");return payload;
+};
+
+const snakesCaption=state=>"🐍 السلم والثعبان\\n🎲 الدور: "+(state.players[state.turn]?.name||"—")+"\\n"+state.players.map((p,i)=>["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+state.positions[i]).join(" | ");
+const sendSnakesAnimation=async(env,chat_id,state,keyboard)=>{
+ const gif=await renderSnakesGif(state),form=new FormData();
+ form.append("chat_id",String(chat_id));form.append("animation",new Blob([gif],{type:"image/gif"}),"snakes-move.gif");
+ form.append("caption",snakesCaption(state));form.append("reply_markup",JSON.stringify({inline_keyboard:keyboard}));
+ const response=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendAnimation",{method:"POST",body:form});
+ const payload=await response.json();if(!payload.ok)throw new Error(payload.description||"تعذر إرسال حركة لوحة السلم والثعبان.");return payload.result;
+};
+const editSnakesAnimation=async(env,chat_id,message_id,state,keyboard,rolls)=>{
+ const gif=await renderSnakesGif(state,rolls),form=new FormData();
+ form.append("chat_id",String(chat_id));form.append("message_id",String(message_id));
+ form.append("media",JSON.stringify({type:"animation",media:"attach://move.gif",caption:snakesCaption(state)}));
+ form.append("move.gif",new Blob([gif],{type:"image/gif"}),"snakes-move.gif");
+ form.append("reply_markup",JSON.stringify({inline_keyboard:keyboard}));
+ const response=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/editMessageMedia",{method:"POST",body:form});
+ const payload=await response.json();if(!payload.ok&&!/message is not modified/i.test(payload.description||""))throw new Error(payload.description||"تعذر تحديث حركة لوحة السلم والثعبان.");return payload;
 };
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const editGame=async(env,chat_id,message_id,state,view=renderGame(state))=>{
@@ -353,7 +372,7 @@ async function callback(env,q){
     const saved=await env.DB.prepare("UPDATE games SET state_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(state),g.id,g.state_json).run();
     if(!saved.meta?.changes)return answer(env,q.id,"تغيرت المباراة؛ حاول مرة أخرى.");
     await answer(env,q.id,"بدأت اللعبة باللوحة التفاعلية 🐍🪜");
-    const photo=await sendSnakesPhoto(env,q.message.chat.id,state,[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]);
+    const photo=await sendSnakesAnimation(env,q.message.chat.id,state,[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]);
     await env.DB.prepare("UPDATE games SET message_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND message_id=?").bind(photo.message_id,g.id,q.message.message_id).run();
     try{await api(env,"deleteMessage",{chat_id:q.message.chat.id,message_id:q.message.message_id});}catch{}
     return;
@@ -385,32 +404,13 @@ async function callback(env,q){
     try{await awardMatch(env,g,res);}catch(error){console.error("Score update failed:",error);v.text+="\n⚠️ انتهت المباراة، لكن تعذر تحديث النقاط مؤقتًا."; }
    }
    if(res.state.type==="snakes"&&res.state.animationRolls?.length){
-     const animated=JSON.parse(JSON.stringify(res.state));
-     for(const roll of res.state.animationRolls)animated.positions[roll.player]=roll.from;
-     try{
-      for(const roll of res.state.animationRolls){
-       const idx=roll.player;
-       for(const square of roll.path){
-        animated.positions[idx]=square;
-        animated.lastRoll={...roll,to:square,transition:null,animating:true};
-        await editGame(env,q.message.chat.id,q.message.message_id,animated,renderGame(animated));
-        await pause(1100);
-       }
-       if(roll.transition){
-        const route=getSnakesRouteSquares(roll.transition.from,roll.transition.to);
-        for(const square of route.slice(1)){
-         animated.positions[idx]=square;
-         animated.lastRoll={...roll,to:square,transition:roll.transition,animating:true};
-         await editGame(env,q.message.chat.id,q.message.message_id,animated,renderGame(animated));
-         await pause(1100);
-        }
-       }
-      }
-     }catch(animationError){
-      console.error("Snakes animation interrupted; restoring the final board:",animationError);
-     }
+    try{
+     await editSnakesAnimation(env,q.message.chat.id,q.message.message_id,res.state,v.keyboard,res.state.animationRolls);
+    }catch(animationError){
+     console.error("Snakes GIF animation failed; falling back to one final board image:",animationError);
+     await editGame(env,q.message.chat.id,q.message.message_id,res.state,v);
     }
-    await editGame(env,q.message.chat.id,q.message.message_id,res.state,v);
+   }else await editGame(env,q.message.chat.id,q.message.message_id,res.state,v);
    if(res.state.type==="memory"&&res.state.animationLockAt&&res.state.revealed.length===2){
     await new Promise(resolve=>setTimeout(resolve,1200));
     const latest=await env.DB.prepare("SELECT state_json FROM games WHERE id=? AND status='active'").bind(g.id).first();
