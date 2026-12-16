@@ -283,7 +283,7 @@ async function replayGame(env,q,id){
 }
 async function callback(env,q){
  const parts=String(q.data||"").split(":"),act=parts[0],key=parts[1];
- if(act==="menu"){await answer(env,q.id,"");return showCategory(env,q,key);}
+ if(act==="menu"){await answer(env,q.id,"");if(key==="home"&&q.message.photo){return api(env,"editMessageCaption",{chat_id:q.message.chat.id,message_id:q.message.message_id,caption:"🎮 ساحة ألعاب الديكتاتور\nاختار طريقة اللعب:",reply_markup:{inline_keyboard:[[{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],[{text:"👥 اللعب ضد صديق",callback_data:"menu:group"}],[{text:"📖 شرح الألعاب",callback_data:"help:games"}]]}});}return showCategory(env,q,key);}
  if(act==="help"&&key==="games"){await answer(env,q.id,"");return sendGamesHelp(env,q.message.chat.id,q.message.message_id);}
  if(act==="rank"){
    await ensureScoringSchema(env);
