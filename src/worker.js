@@ -105,17 +105,42 @@ async function handlePenaltyMediaAdmin(env,m){
  }
  return false;
 }
-async function sendRandomPenaltyVideo(env,chat,state,replyToMessageId){
+async function sendRandomPenaltyVideo(env,chat,state,gameId,view,oldMessageId){
+ const shot=state.lastShot;if(!shot)return false;
+ const category=(shot.goal?"goal_":"save_")+(shot.goal?shot.shot:shot.save);
+ await ensurePenaltyMediaSchema(env);
+ const row=await env.DB.prepare("SELECT file_id FROM penalty_media WHERE category=? ORDER BY RANDOM() LIMIT 1").bind(category).first();
+ if(!row?.file_id)return false;
+ let videoMessageId=null;
+ const restoreBoard=async()=>{
+  const sent=await api(env,"sendMessage",{chat_id:chat,text:view.text,reply_markup:{inline_keyboard:view.keyboard}});
+  const payload=await sent.json();
+  if(!payload.ok||!payload.result?.message_id)throw new Error(payload.description||"تعذر استعادة لوحة اللعبة بعد عرض الفيديو.");
+  await env.DB.prepare("UPDATE games SET message_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(payload.result.message_id,gameId).run();
+  return payload.result.message_id;
+ };
  try{
-  const shot=state.lastShot;if(!shot)return false;
-  const category=(shot.goal?"goal_":"save_")+(shot.goal?shot.shot:shot.save);
-  await ensurePenaltyMediaSchema(env);
-  const row=await env.DB.prepare("SELECT file_id FROM penalty_media WHERE category=? ORDER BY RANDOM() LIMIT 1").bind(category).first();
-  if(!row?.file_id)return false;
-  const caption=shot.goal?"🥅 هدف!":"🧤 تصدٍ ناجح!";
-  const response=await api(env,"sendVideo",{chat_id:chat,video:row.file_id,caption,...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
-  const payload=await response.json();if(!payload.ok)console.error("Penalty video send failed:",payload.description);return Boolean(payload.ok);
- }catch(error){console.error("Penalty video error:",error);return false;}
+  const removed=await api(env,"deleteMessage",{chat_id:chat,message_id:oldMessageId});
+  const removedPayload=await removed.json();
+  if(!removedPayload.ok)throw new Error(removedPayload.description||"تعذر حذف لوحة اللعبة مؤقتًا.");
+  const sent=await api(env,"sendVideo",{chat_id:chat,video:row.file_id,caption:shot.goal?"🥅 هدف!":"🧤 تصدٍ ناجح!"});
+  const payload=await sent.json();
+  if(!payload.ok||!payload.result?.message_id)throw new Error(payload.description||"تعذر إرسال فيديو اللقطة.");
+  videoMessageId=payload.result.message_id;
+  await pause(6000);
+  await api(env,"deleteMessage",{chat_id:chat,message_id:videoMessageId});
+  await restoreBoard();
+  return true;
+ }catch(error){
+  console.error("Penalty video sequence failed:",error);
+  if(videoMessageId){try{await api(env,"deleteMessage",{chat_id:chat,message_id:videoMessageId});}catch{}}
+  try{
+   const existing=await env.DB.prepare("SELECT message_id FROM games WHERE id=?").bind(gameId).first();
+   if(existing?.message_id===oldMessageId)await restoreBoard();
+   else if(!existing?.message_id)await restoreBoard();
+  }catch(restoreError){console.error("Penalty board restore failed:",restoreError);}
+  return false;
+ }
 }
 async function handlePenaltyMediaCallback(env,q,act,key){
  if(!isCreatorAccount(env,q.from)||q.message.chat.type!=="private")return answer(env,q.id,"لوحة الإدارة خاصة بصاحب البوت.");
@@ -455,8 +480,9 @@ async function callback(env,q){
     v.keyboard=[[{text:"🔄 إعادة اللعب",callback_data:"replay:"+g.id},{text:"🏠 القائمة الرئيسية",callback_data:"menu:home"}]];
     try{await awardMatch(env,g,res);}catch(error){console.error("Score update failed:",error);v.text+="\n⚠️ انتهت المباراة، لكن تعذر تحديث النقاط مؤقتًا."; }
    }
-   await editGame(env,q.message.chat.id,q.message.message_id,res.state,v);
-   if(res.state.type==="penalties"&&res.state.lastShot&&JSON.stringify(res.state.lastShot)!==JSON.stringify(currentState.lastShot))await sendRandomPenaltyVideo(env,q.message.chat.id,res.state,q.message.message_id);
+   const penaltyShotChanged=res.state.type==="penalties"&&res.state.lastShot&&JSON.stringify(res.state.lastShot)!==JSON.stringify(currentState.lastShot);
+   if(penaltyShotChanged){const shown=await sendRandomPenaltyVideo(env,q.message.chat.id,res.state,g.id,v,q.message.message_id);if(!shown)await editGame(env,q.message.chat.id,q.message.message_id,res.state,v);}
+   else await editGame(env,q.message.chat.id,q.message.message_id,res.state,v);
    if(res.state.type==="memory"&&res.state.animationLockAt&&res.state.revealed.length===2){
     await new Promise(resolve=>setTimeout(resolve,1200));
     const latest=await env.DB.prepare("SELECT state_json FROM games WHERE id=? AND status='active'").bind(g.id).first();
