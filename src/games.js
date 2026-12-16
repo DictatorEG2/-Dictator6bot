@@ -478,13 +478,14 @@ export function renderGame(s) {
     keyboard:[[0,1,2,3,4,5,6].map(c=>({text:String(c+1),callback_data:"move:"+c}))]
   };
   if(s.type==="chess") {
-    const chess=new Chess(s.fen),board=chess.board(),symbols={wp:"♙️",wn:"♘️",wb:"♗️",wr:"♖️",wq:"♕️",wk:"♔️",bp:"♟️",bn:"♞️",bb:"♝️",br:"♜️",bq:"♛️",bk:"♚️"};
+    const chess=new Chess(s.fen),board=chess.board(),symbols={wp:"♙︎",wn:"♘︎",wb:"♗︎",wr:"♖︎",wq:"♕︎",wk:"♔︎",bp:"♟︎",bn:"♞︎",bb:"♝︎",br:"♜︎",bq:"♛︎",bk:"♚︎"};
     const legal=new Set(s.selected?chess.moves({square:s.selected,verbose:true}).map(move=>move.to):[]);
     const selected=s.selected;
     const keyboard=board.map((row,r)=>row.map((p,c)=>{
       const square=String.fromCharCode(97+c)+(8-r),isSelected=square===selected,isLegal=legal.has(square);
-      const piece=p?symbols[p.color+p.type]:"·";
-      return {text:isSelected?"🟨"+piece:isLegal?(p?"🎯"+piece:"🟢"):piece,callback_data:"move:"+square};
+      const piece=p?symbols[p.color+p.type]:"";
+      const tile=(r+c)%2===0?"⬜":"⬛";
+      return {text:isSelected?"🟨"+piece:isLegal?(p?"🎯"+piece:"🟢"):tile+piece,callback_data:"move:"+square};
     }));
     return {text:"♟️ الشطرنج\nالدور: "+turn+(selected?"\n🟨 القطعة المختارة: "+selected+"\n🟢 الخانات المضيئة هي النقلات القانونية. اضغط واحدة لنقل القطعة.\n🎯 يمكنك اختيار قطعة أخرى أو الضغط على القطعة نفسها لإلغاء الاختيار.":"\nاختر إحدى قطعك لعرض حركاتها القانونية."),keyboard};
   }
