@@ -128,7 +128,7 @@ async function sendRandomPenaltyVideo(env,chat,state,gameId,view,oldMessageId){
   const payload=await sent.json();
   if(!payload.ok||!payload.result?.message_id)throw new Error(payload.description||"تعذر إرسال فيديو اللقطة.");
   videoMessageId=payload.result.message_id;
-  await pause(6000);
+  await pause(9000);
   await api(env,"deleteMessage",{chat_id:chat,message_id:videoMessageId});
   await restoreBoard();
   return true;
