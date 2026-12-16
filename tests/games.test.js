@@ -139,11 +139,18 @@ test("computer chooses an immediate XO win",()=>{
  s.board=["O","O","","X","X","","","",""];s.turn=1;
  assert.deepEqual(chooseComputerActions(s),["2"]);
 });
-test("chess board keeps all 32 starting pieces visible with emoji presentation selectors",()=>{
+test("chess board renders 32 text-glyph pieces over alternating square tiles",()=>{
  const view=renderGame(newGame("chess",a,b));
- const pieces=view.keyboard.flat().filter(button=>button.text!=="·");
+ const all=view.keyboard.flat();
+ const pieces=all.filter(button=>/[♙♘♗♖♕♔♟♞♝♜♛♚]/u.test(button.text));
+ assert.equal(view.keyboard.length,8);
+ assert.ok(view.keyboard.every(row=>row.length===8));
  assert.equal(pieces.length,32);
- assert.ok(pieces.every(button=>button.text.includes("\uFE0F")));
+ assert.ok(pieces.every(button=>button.text.includes("\uFE0E")));
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const text=view.keyboard[r][c].text;
+  assert.ok(text.startsWith((r+c)%2===0?"⬜":"⬛"));
+ }
 });
 
 test("memory can start a fresh second game with a complete shuffled deck",()=>{
