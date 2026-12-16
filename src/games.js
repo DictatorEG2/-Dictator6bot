@@ -58,7 +58,7 @@ export function newGame(type, p1, p2) {
   const base={type,players:p2?[p1,p2]:[p1],turn:0};
   if(type==="xo") return {...base,board:Array(9).fill("")};
   if(type==="connect4") return {...base,board:Array(42).fill("")};
-  if(type==="chess") return {...base,fen:new Chess().fen(),selected:null};
+  if(type==="chess") return {...base,fen:new Chess().fen(),selected:null,flipped:false,difficulty:"medium"};
   if(type==="checkers") {
     const board=Array(64).fill("");
     for(let r=0;r<3;r++) for(let c=0;c<8;c++) if((r+c)%2) board[r*8+c]="b";
@@ -408,13 +408,10 @@ export function renderGame(s) {
   if(s.type==="chess") {
     const chess=new Chess(s.fen),board=chess.board(),symbols={wp:"♙",wn:"♘",wb:"♗",wr:"♖",wq:"♕",wk:"♔",bp:"♟",bn:"♞",bb:"♝",br:"♜",bq:"♛",bk:"♚"};
     const legal=new Set(s.selected?chess.moves({square:s.selected,verbose:true}).map(move=>move.to):[]);
-    const selected=s.selected;
-    const keyboard=board.map((row,r)=>row.map((p,c)=>{
-      const square=String.fromCharCode(97+c)+(8-r),isSelected=square===selected,isLegal=legal.has(square);
-      const piece=p?symbols[p.color+p.type]:"·";
-      return {text:isSelected?"🟨"+piece:isLegal?(p?"🎯"+piece:"🟢"):piece,callback_data:"move:"+square};
-    }));
-    return {text:"♟️ الشطرنج\nالدور: "+turn+(selected?"\n🟨 القطعة المختارة: "+selected+"\n🟢 الخانات المضيئة هي النقلات القانونية. اضغط واحدة لنقل القطعة.\n🎯 يمكنك اختيار قطعة أخرى أو الضغط على القطعة نفسها لإلغاء الاختيار.":"\nاختر إحدى قطعك لعرض حركاتها القانونية."),keyboard};
+    const selected=s.selected,rows=s.flipped?[...board].reverse():board;
+    const keyboard=rows.map((row,r)=>{const realRow=s.flipped?7-r:r,cells=s.flipped?[...row].reverse():row;return cells.map((p,c)=>{const realCol=s.flipped?7-c:c,square=String.fromCharCode(97+realCol)+(8-realRow),isSelected=square===selected,isLegal=legal.has(square),piece=p?symbols[p.color+p.type]:"·";return {text:isSelected?"🔹"+piece:isLegal?"🟢"+piece:piece,callback_data:"move:"+square};});});
+    keyboard.push([{text:"🔄 قلب الرقعة",callback_data:"flip"}]);
+    return {text:"♟️ "+(s.players[s.turn]?.name||turn),keyboard};
   }
   if(s.type==="checkers") {
     const legal=new Set(s.selected===null?[]:checkersMoves(s.board,s.turn,s.selected).map(([,to])=>to));
