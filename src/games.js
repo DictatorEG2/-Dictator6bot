@@ -409,7 +409,7 @@ export function renderGame(s) {
       return {text:value||"🔵",callback_data:"move:"+c};
     }));
     return {
-      text:"🔴  **أربعة على التوالي**  🟡\n\n"+disc+" الدور الحالي: "+player+"\n\nالمس أي خانة في العمود لإسقاط القرص.\nالفوز لمن يصنع أربعة أقراص متصلة.",
+      text:"🔴  أربعة على التوالي  🟡\n\n"+disc+" الدور الحالي: "+player+"\n\nالمس أي خانة في العمود لإسقاط القرص.\nالفوز لمن يصنع أربعة أقراص متصلة.",
       keyboard:board
     };
   }
