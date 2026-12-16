@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {newGame,activateGame,applyMove,GAME_TYPES,renderGame,getSnakesRouteSquares} from "../src/games.js";
 import {chooseComputerActions} from "../src/computer.js";
 import {renderSnakesPng} from "../src/snakes-image.js";
-import {encodeGifFrames} from "../src/snakes-gif.js";
+import {encodeGifFrames,renderSnakesGif} from "../src/snakes-gif.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "../src/normalize.js";
 import {createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "../src/games.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
@@ -559,4 +559,12 @@ test("GIF encoder creates a valid GIF89a animation container",()=>{
  assert.equal(String.fromCharCode(...gif.slice(0,6)),"GIF89a");
  assert.equal(gif.at(-1),0x3B);
  assert.ok(gif.length>40);
+});
+
+test("Snakes renderer creates an animated GIF from a board and pawn route",async()=>{
+ const state=newGame("snakes",a,b);state.started=true;
+ const gif=await renderSnakesGif(state,[{player:0,from:0,to:2,path:[1,2],transition:null}]);
+ assert.equal(String.fromCharCode(...gif.slice(0,6)),"GIF89a");
+ assert.equal(gif.at(-1),0x3B);
+ assert.ok(gif.length>1000);
 });
