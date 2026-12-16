@@ -450,16 +450,15 @@ function snakesBoardDecorations(s){
 }
 function snakesSquareLabel(s,square,decorations=snakesBoardDecorations(s)){
  const players=s.positions.map((position,index)=>position===square?["🟢","🔴","🔵","🟡"][index]:"").filter(Boolean).join("");
+ if(players)return players;
  const mark=decorations.get(square)||{};
- const symbols=[];
- if(mark.snakeHead)symbols.push("🐍");
- if(mark.snakeBody)symbols.push("〰️");
- if(mark.snakeTail)symbols.push("🔻");
- if(mark.ladderStart)symbols.push("🪜⬇️");
- if(mark.ladderEnd)symbols.push("🪜⬆️");
- if(mark.ladderBody)symbols.push("🪜");
- const snakeSquare=mark.snakeHead||mark.snakeBody||mark.snakeTail;
- return players+(snakeSquare?"":String(square))+symbols.join("");
+ if(mark.snakeHead)return "🐍";
+ if(mark.snakeTail)return "🔻";
+ if(mark.snakeBody)return "〰️";
+ if(mark.ladderStart)return "🪜";
+ if(mark.ladderEnd)return "⬆️";
+ if(mark.ladderBody)return "┊";
+ return String(square);
 }
 export function renderGame(s) {
   const turn=s.players[s.turn].name;
@@ -520,8 +519,9 @@ export function renderGame(s) {
       });
       keyboard.push(cells);
     }
-    const status=s.lastRoll?s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" — "+(s.lastRoll.overshoot?"لم يتحرك، يحتاج رقمًا مضبوطًا":s.lastRoll.transition?(s.lastRoll.transition.type==="ladder"?"صعد السلم من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to:"نزل مع الثعبان من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to):"وصل إلى "+s.lastRoll.to):"لم يبدأ الرمي بعد";
-    return {text:"🐍🪜 السلم والثعبان — لوحة 100 خانة\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n🐍 رأس الثعبان في الخانة العليا، و🔻 ذيله في الخانة السفلى؛ جسمه ظاهر بينهما.\n🪜 بداية السلم ونهايته موضحتان على اللوحة.\nاضغط زر النرد للعب.",keyboard:[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]};
+    const status=s.lastRoll?s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" — "+(s.lastRoll.overshoot?"لم يتحرك، يحتاج رقمًا مضبوطًا":s.lastRoll.transition?(s.lastRoll.transition.type==="ladder"?"🪜 صعد من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to:"🐍 نزل من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to):"وصل إلى "+s.lastRoll.to):"ابدأ برمية النرد.";
+    const legend="🟢🔴🔵🟡 اللاعبون | 🪜 بداية سلم | ⬆️ نهاية سلم | 🐍 رأس ثعبان | 🔻 ذيل ثعبان | 〰️ جسم الثعبان";
+    return {text:"🐍🪜 السلم والثعبان — لوحة تفاعلية 10×10\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n"+legend+"\nاتجاه المسار متعرج من 1 إلى 100. اضغط النرد للعب.",keyboard:[...keyboard,[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]};
   }
   if(s.type==="word") {
     const letters=["ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
