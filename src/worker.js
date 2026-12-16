@@ -380,7 +380,7 @@ async function callback(env,q){
         for(const square of route.slice(1)){
          animated.positions[idx]=square;
          animated.lastRoll={...roll,to:square,transition:roll.transition,animating:true};
-         await edit(env,q.message.chat.id,q.message.message_id,renderGame(animated));
+         await editGame(env,q.message.chat.id,q.message.message_id,animated,renderGame(animated));
          await new Promise(resolve=>setTimeout(resolve,750));
         }
        }
