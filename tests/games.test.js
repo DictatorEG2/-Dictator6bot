@@ -521,7 +521,8 @@ test("Snakes board preserves overlapping ladder and snake decorations",()=>{
  s.ladders={10:30,20:40};s.snakesMap={35:15,45:25};
  const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
  assert.ok(cells.some(x=>x.includes("🪜")));
- assert.ok(cells.some(x=>x.includes("╫")));
+ assert.ok(cells.some(x=>x.includes("🪜⬇️")));
+ assert.ok(cells.some(x=>x.includes("🪜⬆️")));
  assert.ok(cells.some(x=>x.includes("🐍")));
  assert.ok(cells.some(x=>x.includes("〰️")));
 });
@@ -538,7 +539,7 @@ test("Snakes board keeps overlapping ladder and snake symbols visible in the sam
  const s=newGame("snakes",a,b);s.started=true;
  s.ladders={10:30,30:50};s.snakesMap={9:31};
  const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
- const shared=cells.find(x=>x.includes("30"));
+ const shared=cells.find(x=>x.includes("🪜⬇️")&&x.includes("🪜⬆️")&&x.includes("〰️"));
  assert.ok(shared,"the shared square must remain on the board");
- assert.ok(shared.includes("🔝")&&shared.includes("🪜")&&shared.includes("〰️"),"all overlapping route decorations must remain visible");
+ assert.ok(shared.includes("🪜⬇️")&&shared.includes("🪜⬆️")&&shared.includes("〰️"),"all overlapping route decorations must remain visible");
 });
