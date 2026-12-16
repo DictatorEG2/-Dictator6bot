@@ -8,7 +8,16 @@ const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
 const dominoFace=tile=>{const a=Math.min(tile[0],tile[1]),b=Math.max(tile[0],tile[1]),index=6*a-(a*(a-1))/2+b;return String.fromCodePoint(0x1F032+index*2);};
 const edit=(env,chat_id,message_id,v)=>api(env,"editMessageText",{chat_id,message_id,text:v.text,reply_markup:{inline_keyboard:v.keyboard}});
-const editGame=(env,chat_id,message_id,state,view=renderGame(state))=>edit(env,chat_id,message_id,view);
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const editGame=async(env,chat_id,message_id,state,view=renderGame(state))=>{
+ for(let attempt=0;attempt<3;attempt++){
+  const response=await edit(env,chat_id,message_id,view),payload=await response.json();
+  if(payload.ok||/message is not modified/i.test(payload.description||""))return response;
+  if(payload.error_code===429&&attempt<2){await pause(((payload.parameters?.retry_after)||1)*1000+150);continue;}
+  throw new Error(payload.description||"تعذر تحديث لوحة اللعبة.");
+ }
+ throw new Error("تعذر تحديث لوحة اللعبة بعد إعادة المحاولة.");
+};
 const uid=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
 async function ensureAiSchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_training(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,answer TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
@@ -363,7 +372,7 @@ async function callback(env,q){
         animated.positions[idx]=square;
         animated.lastRoll={...roll,to:square,transition:null,animating:true};
         await editGame(env,q.message.chat.id,q.message.message_id,animated,renderGame(animated));
-        await new Promise(resolve=>setTimeout(resolve,750));
+        await pause(1100);
        }
        if(roll.transition){
         const route=getSnakesRouteSquares(roll.transition.from,roll.transition.to);
@@ -371,7 +380,7 @@ async function callback(env,q){
          animated.positions[idx]=square;
          animated.lastRoll={...roll,to:square,transition:roll.transition,animating:true};
          await editGame(env,q.message.chat.id,q.message.message_id,animated,renderGame(animated));
-         await new Promise(resolve=>setTimeout(resolve,750));
+         await pause(1100);
         }
        }
       }
