@@ -59,6 +59,102 @@ async function handleAiTraining(env,m){
 async function ensureStickerSchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS bot_stickers(key TEXT PRIMARY KEY,file_id TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
 }
+
+const PENALTY_MEDIA_CATEGORIES={
+ save_left:"🧤 تصدي الحارس ناحية اليسار",
+ save_center:"🧤 تصدي الحارس في المنتصف",
+ save_right:"🧤 تصدي الحارس ناحية اليمين",
+ goal_left:"⚽ هدف ناحية اليسار",
+ goal_center:"⚽ هدف في المنتصف",
+ goal_right:"⚽ هدف ناحية اليمين"
+};
+const isCreatorAccount=(env,user)=>{
+ const username=String(user?.username||"").replace(/^@/,"").toLowerCase();
+ const allowed=String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
+ return Boolean(username)&&username===allowed;
+};
+async function ensurePenaltyMediaSchema(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS penalty_media(id INTEGER PRIMARY KEY AUTOINCREMENT,category TEXT NOT NULL,file_id TEXT NOT NULL,added_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(category,file_id))").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_penalty_media_category ON penalty_media(category,id DESC)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS penalty_media_sessions(user_id TEXT PRIMARY KEY,category TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
+function penaltyMediaMenu(){
+ const keys=Object.entries(PENALTY_MEDIA_CATEGORIES).map(([key,label])=>[{text:label,callback_data:"pmcat:"+key}]);
+ return {text:"🎬 إدارة فيديوهات ضربات الجزاء\nاختر التصنيف، ثم أرسل للبوت أي عدد من الفيديوهات. كل فيديو سيُحفظ في تصنيفه ويُختار عشوائيًا أثناء اللعب.",keyboard:[...keys,[{text:"📊 إحصائيات الفيديوهات",callback_data:"pmstats"}]]};
+}
+async function handlePenaltyMediaAdmin(env,m){
+ if(!isCreatorAccount(env,m.from))return false;
+ const raw=String(m.caption||m.text||"").trim();
+ const normalized=normalizeArabic(raw.replace(/^\//,"").split("@")[0]);
+ if(["فيديوهات الجزاء","ادارة فيديوهات الجزاء","penaltymedia","penalty_media"].includes(normalized)){
+  await ensurePenaltyMediaSchema(env);
+  const v=penaltyMediaMenu();await send(env,m.chat.id,v.text,v.keyboard,m.message_id);return true;
+ }
+ if(m.video){
+  await ensurePenaltyMediaSchema(env);
+  const session=await env.DB.prepare("SELECT category FROM penalty_media_sessions WHERE user_id=?").bind(String(m.from.id)).first();
+  if(!session){await send(env,m.chat.id,"ابدأ أولًا بالأمر /penaltymedia واختر تصنيف الفيديو.",[],m.message_id);return true;}
+  await env.DB.prepare("INSERT OR IGNORE INTO penalty_media(category,file_id,added_by) VALUES(?,?,?)").bind(session.category,m.video.file_id,String(m.from.id)).run();
+  const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM penalty_media WHERE category=?").bind(session.category).first();
+  await send(env,m.chat.id,"✅ تم حفظ الفيديو في: "+PENALTY_MEDIA_CATEGORIES[session.category]+"\nعدد الفيديوهات في التصنيف: "+(count?.total||0)+"\nأرسل فيديو آخر أو اضغط إنهاء من لوحة الإدارة.",[],m.message_id);return true;
+ }
+ if(["انهاء","انهي","stop"].includes(normalized)){
+  await ensurePenaltyMediaSchema(env);
+  await env.DB.prepare("DELETE FROM penalty_media_sessions WHERE user_id=?").bind(String(m.from.id)).run();
+  await send(env,m.chat.id,"تم إيقاف استقبال الفيديوهات. اكتب /penaltymedia لإدارة المكتبة.",[],m.message_id);return true;
+ }
+ return false;
+}
+async function sendRandomPenaltyVideo(env,chat,state,replyToMessageId){
+ try{
+  const shot=state.lastShot;if(!shot)return false;
+  const category=(shot.goal?"goal_":"save_")+(shot.goal?shot.shot:shot.save);
+  await ensurePenaltyMediaSchema(env);
+  const row=await env.DB.prepare("SELECT file_id FROM penalty_media WHERE category=? ORDER BY RANDOM() LIMIT 1").bind(category).first();
+  if(!row?.file_id)return false;
+  const caption=shot.goal?"🥅 هدف!":"🧤 تصدٍ ناجح!";
+  const response=await api(env,"sendVideo",{chat_id:chat,video:row.file_id,caption,...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
+  const payload=await response.json();if(!payload.ok)console.error("Penalty video send failed:",payload.description);return Boolean(payload.ok);
+ }catch(error){console.error("Penalty video error:",error);return false;}
+}
+async function handlePenaltyMediaCallback(env,q,act,key){
+ if(!isCreatorAccount(env,q.from)||q.message.chat.type!=="private")return answer(env,q.id,"لوحة الإدارة خاصة بصاحب البوت.");
+ await ensurePenaltyMediaSchema(env);
+ if(act==="pmcat"){
+  if(!PENALTY_MEDIA_CATEGORIES[key])return answer(env,q.id,"تصنيف غير صالح.");
+  await env.DB.prepare("INSERT INTO penalty_media_sessions(user_id,category) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET category=excluded.category,updated_at=CURRENT_TIMESTAMP").bind(String(q.from.id),key).run();
+  const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM penalty_media WHERE category=?").bind(key).first();
+  await answer(env,q.id,"تم اختيار التصنيف");
+  return send(env,q.message.chat.id,"📥 وضع استقبال الفيديوهات\nالتصنيف: "+PENALTY_MEDIA_CATEGORIES[key]+"\nالمحفوظ حاليًا: "+(count?.total||0)+" فيديو\nأرسل الفيديوهات واحدًا تلو الآخر. اكتب «إنهاء» لإيقاف الاستقبال.",[[{text:"🎲 تجربة فيديو عشوائي",callback_data:"pmtest:"+key},{text:"🗂 عرض وحذف الفيديوهات",callback_data:"pmlist:"+key}],[{text:"↩️ قائمة التصنيفات",callback_data:"pmmenu"}]]);
+ }
+ if(act==="pmmenu"){await answer(env,q.id,"");const v=penaltyMediaMenu();return send(env,q.message.chat.id,v.text,v.keyboard);}
+ if(act==="pmstats"){
+  const rows=await env.DB.prepare("SELECT category,COUNT(*) AS total FROM penalty_media GROUP BY category").all();
+  const counts=Object.fromEntries((rows.results||[]).map(x=>[x.category,x.total]));
+  const body=Object.entries(PENALTY_MEDIA_CATEGORIES).map(([k,v])=>v+": "+(counts[k]||0)).join("\n");
+  await answer(env,q.id,"تم تحديث الإحصائيات");return send(env,q.message.chat.id,"📊 مكتبة فيديوهات ضربات الجزاء\n"+body,[[{text:"↩️ رجوع",callback_data:"pmmenu"}]]);
+ }
+ if(act==="pmtest"){
+  if(!PENALTY_MEDIA_CATEGORIES[key])return answer(env,q.id,"تصنيف غير صالح.");
+  const row=await env.DB.prepare("SELECT file_id FROM penalty_media WHERE category=? ORDER BY RANDOM() LIMIT 1").bind(key).first();
+  if(!row?.file_id)return answer(env,q.id,"لا توجد فيديوهات في هذا التصنيف بعد.");
+  await answer(env,q.id,"جاري إرسال عينة عشوائية");
+  return api(env,"sendVideo",{chat_id:q.message.chat.id,video:row.file_id,caption:"🎬 عينة من: "+PENALTY_MEDIA_CATEGORIES[key]});
+ }
+ if(act==="pmlist"){
+  if(!PENALTY_MEDIA_CATEGORIES[key])return answer(env,q.id,"تصنيف غير صالح.");
+  const rows=await env.DB.prepare("SELECT id FROM penalty_media WHERE category=? ORDER BY id DESC LIMIT 10").bind(key).all();
+  const buttons=(rows.results||[]).map((r,i)=>[{text:"🗑 حذف الفيديو #"+r.id,callback_data:"pmdelete:"+r.id}]);
+  await answer(env,q.id,"آخر الفيديوهات");
+  return send(env,q.message.chat.id,"🗂 آخر 10 فيديوهات في "+PENALTY_MEDIA_CATEGORIES[key]+"\nاختر فيديو لحذفه:",[...buttons,[{text:"↩️ رجوع للتصنيف",callback_data:"pmcat:"+key}]]);
+ }
+ if(act==="pmdelete"){
+  const id=Number(key);if(!Number.isInteger(id)||id<1)return answer(env,q.id,"معرّف غير صالح.");
+  const result=await env.DB.prepare("DELETE FROM penalty_media WHERE id=?").bind(id).run();
+  return answer(env,q.id,result.meta?.changes?"تم حذف الفيديو.":"الفيديو غير موجود.");
+ }
+ return answer(env,q.id,"أمر غير معروف.");
+}
 async function handleStickerAdmin(env,m){
  const creator=String(m.from?.username||"").replace(/^@/,"").toLowerCase();
  if(creator!==String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase())return false;
@@ -281,6 +377,7 @@ async function replayGame(env,q,id){
 }
 async function callback(env,q){
  const parts=String(q.data||"").split(":"),act=parts[0],key=parts[1];
+ if(["pmcat","pmmenu","pmstats","pmtest","pmlist","pmdelete"].includes(act))return handlePenaltyMediaCallback(env,q,act,key);
  if(act==="menu"){await answer(env,q.id,"");if(key==="home"&&q.message.photo){return api(env,"editMessageCaption",{chat_id:q.message.chat.id,message_id:q.message.message_id,caption:"🎮 ساحة ألعاب الديكتاتور\nاختار طريقة اللعب:",reply_markup:{inline_keyboard:[[{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],[{text:"👥 اللعب ضد صديق",callback_data:"menu:group"}],[{text:"📖 شرح الألعاب",callback_data:"help:games"}]]}});}return showCategory(env,q,key);}
  if(act==="help"&&key==="games"){await answer(env,q.id,"");return sendGamesHelp(env,q.message.chat.id,q.message.message_id);}
  if(act==="rank"){
@@ -359,6 +456,7 @@ async function callback(env,q){
     try{await awardMatch(env,g,res);}catch(error){console.error("Score update failed:",error);v.text+="\n⚠️ انتهت المباراة، لكن تعذر تحديث النقاط مؤقتًا."; }
    }
    await editGame(env,q.message.chat.id,q.message.message_id,res.state,v);
+   if(res.state.type==="penalties"&&res.state.lastShot&&JSON.stringify(res.state.lastShot)!==JSON.stringify(currentState.lastShot))await sendRandomPenaltyVideo(env,q.message.chat.id,res.state,q.message.message_id);
    if(res.state.type==="memory"&&res.state.animationLockAt&&res.state.revealed.length===2){
     await new Promise(resolve=>setTimeout(resolve,1200));
     const latest=await env.DB.prepare("SELECT state_json FROM games WHERE id=? AND status='active'").bind(g.id).first();
@@ -409,6 +507,7 @@ async function message(env,m){
   if(playTriggers.includes(command)||playTriggers.includes(fullText))return menu(env,m.chat.id);
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
   if(!creator)return;
+  if(await handlePenaltyMediaAdmin(env,m))return;
   if(await handleStickerAdmin(env,m))return;
   const handled=await handleAiTraining(env,m);
   if(!handled&&m.text)await answerWithAi(env,m,String(m.text).trim());
