@@ -111,7 +111,7 @@ async function sendRandomPenaltyVideo(env,chat,state,gameId,view,oldMessageId){
  await ensurePenaltyMediaSchema(env);
  const row=await env.DB.prepare("SELECT file_id FROM penalty_media WHERE category=? ORDER BY RANDOM() LIMIT 1").bind(category).first();
  if(!row?.file_id)return false;
- let videoMessageId=null;
+ let videoMessageId=null,boardDeleted=false;
  const restoreBoard=async()=>{
   const sent=await api(env,"sendMessage",{chat_id:chat,text:view.text,reply_markup:{inline_keyboard:view.keyboard}});
   const payload=await sent.json();
@@ -123,6 +123,7 @@ async function sendRandomPenaltyVideo(env,chat,state,gameId,view,oldMessageId){
   const removed=await api(env,"deleteMessage",{chat_id:chat,message_id:oldMessageId});
   const removedPayload=await removed.json();
   if(!removedPayload.ok)throw new Error(removedPayload.description||"تعذر حذف لوحة اللعبة مؤقتًا.");
+  boardDeleted=true;
   const sent=await api(env,"sendVideo",{chat_id:chat,video:row.file_id,caption:shot.goal?"🥅 هدف!":"🧤 تصدٍ ناجح!"});
   const payload=await sent.json();
   if(!payload.ok||!payload.result?.message_id)throw new Error(payload.description||"تعذر إرسال فيديو اللقطة.");
@@ -134,11 +135,10 @@ async function sendRandomPenaltyVideo(env,chat,state,gameId,view,oldMessageId){
  }catch(error){
   console.error("Penalty video sequence failed:",error);
   if(videoMessageId){try{await api(env,"deleteMessage",{chat_id:chat,message_id:videoMessageId});}catch{}}
-  try{
-   const existing=await env.DB.prepare("SELECT message_id FROM games WHERE id=?").bind(gameId).first();
-   if(existing?.message_id===oldMessageId)await restoreBoard();
-   else if(!existing?.message_id)await restoreBoard();
-  }catch(restoreError){console.error("Penalty board restore failed:",restoreError);}
+  if(boardDeleted){
+   try{await restoreBoard();return true;}
+   catch(restoreError){console.error("Penalty board restore failed:",restoreError);}
+  }
   return false;
  }
 }
