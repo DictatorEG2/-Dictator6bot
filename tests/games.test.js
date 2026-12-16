@@ -278,13 +278,11 @@ test("Rock Paper Scissors rejects a second choice in the same turn",()=>{
  assert.throws(()=>applyMove(s,"1","paper"),/ليس دورك/);
 });
 
-test("Snakes and Ladders renders a 100-square board with an integrated dice control",()=>{
+test("Snakes and Ladders renders a photo-board control with one dice button",()=>{
  const s=newGame("snakes",a,b);s.started=true;
  const view=renderGame(s);
- assert.equal(view.keyboard.length,11);
- assert.equal(view.keyboard.slice(0,10).reduce((n,row)=>n+row.length,0),100);
- assert.equal(view.keyboard[10][0].callback_data,"move:roll");
- assert.equal(view.keyboard[0][0].callback_data,"noop");
+ assert.deepEqual(view.keyboard,[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]);
+ assert.ok(view.text.includes("لوحة 100 خانة"));
  assert.ok(!view.text.includes("\\n"));
 });
 
@@ -299,12 +297,12 @@ test("Ludo board shows colored pieces and actual newline-separated player status
 test("Dots and Boxes renders a clear 7x7 interactive dot-and-edge board",()=>{const v=renderGame(newGame("dots",a,b));assert.equal(v.keyboard.length,7);assert.ok(v.keyboard.every(row=>row.length===7));assert.ok(v.text.includes("اضغط على الخط"));});
 test("Connect Four labels all seven columns",()=>{const v=renderGame(newGame("connect4",a,b));assert.ok(v.text.includes("1  2  3  4  5  6  7"));assert.deepEqual(v.keyboard[0].map(x=>x.text),["1","2","3","4","5","6","7"]);});
 test("Snakes and Ladders shows player-colored pieces",()=>{const s=newGame("snakes",a,b);s.started=true;s.positions=[1,1];const v=renderGame(s);assert.ok(v.text.includes("🟢"));assert.ok(v.text.includes("🔴"));});
-test("Snakes and Ladders draws snake heads above and tails below",()=>{
+test("Snakes and Ladders keeps snake and ladder explanation in the photo caption",()=>{
  const s=newGame("snakes",a,b);s.started=true;
- const v=renderGame(s),cells=v.keyboard.slice(0,10).flat();
- assert.ok(cells.some(cell=>cell.text.includes("🐍")));
- assert.ok(cells.some(cell=>cell.text.includes("🔻")));
+ const v=renderGame(s);
  assert.match(v.text,/رأس الثعبان في الخانة العليا/);
+ assert.match(v.text,/بداية السلم ونهايته/);
+ assert.equal(v.keyboard[0][0].callback_data,"move:roll");
 });
 
 test("bot and war callouts trigger only on standalone words",()=>{
