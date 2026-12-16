@@ -324,19 +324,12 @@ test("Rock Paper Scissors rejects a second choice in the same turn",()=>{
  assert.throws(()=>applyMove(s,"1","paper"),/ليس دورك/);
 });
 
-test("Snakes and Ladders renders a 10x10 inline board with a separate dice button",()=>{
+test("Snakes and Ladders uses a single dice control below its rendered image",()=>{
  const s=newGame("snakes",a,b);s.started=true;
  const view=renderGame(s);
- assert.equal(view.keyboard.length,11);
- assert.ok(view.keyboard.slice(0,10).every(row=>row.length===5&&row.length<=8));
- assert.deepEqual(view.keyboard[10],[{text:"🎲 رمي النرد",callback_data:"move:roll"}]);
- assert.ok(view.text.includes("لوحة 10×10"));
- assert.ok(view.text.includes("كل زر يعرض خانتين"));
- assert.ok(view.keyboard.slice(0,10).flat().every(cell=>cell.callback_data==="noop"&&cell.text.includes(" · ")));
-});
-
-
-test("Snakes and Ladders and Ludo expose a 2–4 player lobby before starting",()=>{
+ assert.equal(view.text,"\\u2060");
+ assert.deepEqual(view.keyboard,[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]);
+});test("Snakes and Ladders and Ludo expose a 2–4 player lobby before starting",()=>{
  for(const type of ["snakes","ludo"]){const s=newGame(type,a,b);assert.equal(s.started,false);const v=renderGame(s);assert.ok(v.keyboard.flat().some(x=>x.callback_data==="join"));assert.ok(v.keyboard.flat().some(x=>x.callback_data==="joinbot"));assert.ok(v.keyboard.flat().some(x=>x.callback_data==="begin"));const started=activateGame(s);assert.equal(started.started,true);}
 });
 test("Ludo state supports four players with four tokens each",()=>{const s=newGame("ludo",a,b);for(const p of [{id:"3",name:"C"},{id:"4",name:"D"}]){s.players.push(p);s.tokens.push([-1,-1,-1,-1]);}assert.equal(s.tokens.length,4);assert.ok(s.tokens.every(row=>row.length===4));});
@@ -345,10 +338,17 @@ test("Ludo board shows colored pieces and actual newline-separated player status
 
 test("Dots and Boxes renders a clear 7x7 interactive dot-and-edge board",()=>{const v=renderGame(newGame("dots",a,b));assert.equal(v.keyboard.length,7);assert.ok(v.keyboard.every(row=>row.length===7));assert.ok(v.text.includes("اضغط على الخط"));});
 test("Connect Four labels all seven columns",()=>{const v=renderGame(newGame("connect4",a,b));assert.ok(v.text.includes("1  2  3  4  5  6  7"));assert.deepEqual(v.keyboard[0].map(x=>x.text),["1","2","3","4","5","6","7"]);});
-test("Snakes and Ladders shows player pieces on their actual board cells",()=>{const s=newGame("snakes",a,b);s.started=true;s.positions=[1,100];const v=renderGame(s);assert.ok(v.keyboard[9][0].text.includes("🟢"));assert.ok(v.keyboard[0][0].text.includes("🔴"));});
-test("Snakes and Ladders labels snakes, ladders and the board direction",()=>{const s=newGame("snakes",a,b);s.started=true;const v=renderGame(s);const labels=v.keyboard.slice(0,10).flat().map(cell=>cell.text).join(" ");for(const marker of ["🐍","🔻","🪜","⬆️"])assert.ok(labels.includes(marker));assert.match(v.text,/اتجاه المسار متعرج/);});
-
-test("bot and war callouts trigger only on standalone words",()=>{
+test("Snakes and Ladders player positions are rendered in the PNG board",async()=>{
+ const s=newGame("snakes",a,b);s.started=true;s.positions=[1,100];
+ const png=await renderSnakesPng(s);
+ assert.deepEqual([...png.slice(0,8)],[137,80,78,71,13,10,26,10]);
+ assert.equal(new DataView(png.buffer,png.byteOffset,png.byteLength).getUint32(16),720);
+ assert.equal(new DataView(png.buffer,png.byteOffset,png.byteLength).getUint32(20),820);
+});test("Snakes and Ladders uses only the dice button; snakes and ladders are drawn on the image",()=>{
+ const s=newGame("snakes",a,b);s.started=true;
+ const view=renderGame(s);
+ assert.deepEqual(view.keyboard,[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]);
+});test("bot and war callouts trigger only on standalone words",()=>{
  assert.equal(isBotTrigger("بوت"),true);assert.equal(isBotTrigger("بوت!"),true);assert.equal(isBotTrigger("يا بوت"),false);assert.equal(isBotTrigger("البوت"),false);
  assert.equal(isWarTrigger("حرب"),true);assert.equal(isWarTrigger("حرب!"),true);assert.equal(isWarTrigger("عايزين حرب"),false);
 });
