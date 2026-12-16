@@ -373,6 +373,8 @@ async function callback(env,q){
     const resultSticker=res.result==="draw"?"draw":res.winner?.isBot?"loss":res.result==="loss"?"loss":"win";
     await sendResultSticker(env,q.message.chat.id,resultSticker,q.message.message_id);
    }
+   }catch(e){return answer(env,q.id,e.message||"تعذر تنفيذ الحركة");}
+  }
 }
 const dictatorReplies=[
  "الديكتاتور وكل قواته هنا للمساعدة.",
