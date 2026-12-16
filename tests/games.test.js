@@ -138,6 +138,44 @@ test("computer chooses an immediate XO win",()=>{
  s.board=["O","O","","X","X","","","",""];s.turn=1;
  assert.deepEqual(chooseComputerActions(s),["2"]);
 });
+test("chess board keeps all 32 starting pieces visible with emoji presentation selectors",()=>{
+ const view=renderGame(newGame("chess",a,b));
+ const pieces=view.keyboard.flat().filter(button=>button.text!=="·");
+ assert.equal(pieces.length,32);
+ assert.ok(pieces.every(button=>button.text.includes("\uFE0F")));
+});
+
+test("memory can start a fresh second game with a complete shuffled deck",()=>{
+ const first=newGame("memory",a,b),second=newGame("memory",a,b);
+ assert.equal(first.cards.length,24);
+ assert.equal(second.cards.length,24);
+ assert.equal(second.revealed.length,0);
+ assert.equal(second.matched.length,0);
+ assert.equal(second.moves,0);
+ assert.deepEqual([...second.cards].sort((x,y)=>x-y),Array.from({length:12},(_,i)=>[i,i]).flat().sort((x,y)=>x-y));
+});
+
+test("chess bot can keep replying across repeated turns",()=>{
+ const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
+ let state=newGame("chess",a,computer),humanMoves=0,botMoves=0;
+ for(let ply=0;ply<20;ply++){
+  const chess=new Chess(state.fen),moves=chess.moves({verbose:true});
+  if(!moves.length||chess.isDraw())break;
+  if(state.turn===0){
+   const move=moves[0];state=applyMove(state,"1",move.from).state;
+   state=applyMove(state,"1",move.to).state;humanMoves++;
+  }else{
+   const actions=chooseComputerActions(state);
+   assert.equal(actions.length,2);
+   state=applyMove(state,"computer",actions[0]).state;
+   state=applyMove(state,"computer",actions[1]).state;botMoves++;
+  }
+ }
+ assert.ok(humanMoves>=5);
+ assert.ok(botMoves>=5);
+ assert.equal(new Chess(state.fen).turn(),state.turn===0?"w":"b");
+});
+
 test("computer can choose a legal chess move after the human turn",()=>{
  const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
  let s=newGame("chess",a,computer);
