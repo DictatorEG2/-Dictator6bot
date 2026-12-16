@@ -525,7 +525,10 @@ test("Snakes and Ladders shows the full grid and keeps the dice as the only acti
  assert.equal(view.keyboard.length,11);
  assert.ok(view.keyboard.slice(0,10).every(row=>row.length===5&&row.length<=8));
  assert.deepEqual(view.keyboard[10],[{text:"🎲 رمي النرد",callback_data:"move:roll"}]);
- assert.ok(view.text.includes(": 5/100"));assert.ok(view.text.includes(": 38/100"));
+ assert.equal(view.text,"\u2060");
+ assert.ok(view.keyboard.slice(0,10).flat().every(x=>x.callback_data==="noop"));
+ assert.ok(view.keyboard.slice(0,10).flat().every(x=>String(x.text).includes("⬜")||String(x.text).includes("⬛")));
+ assert.equal(view.keyboard.flat().filter(x=>x.callback_data==="move:roll").length,1);
 });
 test("Snakes routes follow every board square between both endpoints",()=>{
  for(const [start,end] of [[1,38],[28,84],[98,78],[16,6]]){
