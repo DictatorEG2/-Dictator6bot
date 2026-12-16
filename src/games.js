@@ -14,7 +14,6 @@ export const GAME_TYPES = {
   memory: { name: "لعبة الذاكرة 🃏", help: "اكشف البطاقات وابحث عن الأزواج المتطابقة." },
   rps: { name: "حجر ورقة مقص ✊", help: "اختر حجرًا أو ورقة أو مقصًا وتغلب على خصمك." },
   penalties: { name: "ضربات الجزاء ⚽", help: "سدّد واختر اتجاه التسديدة، ثم احرس المرمى وتوقع اتجاه خصمك بالأسهم." },
-  snakes: { name: "السلم والثعبان 🐍🪜", help: "ارمِ النرد واصعد السلالم؛ احذر الثعابين! أول لاعب يصل إلى 100 يفوز. من 2 إلى 4 لاعبين." }
 };
 
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -22,7 +21,7 @@ const other = i => 1 - i;
 
 export function activateGame(state) {
   const s=clone(state);
-  if (s.type === "snakes" || s.type === "ludo") s.started = true;
+  if (s.type === "ludo") s.started = true;
   return s;
 }
 
@@ -68,9 +67,6 @@ export function newGame(type, p1, p2) {
   }
   if(type==="dots") return {...base,lines:[],boxOwners:Array(9).fill("")};
   if(type==="battleship") return {...base,ships:[makeFleet(),makeFleet()],shots:[Array(25).fill(false),Array(25).fill(false)],lastShot:null};
-  if(type==="snakes") return {...base,positions:[0,0],started:false,lastRoll:null,lastMove:null,
-    snakesMap:{16:6,47:26,49:11,56:53,62:19,64:60,87:24,93:73,95:75,98:78},
-    ladders:{1:38,4:14,9:31,21:42,28:84,36:44,51:67,71:91,80:100}};
   if(type==="word") {
     const words=[["قمر","شيء نراه في السماء ليلًا"],["مدرسة","مكان نتعلم فيه"],["مفتاح","نستخدمه لفتح الباب"],["تفاحة","فاكهة قد تكون حمراء"],["حاسوب","جهاز للعمل والتعلم"],["مكتبة","مكان مليء بالكتب"],["طائرة","وسيلة نقل تطير"],["برتقال","فاكهة حمضية"]];
     const [answer,hint]=words[Math.floor(Math.random()*words.length)];
@@ -207,21 +203,6 @@ export function applyMove(state, playerId, action) {
     const enemy=other(idx);
     s.lastShot={player:idx,cell,hit:s.ships[enemy][cell]};
     if(s.ships[enemy].every((occupied,n)=>!occupied||s.shots[idx][n])) return {state:s,result:"win",winner:s.players[idx]};
-  } else if(s.type==="snakes") {
-    if(!s.started) throw new Error("انتظر حتى يبدأ صاحب التحدي المباراة");
-    if(action!=="roll") throw new Error("اضغط زر رمي النرد");
-    const roll=1+Math.floor(Math.random()*6),from=s.positions[idx],rawLanding=from+roll;
-    let landed=from,transition=null,path=[];
-    if(rawLanding<=100){
-      path=Array.from({length:roll},(_,step)=>from+step+1);
-      landed=rawLanding;
-      if(s.ladders[rawLanding]){transition={type:"ladder",from:rawLanding,to:s.ladders[rawLanding]};landed=s.ladders[rawLanding];}
-      else if(s.snakesMap[rawLanding]){transition={type:"snake",from:rawLanding,to:s.snakesMap[rawLanding]};landed=s.snakesMap[rawLanding];}
-      s.positions[idx]=landed;
-    }
-    const overshoot=rawLanding>100;
-    s.lastRoll={player:idx,roll,from,to:landed,landed:rawLanding<=100?rawLanding:from,overshoot,path,transition};
-    if(landed===100)return {state:s,result:"win",winner:s.players[idx]};
   } else if(s.type==="domino") {
     if(action.startsWith("select:")){
       const tileIndex=Number(action.slice(7));
@@ -407,69 +388,11 @@ function dominoGlyph(tile){
  const index=6*a-(a*(a-1))/2+b;
  return String.fromCodePoint(0x1F032+index*2);
 }
-function snakesCellCoordinates(square){
- const band=Math.floor((square-1)/10),offset=(square-1)%10;
- return {row:9-band,col:band%2===0?offset:9-offset};
-}
-function snakesSquareAt(row,col){
- const band=9-row,offset=band%2===0?col:9-col;
- return band*10+offset+1;
-}
-export function getSnakesRouteSquares(start,end){
- if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||start>100||end<1||end>100)return [];
- let {row:y,col:x}=snakesCellCoordinates(start);
- const target=snakesCellCoordinates(end),dx=Math.abs(target.col-x),sx=x<target.col?1:-1;
- const dy=-Math.abs(target.row-y),sy=y<target.row?1:-1;
- let error=dx+dy;
- const route=[];
- while(true){
-  const square=snakesSquareAt(y,x);
-  if(route.at(-1)!==square)route.push(square);
-  if(x===target.col&&y===target.row)break;
-  const twice=2*error;
-  if(twice>=dy){error+=dy;x+=sx;}
-  if(twice<=dx){error+=dx;y+=sy;}
- }
- return route;
-}
-function snakesBoardDecorations(s){
- const marks=new Map();
- const mark=(square,key)=>{
-  if(!marks.has(square))marks.set(square,{ladderStart:false,ladderEnd:false,ladderBody:false,snakeHead:false,snakeBody:false});
-  marks.get(square)[key]=true;
- };
- for(const [low,high] of Object.entries(s.ladders||{})){
-  const route=getSnakesRouteSquares(Number(low),Number(high));
-  route.forEach((square,index)=>mark(square,index===0?"ladderStart":index===route.length-1?"ladderEnd":"ladderBody"));
- }
- for(const [head,tail] of Object.entries(s.snakesMap||{})){
-  const route=getSnakesRouteSquares(Number(head),Number(tail));
-  route.forEach((square,index)=>mark(square,index===0?"snakeHead":index===route.length-1?"snakeTail":"snakeBody"));
- }
- return marks;
-}
-function snakesSquareLabel(s,square,decorations=snakesBoardDecorations(s)){
- const players=s.positions.map((position,index)=>position===square?["🟢","🔴","🔵","🟡"][index]:"").filter(Boolean).join("");
- if(players)return players;
- const mark=decorations.get(square)||{};
- if(mark.snakeHead)return "🐍";
- if(mark.snakeTail)return "🔻";
- if(mark.snakeBody)return "〰️";
- if(mark.ladderStart)return "🪜";
- if(mark.ladderEnd)return "⬆️";
- if(mark.ladderBody)return "┊";
- return String(square);
-}
-function snakesBoardCell(s,square,decorations){
- const label=snakesSquareLabel(s,square,decorations);
- const shade=Math.floor((square-1)/10)%2===0?(square%2===1?"⬜":"⬛"):(square%2===1?"⬛":"⬜");
- return shade+label;
-}
 export function renderGame(s) {
   const turn=s.players[s.turn].name;
-  if((s.type==="snakes"||s.type==="ludo")&&!s.started) {
+  if(s.type==="ludo"&&!s.started) {
     const names=s.players.map((p,i)=>["🟢","🔴","🔵","🟡"][i]+" "+p.name).join("\n");
-    return {text:(s.type==="ludo"?"🎲 لوبي لودو":"🐍🪜 لوبي السلم والثعبان")+"\nاللاعبون ("+s.players.length+"/4):\n"+names+"\nيمكن للاعبين الانضمام، أو إضافة الديكتاتور 🤖، ثم يبدأ صاحب التحدي المباراة.",keyboard:[
+    return {text:"🎲 لوبي لودو\nاللاعبون ("+s.players.length+"/4):\n"+names+"\nيمكن للاعبين الانضمام، أو إضافة الديكتاتور 🤖، ثم يبدأ صاحب التحدي المباراة.",keyboard:[
       [{text:"➕ انضمام لاعب",callback_data:"join"},{text:"🤖 إضافة الديكتاتور",callback_data:"joinbot"}],
       [{text:"▶️ بدء المباراة",callback_data:"begin"}]
     ]};
@@ -516,7 +439,6 @@ export function renderGame(s) {
     text:"🚢 معركة السفن\nالدور: "+turn+"\nاستهدف شبكة اللاعب الآخر:"+(s.lastShot?"\nآخر استهداف بواسطة "+s.players[s.lastShot.player].name+": "+(s.lastShot.hit?"💥 إصابة":"🌊 لم تصب"):""),
     keyboard:Array.from({length:5},(_,r)=>Array.from({length:5},(_,c)=>({text:s.shots[s.turn][r*5+c]?(s.ships[other(s.turn)][r*5+c]?"💥":"🌊"):"▫️",callback_data:"move:"+(r*5+c)})))
   };
-  if(s.type==="snakes") return {text:"\u2060",keyboard:[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]};
   if(s.type==="word") {
     const letters=["ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
     return {text:"🔤 المشنقة\nالتلميح: "+s.hint+"\nالكلمة: "+[...s.answer].map(ch=>s.guessed.includes(ch)?ch:"＿").join(" ")+"\nالأخطاء: "+s.mistakes+"/6\nالدور: "+turn,keyboard:Array.from({length:4},(_,r)=>letters.slice(r*7,r*7+7).map(ch=>({text:s.guessed.includes(ch)?"·":ch,callback_data:"move:"+ch})))};
