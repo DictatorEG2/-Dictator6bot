@@ -34,18 +34,20 @@ test("chess requires selecting then moving a piece",()=>{
  s=applyMove(s,"1","e4").state;
  assert.equal(s.turn,1);
 });
-test("chess renders a coordinate-labelled board and compact square controls",()=>{
+test("chess restores the original 8x8 piece-button board",()=>{
  const view=renderGame(newGame("chess",a,b)),buttons=view.keyboard.flat();
- assert.match(view.text,/a b c d e f g h/);
- assert.match(view.text,/8  ♜ ♞ ♝ ♛ ♚ ♝ ♞ ♜/);
- assert.match(view.text,/1  ♖ ♘ ♗ ♕ ♔ ♗ ♘ ♖/);
+ assert.equal(view.keyboard.length,8);
+ assert.ok(view.keyboard.every(row=>row.length===8));
  assert.equal(buttons.length,64);
- assert.equal(buttons.find(b=>b.callback_data==="move:e2").text,"e2");
+ assert.equal(buttons.find(b=>b.callback_data==="move:e2").text,"♙");
+ assert.equal(buttons.find(b=>b.callback_data==="move:a8").text,"♜");
+ assert.equal(buttons.find(b=>b.callback_data==="move:e1").text,"♔");
+ assert.equal(buttons.find(b=>b.callback_data==="move:e4").text,"·");
 });
 test("chess highlights only legal destinations after selecting a piece",()=>{
  let s=newGame("chess",a,b);s=applyMove(s,"1","e2").state;
  const view=renderGame(s),buttons=view.keyboard.flat();
- assert.ok(view.text.includes("[♙]"));
+ assert.ok(view.text.includes("🟨 القطعة المختارة: e2"));
  assert.ok(buttons.find(b=>b.callback_data==="move:e2").text.startsWith("🟨"));
  assert.ok(buttons.find(b=>b.callback_data==="move:e3").text.startsWith("🟢"));
  assert.ok(buttons.find(b=>b.callback_data==="move:e4").text.startsWith("🟢"));
@@ -123,18 +125,14 @@ test("computer chooses an immediate XO win",()=>{
  s.board=["O","O","","X","X","","","",""];s.turn=1;
  assert.deepEqual(chooseComputerActions(s),["2"]);
 });
-test("chess board renders all eight coordinate-labelled rows and compact square controls",()=>{
+test("chess board is an 8x8 grid of tappable chess-piece buttons",()=>{
  const view=renderGame(newGame("chess",a,b));
- const boardText=view.text.split("\n\n")[1];
- const rows=boardText.split("\n").slice(1,9);
- assert.equal(rows.length,8);
- assert.ok(rows.every((row,index)=>row.startsWith((8-index)+"  ")));
  assert.equal(view.keyboard.length,8);
  assert.ok(view.keyboard.every(row=>row.length===8));
- assert.equal(view.keyboard[0][0].text,"a8");
- assert.equal(view.keyboard[7][7].text,"h1");
- assert.match(boardText,/8  ♜ ♞ ♝ ♛ ♚ ♝ ♞ ♜/);
- assert.match(boardText,/1  ♖ ♘ ♗ ♕ ♔ ♗ ♘ ♖/);
+ assert.equal(view.keyboard[0][0].callback_data,"move:a8");
+ assert.equal(view.keyboard[7][7].callback_data,"move:h1");
+ assert.equal(view.keyboard[0][0].text,"♜");
+ assert.equal(view.keyboard[7][4].text,"♔");
 });
 
 test("memory can start a fresh second game with a complete shuffled deck",()=>{
