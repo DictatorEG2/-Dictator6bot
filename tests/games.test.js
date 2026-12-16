@@ -24,6 +24,18 @@ test("Connect Four applies gravity and detects vertical win",()=>{
  const r=applyMove(s,"1",0);
  assert.equal(r.result,"win");assert.equal(r.winner.id,"1");assert.equal(r.state.board[35],"🔴");
 });
+test("penalty shootout records a goal or save with both chosen directions",()=>{
+ let s=newGame("penalties",a,b);
+ s=applyMove(s,"1","left").state;
+ assert.equal(s.phase,"save");assert.equal(s.shooter,0);
+ s=applyMove(s,"2","right").state;
+ assert.deepEqual(s.lastShot,{shooter:0,keeper:1,shot:"left",save:"right",goal:true});
+ assert.equal(s.scores[0],1);
+ s=applyMove(s,"2","center").state;
+ s=applyMove(s,"1","center").state;
+ assert.deepEqual(s.lastShot,{shooter:1,keeper:0,shot:"center",save:"center",goal:false});
+ assert.equal(s.scores[1],0);
+});
 test("turn protection rejects a non-current player",()=>{
  assert.throws(()=>applyMove(newGame("xo",a,b),"2",0),/ليس دورك/);
 });
