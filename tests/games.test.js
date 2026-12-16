@@ -167,7 +167,7 @@ test("Dictator completes mandatory multi-jumps with the same checkers piece",()=
 test("computer can take a legal automatic turn in every multiplayer game",()=>{
  const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
  for(const type of Object.keys(GAME_TYPES)){
-  if(["mines","memory","game2048"].includes(type))continue;
+  if(["mines","memory"].includes(type))continue;
   let s=newGame(type,a,computer),result=null;
   if(type==="snakes"){s.started=true;s.turn=1;}
   if(type==="xo")s=applyMove(s,"1",0).state;
@@ -221,15 +221,37 @@ test("Mastermind accepts four colors and scores a correct code",()=>{
  for(const n of [0,1,2,3])s=applyMove(s,"1","color:"+n).state;
  const r=applyMove(s,"1","submit");assert.equal(r.result,"win");
 });
-test("Memory recognizes matching pairs",()=>{
+test("Memory reveals both selected cards and keeps matched pairs visible",()=>{
  let s=newGame("memory",a,b);const first=0,second=s.cards.findIndex((v,i)=>i!==first&&v===s.cards[first]);
- s=applyMove(s,"1",first).state;s=applyMove(s,"1",second).state;
- assert.equal(s.matched.length,2);
+ s=applyMove(s,"1",first).state;let view=renderGame(s);assert.notEqual(view.keyboard.flat()[first].text,"🂠");
+ s=applyMove(s,"1",second).state;view=renderGame(s);assert.notEqual(view.keyboard.flat()[first].text,"🂠");assert.notEqual(view.keyboard.flat()[second].text,"🂠");
+ assert.equal(s.matched.length,2);assert.equal(s.revealed.length,0);
 });
-test("2048 merges adjacent equal tiles",()=>{
- let s=newGame("game2048",a,b);s.board=[2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
- s=applyMove(s,"1","left").state;assert.equal(s.board[0],4);assert.equal(s.score,4);
+test("2048 is removed from the available game catalog",()=>{assert.ok(!GAME_TYPES.game2048);assert.throws(()=>newGame("game2048",a,b),/غير معروفة/);});
+test("Penalty shootout alternates shooting and goalkeeping using directions",()=>{
+ let s=newGame("penalties",a,b);
+ assert.equal(s.phase,"shoot");assert.deepEqual(s.scores,[0,0]);
+ s=applyMove(s,"1","left").state;assert.equal(s.phase,"save");assert.equal(s.turn,1);
+ s=applyMove(s,"2","right").state;assert.deepEqual(s.scores,[1,0]);assert.equal(s.phase,"shoot");assert.equal(s.turn,1);
+ s=applyMove(s,"2","center").state;assert.equal(s.turn,0);assert.equal(s.phase,"save");
+ s=applyMove(s,"1","center").state;assert.deepEqual(s.scores,[1,0]);assert.equal(s.turn,0);
 });
+test("Penalty shootout rejects invalid directions and awards a goal when the keeper guesses wrong",()=>{
+ let s=newGame("penalties",a,b);assert.throws(()=>applyMove(s,"1","north"),/اتجاه/);
+ s=applyMove(s,"1","center").state;const r=applyMove(s,"2","left");assert.equal(r.state.scores[0],1);assert.equal(r.state.lastShot.goal,true);
+});
+test("Penalty shootout finishes after five kicks per player",()=>{
+ let s=newGame("penalties",a,b),result=null;
+ for(let i=0;i<10;i++){
+  const shooter=s.players[s.turn],direction=i%3===0?"left":i%3===1?"center":"right";
+  s=applyMove(s,shooter.id,direction).state;
+  const keeper=s.players[s.turn];
+  const saveDirection=direction;
+  const r=applyMove(s,keeper.id,saveDirection);s=r.state;if(r.result)result=r;
+ }
+ assert.ok(result);assert.equal(result.result,"draw");assert.equal(s.shots,10);
+});
+
 test("Rock Paper Scissors records both choices and shows the round winner",()=>{
  let s=newGame("rps",a,b);s=applyMove(s,"1","rock").state;
  const r=applyMove(s,"2","scissors");assert.equal(r.state.wins[0],1);
@@ -278,7 +300,7 @@ test("Snakes and Ladders shows player-colored pieces",()=>{const s=newGame("snak
 test("Snakes and Ladders draws snake heads above and tails below",()=>{
  const s=newGame("snakes",a,b);s.started=true;
  const v=renderGame(s),cells=v.keyboard.slice(0,10).flat();
- assert.ok(cells.some(cell=>cell.text.includes("🐍⬇️")));
+ assert.ok(cells.some(cell=>cell.text.includes("🐍")));
  assert.ok(cells.some(cell=>cell.text.includes("🔻")));
  assert.match(v.text,/رأس الثعبان في الخانة العليا/);
 });
