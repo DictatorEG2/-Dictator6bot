@@ -36,9 +36,9 @@ test("chess requires selecting then moving a piece",()=>{
 });
 test("chess restores the original 8x8 piece-button board",()=>{
  const view=renderGame(newGame("chess",a,b)),buttons=view.keyboard.flat();
- assert.equal(view.keyboard.length,8);
- assert.ok(view.keyboard.every(row=>row.length===8));
- assert.equal(buttons.length,64);
+ assert.equal(view.keyboard.length,9);
+ assert.ok(view.keyboard.slice(0,8).every(row=>row.length===8));
+ assert.equal(buttons.length,65);
  assert.equal(buttons.find(b=>b.callback_data==="move:e2").text,"♙");
  assert.equal(buttons.find(b=>b.callback_data==="move:a8").text,"♜");
  assert.equal(buttons.find(b=>b.callback_data==="move:e1").text,"♔");
@@ -47,12 +47,14 @@ test("chess restores the original 8x8 piece-button board",()=>{
 test("chess highlights only legal destinations after selecting a piece",()=>{
  let s=newGame("chess",a,b);s=applyMove(s,"1","e2").state;
  const view=renderGame(s),buttons=view.keyboard.flat();
- assert.ok(view.text.includes("🟨 القطعة المختارة: e2"));
- assert.ok(buttons.find(b=>b.callback_data==="move:e2").text.startsWith("🟨"));
+ assert.ok(view.text.startsWith("♟️"));
+ assert.ok(buttons.find(b=>b.callback_data==="move:e2").text.startsWith("🔹"));
  assert.ok(buttons.find(b=>b.callback_data==="move:e3").text.startsWith("🟢"));
  assert.ok(buttons.find(b=>b.callback_data==="move:e4").text.startsWith("🟢"));
  assert.ok(!buttons.find(b=>b.callback_data==="move:e5").text.startsWith("🟢"));
+ assert.ok(buttons.some(b=>b.callback_data==="flip"));
 });
+test("chess board can be flipped without changing square callback identities",()=>{let s=newGame("chess",a,b);s.flipped=true;const v=renderGame(s);assert.equal(v.keyboard[0][0].callback_data,"move:h1");assert.equal(v.keyboard[7][7].callback_data,"move:a8");assert.ok(v.keyboard[8][0].callback_data==="flip");});
 test("chess can switch selected pieces and cancel selection without losing the turn",()=>{
  let s=newGame("chess",a,b);
  s=applyMove(s,"1","e2").state;s=applyMove(s,"1","g1").state;
