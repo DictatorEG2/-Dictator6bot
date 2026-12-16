@@ -513,15 +513,17 @@ export function renderGame(s) {
   if(s.type==="snakes") {
     const keyboard=[],decorations=snakesBoardDecorations(s);
     for(let row=0;row<10;row++){
-      const cells=Array.from({length:10},(_,col)=>{
-        const band=9-row,square=band*10+(band%2===0?col+1:10-col);
-        return {text:snakesSquareLabel(s,square,decorations),callback_data:"noop"};
+      const cells=Array.from({length:5},(_,pair)=>{
+        const band=9-row,firstCol=pair*2;
+        const first=band*10+(band%2===0?firstCol+1:10-firstCol);
+        const second=band*10+(band%2===0?firstCol+2:9-firstCol);
+        return {text:snakesSquareLabel(s,first,decorations)+" · "+snakesSquareLabel(s,second,decorations),callback_data:"noop"};
       });
       keyboard.push(cells);
     }
     const status=s.lastRoll?s.players[s.lastRoll.player].name+" رمى "+s.lastRoll.roll+" — "+(s.lastRoll.overshoot?"لم يتحرك، يحتاج رقمًا مضبوطًا":s.lastRoll.transition?(s.lastRoll.transition.type==="ladder"?"🪜 صعد من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to:"🐍 نزل من "+s.lastRoll.transition.from+" إلى "+s.lastRoll.transition.to):"وصل إلى "+s.lastRoll.to):"ابدأ برمية النرد.";
     const legend="🟢🔴🔵🟡 اللاعبون | 🪜 بداية سلم | ⬆️ نهاية سلم | 🐍 رأس ثعبان | 🔻 ذيل ثعبان | 〰️ جسم الثعبان";
-    return {text:"🐍🪜 السلم والثعبان — لوحة تفاعلية 10×10\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n"+legend+"\nاتجاه المسار متعرج من 1 إلى 100. اضغط النرد للعب.",keyboard:[...keyboard,[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]};
+    return {text:"🐍🪜 السلم والثعبان — لوحة 10×10\n"+s.players.map((p,i)=>(i===s.turn?"➡️ ":"")+["🟢","🔴","🔵","🟡"][i]+" "+p.name+": "+s.positions[i]+"/100").join("\n")+"\n"+status+"\n"+legend+"\nكل زر يعرض خانتين متجاورتين لتناسب حدود تيليجرام. اتجاه المسار متعرج من 1 إلى 100. اضغط النرد للعب.",keyboard:[...keyboard,[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]};
   }
   if(s.type==="word") {
     const letters=["ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
