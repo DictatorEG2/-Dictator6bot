@@ -134,11 +134,11 @@ async function invite(env,m,type){
  const key=uid();await env.DB.prepare("INSERT INTO invitations(id,chat_id,game_type,challenger_id,challenger_name,opponent_id,opponent_name) VALUES(?,?,?,?,?,?,?)").bind(key,String(m.chat.id),type,String(from.id),uname(from),String(target.id),uname(target)).run();
  return send(env,m.chat.id,"🎯 تحدي "+GAME_TYPES[type].name+"\n"+uname(from)+" يتحدى "+uname(target)+".\n"+GAME_TYPES[type].help+"\nهل تقبل؟",[[{text:"✅ موافق",callback_data:"accept:"+key},{text:"❌ إلغاء",callback_data:"decline:"+key}]]);
 }
-async function startAgainstComputer(env,chat,user,type){
+async function startAgainstComputer(env,chat,user,type,difficulty="medium"){
  const human={id:String(user.id),name:uname(user)},computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
  const solo=["mines"].includes(type);
  if(solo)return startSoloGame(env,chat,user,type);
- const s=activateGame(newGame(type,human,computer));
+ const s=activateGame(newGame(type,human,computer));if(type==="chess")s.difficulty=difficulty;
  const game=uid(),v=renderGame(s);let messageId;
  {const sent=await api(env,"sendMessage",{chat_id:chat,text:"🤖 أنت تلعب ضد الديكتاتور 🤖.\n"+v.text,reply_markup:{inline_keyboard:v.keyboard}});const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر بدء مباراة الديكتاتور");messageId=payload.result.message_id;}
  await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(game,String(chat),messageId,type,human.id,human.name,computer.id,computer.name,human.id,JSON.stringify(s)).run();
@@ -294,12 +294,14 @@ async function callback(env,q){
  if(act==="hide")return startHideRound(env,q);
  if(["hidejoin","hidestart","hidebox","hidesearch"].includes(act))return hideCallback(env,q,act,parts);
  if(act==="replay")return replayGame(env,q,key);
+ if(act==="difficulty"){const levels={easy:"easy",medium:"medium",hard:"hard"};if(!levels[key])return answer(env,q.id,"مستوى غير صالح.");try{await startAgainstComputer(env,q.message.chat.id,q.from,"chess",levels[key]);return answer(env,q.id,"بدأت المباراة — المستوى: "+({easy:"سهل",medium:"متوسط",hard:"صعب"}[key]));}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
+ if(act==="flip"){const g=await env.DB.prepare("SELECT * FROM games WHERE message_id=? AND chat_id=? AND status='active'").bind(q.message.message_id,String(q.message.chat.id)).first();if(!g)return answer(env,q.id,"المباراة انتهت.");const state=JSON.parse(g.state_json);if(state.type!=="chess")return answer(env,q.id,"هذا الخيار للشطرنج فقط.");state.flipped=!state.flipped;const saved=await env.DB.prepare("UPDATE games SET state_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(state),g.id,g.state_json).run();if(!saved.meta?.changes)return answer(env,q.id,"تغيرت المباراة؛ حاول مرة أخرى.");await answer(env,q.id,"تم تبديل اتجاه الرقعة.");return editGame(env,q.message.chat.id,q.message.message_id,state);}
  if(act==="exit"){const game=await env.DB.prepare("SELECT game_type FROM games WHERE id=? AND chat_id=?").bind(key,String(q.message.chat.id)).first();await env.DB.prepare("UPDATE games SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND chat_id=? AND status IN ('active','finished','draw')").bind(key,String(q.message.chat.id)).run();await answer(env,q.id,"تم إغلاق المباراة.");return edit(env,q.message.chat.id,q.message.message_id,{text:"🚪 تم إغلاق المباراة.",keyboard:[]});}
  const action=String(q.data||"").startsWith("move:")?String(q.data).slice(5):key;
 
  if(["new","ai","solo"].includes(act)&&key==="domino")return answer(env,q.id,"الدومينو متوقفة مؤقتًا.");
   if(act==="new")return answer(env,q.id,key==="ludo"?"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.":"لتحدي لاعب في "+(GAME_TYPES[key]?.name||"اللعبة")+", رد على رسالته واكتب اسم اللعبة.");
- if(act==="ai"){if(key==="ludo")return answer(env,q.id,"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.");try{await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,["mines"].includes(key)?"بدأت اللعبة الفردية 🎯":"بدأت مباراة ضد الديكتاتور 🤖");}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
+ if(act==="ai"){if(key==="ludo")return answer(env,q.id,"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.");if(key==="chess"){await answer(env,q.id,"");return edit(env,q.message.chat.id,q.message.message_id,{text:"اختر مستوى الديكتاتور في الشطرنج:",keyboard:[[{text:"🟢 سهل",callback_data:"difficulty:easy"},{text:"🟡 متوسط",callback_data:"difficulty:medium"},{text:"🔴 صعب",callback_data:"difficulty:hard"}]]});}try{await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,["mines"].includes(key)?"بدأت اللعبة الفردية 🎯":"بدأت مباراة ضد الديكتاتور 🤖");}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
  if(act==="solo"){try{await startSoloGame(env,q.message.chat.id,q.from,key);return answer(env,q.id,"بدأت اللعبة الفردية 🎯");}catch(e){return answer(env,q.id,e.message||"تعذر بدء اللعبة");}}
  if(act==="noop")return answer(env,q.id,"");
  if(act==="accept"||act==="decline"){
