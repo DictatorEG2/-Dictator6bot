@@ -20,7 +20,7 @@
 - Private-chat friend challenges show a prompt to use a Telegram group.
 
 ## Existing game engines
-- Chess, XO, Connect Four, Checkers, Dots and Boxes, Battleship, Hangman, Snakes and Ladders, Minesweeper, Mastermind, Memory, 2048, Rock Paper Scissors, and retained Ludo/Dominoes engines.
+- Chess, XO, Connect Four, Checkers, Dots and Boxes, Battleship, Hangman, Snakes and Ladders, Minesweeper, Mastermind, Memory, Rock Paper Scissors, Penalty Shootout, and retained Ludo/Dominoes engines. 2048 has been removed from the playable catalog.
 - Hide-and-seek is a group-only activity.
 - Ludo and Dominoes remain unavailable in new-game menus until explicitly re-enabled.
 - Preserve existing computer opponents, game persistence, invitation handling, score tracking, achievements, group/global leaderboards, and weekly standings.
@@ -44,3 +44,10 @@
 - Computer chess turns validate the selected action against chess.js legal moves and fall back to a legal move if the strategy output is invalid; no legal move is adjudicated as checkmate/draw where applicable.
 - Automated tests cover chess/checkers move highlights, selection behavior, and the computer-turn legal move fallback path.
 - No production deployment is claimed by this work.
+
+## Latest requested game fixes
+- Snakes and Ladders uses visible snake-head/body/tail symbols instead of obscuring them with square numbers; ladder routes use consistent ladder symbols and directional endpoints.
+- Chess computer turns now apply a single legal chess.js move directly to the FEN state, avoiding a transient select-then-move state for the bot.
+- Memory mismatch cards are shown briefly, then automatically hidden before the next turn; a short state lock prevents overlapping clicks during the reveal.
+- Removed 2048 from the game catalog, creation, move engine, rendering, and new-game menu. Existing D1 data is not deleted.
+- Added a 5-kick-per-player penalty shootout with arrow direction choices for shooting and goalkeeping, including a computer opponent.
