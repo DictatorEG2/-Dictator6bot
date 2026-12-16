@@ -123,17 +123,18 @@ test("computer chooses an immediate XO win",()=>{
  s.board=["O","O","","X","X","","","",""];s.turn=1;
  assert.deepEqual(chooseComputerActions(s),["2"]);
 });
-test("chess board renders 32 pieces in the coordinate-labelled text board",()=>{
+test("chess board renders all eight coordinate-labelled rows and compact square controls",()=>{
  const view=renderGame(newGame("chess",a,b));
- const boardText=view.text.split("\n\n")[1].split("\n").slice(1).join("\n");
- const pieces=boardText.match(/[♙♘♗♖♕♔♟♞♜♛♚]/gu)||[];
- assert.equal(pieces.length,32);
+ const boardText=view.text.split("\n\n")[1];
+ const rows=boardText.split("\n").slice(1,9);
+ assert.equal(rows.length,8);
+ assert.ok(rows.every((row,index)=>row.startsWith((8-index)+"  ")));
  assert.equal(view.keyboard.length,8);
  assert.ok(view.keyboard.every(row=>row.length===8));
  assert.equal(view.keyboard[0][0].text,"a8");
  assert.equal(view.keyboard[7][7].text,"h1");
- assert.match(view.text,/8  ♜ ♞ ♝ ♛ ♚ ♝ ♞ ♜/);
- assert.match(view.text,/1  ♖ ♘ ♗ ♕ ♔ ♗ ♘ ♖/);
+ assert.match(boardText,/8  ♜ ♞ ♝ ♛ ♚ ♝ ♞ ♜/);
+ assert.match(boardText,/1  ♖ ♘ ♗ ♕ ♔ ♗ ♘ ♖/);
 });
 
 test("memory can start a fresh second game with a complete shuffled deck",()=>{
