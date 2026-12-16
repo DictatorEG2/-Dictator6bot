@@ -481,7 +481,7 @@ test("Snakes board keeps both pawns visible and draws ladder segments across squ
  let s=newGame("snakes",a,b);s.started=true;s.positions=[5,38];
  const view=renderGame(s),cells=view.keyboard.slice(0,10).flat().map(x=>x.text);
  assert.ok(cells.some(x=>x.includes("🟢5")));assert.ok(cells.some(x=>x.includes("🔴38")));
- assert.ok(cells.some(x=>x.includes("🪜")));assert.ok(cells.some(x=>x.includes("╫")));assert.ok(cells.some(x=>x.includes("🔝")));
+ assert.ok(cells.some(x=>x.includes("🪜")));assert.ok(cells.some(x=>x.includes("🪜⬇️")));assert.ok(cells.some(x=>x.includes("🪜⬆️")));
 });
 
 test("Snakes and Ladders draws full ladder routes and snake bodies across multiple squares",()=>{
@@ -531,15 +531,15 @@ test("Snakes and Ladders keeps pawn positions stable in the final rendered board
  const s=newGame("snakes",a,b);s.started=true;s.positions=[38,26];
  const view=renderGame(s),cells=view.keyboard.slice(0,10).flat().map(x=>x.text);
  assert.ok(cells.some(x=>x.includes("🟢38")));
- assert.ok(cells.some(x=>x.includes("🔴26")));
+ assert.ok(cells.some(x=>x.includes("🔴🔻")));
 });
 
 
 test("Snakes board keeps overlapping ladder and snake symbols visible in the same square",()=>{
  const s=newGame("snakes",a,b);s.started=true;
- s.ladders={10:30,30:50};s.snakesMap={9:31};
+ s.ladders={10:30,30:50};s.snakesMap={30:10};
  const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
- const shared=cells.find(x=>x.includes("🪜⬇️")&&x.includes("🪜⬆️")&&x.includes("〰️"));
+ const shared=cells.find(x=>x.includes("🐍")&&x.includes("🪜⬇️")&&x.includes("🪜⬆️"));
  assert.ok(shared,"the shared square must remain on the board");
- assert.ok(shared.includes("🪜⬇️")&&shared.includes("🪜⬆️")&&shared.includes("〰️"),"all overlapping route decorations must remain visible");
+ assert.ok(shared.includes("🪜⬇️")&&shared.includes("🪜⬆️")&&shared.includes("🐍"),"all overlapping route decorations must remain visible");
 });
