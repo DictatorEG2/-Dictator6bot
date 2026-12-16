@@ -7,7 +7,7 @@ import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTri
 import {createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "../src/games.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
 
-test("Ultimate XO is removed while classic XO remains",()=>{assert.equal(Object.keys(GAME_TYPES).length,14);assert.ok(GAME_TYPES.xo);assert.ok(!GAME_TYPES.ultimate);assert.ok(!GAME_TYPES.domino);});
+test("Ultimate XO is removed while classic XO remains",()=>{assert.equal(Object.keys(GAME_TYPES).length,13);assert.ok(GAME_TYPES.xo);assert.ok(!GAME_TYPES.ultimate);assert.ok(!GAME_TYPES.domino);});
 test("XO detects a winning row",()=>{
  let s=newGame("xo",a,b);
  s=applyMove(s,"1",0).state;s=applyMove(s,"2",3).state;
