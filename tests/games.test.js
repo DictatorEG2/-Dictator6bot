@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,activateGame,applyMove,GAME_TYPES,renderGame,getSnakesRouteSquares} from "../src/games.js";
 import {chooseComputerActions} from "../src/computer.js";
+import {renderSnakesPng} from "../src/snakes-image.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "../src/normalize.js";
 import {createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "../src/games.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
@@ -477,36 +478,12 @@ test("Dominoes selects a tile and then places it on the selected end",()=>{
  assert.ok(renderGame(s).keyboard.flat().some(x=>x.callback_data==="move:place:left"));
  s=applyMove(s,"1","place:left").state;assert.deepEqual(s.chain[0],[5,2]);assert.equal(s.selectedTile,null);assert.equal(s.hands[0].length,1);
 });
-test("Snakes board keeps both pawns visible and draws ladder segments across squares",()=>{
+test("Snakes and Ladders uses a single roll button instead of a grid of square buttons",()=>{
  let s=newGame("snakes",a,b);s.started=true;s.positions=[5,38];
- const view=renderGame(s),cells=view.keyboard.slice(0,10).flat().map(x=>x.text);
- assert.ok(cells.some(x=>x.includes("🟢5")));assert.ok(cells.some(x=>x.includes("🔴38")));
- assert.ok(cells.some(x=>x.includes("🪜")));assert.ok(cells.some(x=>x.includes("🪜⬇️")));assert.ok(cells.some(x=>x.includes("🪜⬆️")));
+ const view=renderGame(s);
+ assert.deepEqual(view.keyboard,[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]);
+ assert.ok(view.text.includes("A: 5/100"));assert.ok(view.text.includes("B: 38/100"));
 });
-
-test("Snakes and Ladders draws full ladder routes and snake bodies across multiple squares",()=>{
- const s=newGame("snakes",a,b);s.started=true;
- const view=renderGame(s),cells=view.keyboard.slice(0,10).flat().map(x=>x.text);
- const ladderCells=cells.filter(x=>x.includes("🪜")||x.includes("╫")||x.includes("🔝"));
- const snakeCells=cells.filter(x=>x.includes("〰️")||x.includes("🐍"));
- assert.ok(ladderCells.length>20,"ladder segments should occupy many board squares");
- assert.ok(snakeCells.length>15,"snake heads and bodies should occupy many board squares");
- assert.ok(cells.some(x=>x.includes("🐍")),"every snake has a visible head");
- assert.ok(cells.some(x=>x.includes("〰️")),"every snake has a visible body");
-});
-test("Snakes and Ladders keeps pawns visible while players make repeated moves",()=>{
- let s=newGame("snakes",a,b);s.started=true;
- const original=Math.random;Math.random=()=>0.5;
- try{
-  for(let i=0;i<8;i++){
-   const player=s.players[s.turn];
-   s=applyMove(s,player.id,"roll").state;
-   const view=renderGame(s),cells=view.keyboard.slice(0,10).flat().map(x=>x.text);
-   for(let p=0;p<s.players.length;p++)if(s.positions[p]>0){assert.ok(cells.some(x=>x.includes(["🟢","🔴","🔵","🟡"][p])));assert.ok(view.text.includes(s.players[p].name+": "+s.positions[p]+"/100"));}
-  }
- }finally{Math.random=original;}
-});
-
 test("Snakes routes follow every board square between both endpoints",()=>{
  for(const [start,end] of [[1,38],[28,84],[98,78],[16,6]]){
   const route=getSnakesRouteSquares(start,end);
@@ -515,31 +492,16 @@ test("Snakes routes follow every board square between both endpoints",()=>{
   assert.ok(route.every(n=>Number.isInteger(n)&&n>=1&&n<=100));
  }
 });
-
-test("Snakes board preserves overlapping ladder and snake decorations",()=>{
- const s=newGame("snakes",a,b);s.started=true;
- s.ladders={10:30,20:40};s.snakesMap={35:15,45:25};
- const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
- assert.ok(cells.some(x=>x.includes("🪜")));
- assert.ok(cells.some(x=>x.includes("🪜⬇️")));
- assert.ok(cells.some(x=>x.includes("🪜⬆️")));
- assert.ok(cells.some(x=>x.includes("🐍")));
- assert.ok(cells.some(x=>x.includes("〰️")));
+test("Snakes image renderer returns a valid PNG board",async()=>{
+ const s=newGame("snakes",a,b);s.started=true;s.positions=[5,38];
+ const png=await renderSnakesPng(s);
+ assert.deepEqual([...png.slice(0,8)],[137,80,78,71,13,10,26,10]);
+ assert.equal(new DataView(png.buffer,png.byteOffset,png.byteLength).getUint32(16),720);
+ assert.equal(new DataView(png.buffer,png.byteOffset,png.byteLength).getUint32(20),820);
 });
-
-test("Snakes and Ladders keeps pawn positions stable in the final rendered board",()=>{
- const s=newGame("snakes",a,b);s.started=true;s.positions=[38,26];
- const view=renderGame(s),cells=view.keyboard.slice(0,10).flat().map(x=>x.text);
- assert.ok(cells.some(x=>x.includes("🟢38")));
- assert.ok(cells.some(x=>x.includes("🔴🔻")));
-});
-
-
-test("Snakes board keeps overlapping ladder and snake symbols visible in the same square",()=>{
- const s=newGame("snakes",a,b);s.started=true;
- s.ladders={10:30,30:50};s.snakesMap={30:10};
- const cells=renderGame(s).keyboard.slice(0,10).flat().map(x=>x.text);
- const shared=cells.find(x=>x.includes("🐍")&&x.includes("🪜⬇️")&&x.includes("🪜⬆️"));
- assert.ok(shared,"the shared square must remain on the board");
- assert.ok(shared.includes("🪜⬇️")&&shared.includes("🪜⬆️")&&shared.includes("🐍"),"all overlapping route decorations must remain visible");
+test("Snakes image changes when a pawn moves",async()=>{
+ const s=newGame("snakes",a,b);s.started=true;s.positions=[5,38];
+ const before=await renderSnakesPng(s);s.positions[0]=6;
+ const after=await renderSnakesPng(s);
+ assert.notDeepEqual([...before],[...after]);
 });
