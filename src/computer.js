@@ -60,7 +60,6 @@ export function chooseComputerActions(s){
   const options=s.shots[i].map((v,n)=>!v?n:-1).filter(n=>n>=0);
   return [String(options[Math.floor(Math.random()*options.length)])];
  }
- if(s.type==="snakes")return ["roll"];
  if(s.type==="ludo"){
   if(s.dice===null)return ["roll"];
   const valid=s.tokens[i].map((p,n)=>p===-1?(s.dice===6?n:-1):(p+s.dice<=57?n:-1)).filter(n=>n>=0);
