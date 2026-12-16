@@ -401,10 +401,18 @@ export function renderGame(s) {
     text:"❌⭕ XO\nالدور: "+turn+"\n"+[0,1,2].map(r=>s.board.slice(r*3,r*3+3).map(v=>v||"▫️").join("")).join("\n"),
     keyboard:[0,1,2].map(r=>s.board.slice(r*3,r*3+3).map((v,c)=>({text:v||"▫️",callback_data:"move:"+(r*3+c)})))
   };
-  if(s.type==="connect4") return {
-    text:"🔴🟡 أربعة على التوالي\nالدور: "+turn+"\nالأعمدة: 1  2  3  4  5  6  7\n"+[0,1,2,3,4,5].map(r=>s.board.slice(r*7,r*7+7).map(v=>v||"⚪").join("")).join("\n"),
-    keyboard:[[0,1,2,3,4,5,6].map(c=>({text:String(c+1),callback_data:"move:"+c}))]
-  };
+  if(s.type==="connect4") {
+    const disc=s.turn===0?"🔴":"🟡";
+    const player=s.players[s.turn]?.name||turn;
+    const board=Array.from({length:6},(_,r)=>Array.from({length:7},(_,c)=>{
+      const value=s.board[r*7+c];
+      return {text:value||"🔵",callback_data:"move:"+c};
+    }));
+    return {
+      text:"🔴  **أربعة على التوالي**  🟡\n\n"+disc+" الدور الحالي: "+player+"\n\nالمس أي خانة في العمود لإسقاط القرص.\nالفوز لمن يصنع أربعة أقراص متصلة.",
+      keyboard:board
+    };
+  }
   if(s.type==="chess") {
     const chess=new Chess(s.fen),board=chess.board(),symbols={wp:"♙",wn:"♘",wb:"♗",wr:"♖",wq:"♕",wk:"♔",bp:"♟",bn:"♞",bb:"♝",br:"♜",bq:"♛",bk:"♚"};
     const legal=new Set(s.selected?chess.moves({square:s.selected,verbose:true}).map(move=>move.to):[]);
