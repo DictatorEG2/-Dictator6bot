@@ -51,3 +51,11 @@
 - Memory mismatch cards are shown briefly, then automatically hidden before the next turn; a short state lock prevents overlapping clicks during the reveal.
 - Removed 2048 from the game catalog, creation, move engine, rendering, and new-game menu. Existing D1 data is not deleted.
 - Added a 5-kick-per-player penalty shootout with arrow direction choices for shooting and goalkeeping, including a computer opponent.
+
+
+## Penalty video library
+- Private owner-only Telegram command `/penaltymedia` opens a category manager for goalkeeper saves (left/center/right) and goals (left/center/right).
+- The owner selects a category, then sends multiple Telegram videos; the bot stores Telegram `file_id` values in D1, not video binaries in the repository.
+- On each completed penalty, the bot randomly sends a video from the matching outcome/direction category. Empty categories simply produce no extra video.
+- The owner can view category counts, test a random clip, list the latest clips, delete individual clips, and stop the upload session with `إنهاء`.
+- Video tables are created lazily in the existing D1 database; no migration reset or static assets are required.
