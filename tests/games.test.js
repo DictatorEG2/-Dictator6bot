@@ -123,18 +123,16 @@ test("computer chooses an immediate XO win",()=>{
  s.board=["O","O","","X","X","","","",""];s.turn=1;
  assert.deepEqual(chooseComputerActions(s),["2"]);
 });
-test("chess board renders 32 text-glyph pieces over alternating square tiles",()=>{
+test("chess board renders 32 pieces in the coordinate-labelled text board",()=>{
  const view=renderGame(newGame("chess",a,b));
- const all=view.keyboard.flat();
- const pieces=all.filter(button=>/[♙♘♗♖♕♔♟♞♝♜♛♚]/u.test(button.text));
+ const pieces=view.text.match(/[♙♘♗♖♕♔♟♞♝♜♛♚]/gu)||[];
+ assert.equal(pieces.length,32);
  assert.equal(view.keyboard.length,8);
  assert.ok(view.keyboard.every(row=>row.length===8));
- assert.equal(pieces.length,32);
- assert.ok(pieces.every(button=>button.text.includes("\uFE0E")));
- for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-  const text=view.keyboard[r][c].text;
-  assert.ok(text.startsWith((r+c)%2===0?"⬜":"⬛"));
- }
+ assert.equal(view.keyboard[0][0].text,"a8");
+ assert.equal(view.keyboard[7][7].text,"h1");
+ assert.match(view.text,/8  ♜ ♞ ♝ ♛ ♚ ♝ ♞ ♜/);
+ assert.match(view.text,/1  ♖ ♘ ♗ ♕ ♔ ♗ ♘ ♖/);
 });
 
 test("memory can start a fresh second game with a complete shuffled deck",()=>{
