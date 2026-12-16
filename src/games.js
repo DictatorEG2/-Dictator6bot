@@ -408,22 +408,13 @@ export function renderGame(s) {
   if(s.type==="chess") {
     const chess=new Chess(s.fen),board=chess.board(),symbols={wp:"♙",wn:"♘",wb:"♗",wr:"♖",wq:"♕",wk:"♔",bp:"♟",bn:"♞",bb:"♝",br:"♜",bq:"♛",bk:"♚"};
     const legal=new Set(s.selected?chess.moves({square:s.selected,verbose:true}).map(move=>move.to):[]);
-    const selected=s.selected,files=["a","b","c","d","e","f","g","h"];
-    const rows=board.map((row,r)=>{
-      const cells=row.map((p,c)=>{
-        const square=files[c]+(8-r),piece=p?symbols[p.color+p.type]:"";
-        if(square===selected)return "["+(piece||"·")+"]";
-        if(legal.has(square))return p?"×":"+";
-        return piece||((r+c)%2===0?"·":"░");
-      });
-      return (8-r)+"  "+cells.join(" ");
-    });
-    const boardText="   a b c d e f g h\n"+rows.join("\n");
+    const selected=s.selected;
     const keyboard=board.map((row,r)=>row.map((p,c)=>{
-      const square=files[c]+(8-r),isSelected=square===selected,isLegal=legal.has(square);
-      return {text:isSelected?"🟨"+square:isLegal?"🟢"+square:square,callback_data:"move:"+square};
+      const square=String.fromCharCode(97+c)+(8-r),isSelected=square===selected,isLegal=legal.has(square);
+      const piece=p?symbols[p.color+p.type]:"·";
+      return {text:isSelected?"🟨"+piece:isLegal?(p?"🎯"+piece:"🟢"):piece,callback_data:"move:"+square};
     }));
-    return {text:"♟️ الشطرنج\nالدور: "+turn+"\n\n"+boardText+(selected?"\n\n🟨 القطعة المختارة: "+selected+"\n+ حركة قانونية  × أسر قطعة. اختر خانة من الأزرار لنقل القطعة.":"\n\nاختر خانة قطعة من الأزرار لعرض حركاتها القانونية."),keyboard};
+    return {text:"♟️ الشطرنج\nالدور: "+turn+(selected?"\n🟨 القطعة المختارة: "+selected+"\n🟢 الخانات المضيئة هي النقلات القانونية. اضغط واحدة لنقل القطعة.\n🎯 يمكنك اختيار قطعة أخرى أو الضغط على القطعة نفسها لإلغاء الاختيار.":"\nاختر إحدى قطعك لعرض حركاتها القانونية."),keyboard};
   }
   if(s.type==="checkers") {
     const legal=new Set(s.selected===null?[]:checkersMoves(s.board,s.turn,s.selected).map(([,to])=>to));
