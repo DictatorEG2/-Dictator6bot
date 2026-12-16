@@ -28,9 +28,14 @@ export function chooseComputerActions(s){
   return [String(valid.sort((a,b)=>Math.abs(a-3)-Math.abs(b-3))[0])];
  }
  if(s.type==="chess"){
-  const chess=new Chess(s.fen),moves=chess.moves({verbose:true});
-  moves.sort((a,b)=>(b.captured?2:0)+(b.promotion?8:0)-(a.captured?2:0)-(a.promotion?8:0));
-  const m=moves[0];return m?[m.from,m.to]:[];
+  const chess=new Chess(s.fen),moves=chess.moves({verbose:true});if(!moves.length)return [];
+  const level=s.difficulty||"medium";if(level==="easy"){const m=moves[Math.floor(Math.random()*moves.length)];return [m.from,m.to];}
+  const values={p:100,n:320,b:330,r:500,q:900,k:20000};
+  const scoreMove=move=>{const copy=new Chess(s.fen);copy.move({from:move.from,to:move.to,promotion:"q"});let score=(move.captured?(values[move.captured]||0):0)+(move.promotion?800:0)+(copy.isCheckmate()?100000:copy.isCheck()?35:0);
+   if(level==="hard"&&!copy.isGameOver()){let worst=0;for(const reply of copy.moves({verbose:true})){const next=new Chess(copy.fen());next.move({from:reply.from,to:reply.to,promotion:"q"});const swing=(reply.captured?(values[reply.captured]||0):0)+(next.isCheckmate()?100000:0);if(swing>worst)worst=swing;}score-=worst*0.85;}return score;};
+  const ranked=moves.map(move=>({move,score:scoreMove(move)})).sort((a,b)=>b.score-a.score);
+  const pool=level==="medium"?ranked.filter(x=>x.score>=ranked[0].score-35).slice(0,3):ranked.slice(0,1);
+  const chosen=pool[Math.floor(Math.random()*pool.length)].move;return [chosen.from,chosen.to];
  }
  if(s.type==="checkers"){
   const mine=i===0?"r":"b",enemy=i===0?"b":"r",forward=i===0?-1:1,moves=[];
