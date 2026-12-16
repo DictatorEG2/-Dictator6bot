@@ -356,8 +356,7 @@ async function callback(env,q){
     v.keyboard=[[{text:"🔄 إعادة اللعب",callback_data:"replay:"+g.id},{text:"🏠 القائمة الرئيسية",callback_data:"menu:home"}]];
     try{await awardMatch(env,g,res);}catch(error){console.error("Score update failed:",error);v.text+="\n⚠️ انتهت المباراة، لكن تعذر تحديث النقاط مؤقتًا."; }
    }
-
-   }else await editGame(env,q.message.chat.id,q.message.message_id,res.state,v);
+    await editGame(env,q.message.chat.id,q.message.message_id,res.state,v);
    if(res.state.type==="memory"&&res.state.animationLockAt&&res.state.revealed.length===2){
     await new Promise(resolve=>setTimeout(resolve,1200));
     const latest=await env.DB.prepare("SELECT state_json FROM games WHERE id=? AND status='active'").bind(g.id).first();
