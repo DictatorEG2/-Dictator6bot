@@ -217,7 +217,7 @@ async function showCategory(env,q,key){
  ]});
  if(key==="group"&&q.message.chat.type==="private")return edit(env,chat,msg,{text:"👥 تحدي صديق متاح داخل مجموعة تيليجرام. أضف البوت إلى المجموعة ثم افتح /play هناك.",keyboard:[[{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]]});
  if(key==="computer"||key==="group"||key==="solo"){
-  const solo=["mines","game2048"];
+  const solo=["mines"];
   const types=Object.entries(GAME_TYPES).filter(([type])=>type!=="ludo"&&type!=="domino"&&(key==="computer"||!solo.includes(type)));
   const rows=types.map(([type,g])=>[{text:g.name,callback_data:key==="computer"?"ai:"+type:key==="solo"?"solo:"+type:"new:"+type}]);
   if(key==="group")rows.push([{text:"🙈 لعبة الاختباء والبحث",callback_data:"hide:start"}]);
