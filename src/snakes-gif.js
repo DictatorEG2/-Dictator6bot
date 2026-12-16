@@ -66,20 +66,36 @@ export function encodeGifFrames(width,height,frames){
  }
  chunks.push(new Uint8Array([0x3B]));return concat(chunks);
 }
+function drawCircle(rgba,width,height,cx,cy,r,color){
+ for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(height-1,Math.ceil(cy+r));y++)
+  for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(width-1,Math.ceil(cx+r));x++)
+   if((x-cx)**2+(y-cy)**2<=r*r){const p=(y*width+x)*4;rgba[p]=color[0];rgba[p+1]=color[1];rgba[p+2]=color[2];rgba[p+3]=255;}
+}
+function paintPlayers(base,state){
+ const rgba=base.rgba.slice(),colors=[[38,205,132],[255,91,105],[72,157,255],[255,202,74]];
+ for(let i=0;i<(state.positions||[]).length;i++){
+  const square=state.positions[i];if(square<=0)continue;
+  const band=Math.floor((square-1)/10),offset=(square-1)%10,col=band%2===0?offset:9-offset;
+  const x=72+col*64+(i%2?10:-10),y=688-band*64-13;
+  drawCircle(rgba,base.width,base.height,x,y,12,[15,20,31]);
+  drawCircle(rgba,base.width,base.height,x,y,9,colors[i%4]);
+ }
+ return rgba;
+}
 export async function renderSnakesGif(finalState,rolls=[]){
- const frames=[],state=JSON.parse(JSON.stringify(finalState));
+ const state=JSON.parse(JSON.stringify(finalState)),baseState=JSON.parse(JSON.stringify(finalState));
+ baseState.positions=[];
+ const base=await decodeBoardPng(await renderSnakesPng(baseState)),frames=[];
+ const add=(delay=12)=>frames.push({pixels:paintPlayers(base,state),delay});
  for(const roll of rolls)state.positions[roll.player]=roll.from;
- const add=async(delay=12)=>{const board=await renderSnakesPng(state);const decoded=await decodeBoardPng(board);frames.push({pixels:decoded.rgba,delay});};
- await add(12);
+ add(12);
  for(const roll of rolls){
-  for(const square of roll.path||[]){state.positions[roll.player]=square;await add(11);}
+  for(const square of roll.path||[]){state.positions[roll.player]=square;add(11);}
   if(roll.transition){
    const route=getSnakesRouteSquares(roll.transition.from,roll.transition.to);
-   for(const square of route.slice(1)){state.positions[roll.player]=square;await add(11);}
+   for(const square of route.slice(1)){state.positions[roll.player]=square;add(11);}
   }
  }
- state.positions=[...finalState.positions];await add(45);
- if(frames.length===1)frames.push({...frames[0],delay:45});
- const {width,height}=await decodeBoardPng(await renderSnakesPng(finalState));
- return encodeGifFrames(width,height,frames);
+ state.positions=[...finalState.positions];add(45);
+ return encodeGifFrames(base.width,base.height,frames);
 }
