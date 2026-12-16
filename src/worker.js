@@ -8,6 +8,7 @@ const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
 const dominoFace=tile=>{const a=Math.min(tile[0],tile[1]),b=Math.max(tile[0],tile[1]),index=6*a-(a*(a-1))/2+b;return String.fromCodePoint(0x1F032+index*2);};
 const edit=(env,chat_id,message_id,v)=>api(env,"editMessageText",{chat_id,message_id,text:v.text,reply_markup:{inline_keyboard:v.keyboard}});
+const editGame=(env,chat_id,message_id,state,view=renderGame(state))=>edit(env,chat_id,message_id,view);
 const uid=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
 async function ensureAiSchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_training(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,answer TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
