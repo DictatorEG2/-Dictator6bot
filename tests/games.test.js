@@ -321,12 +321,11 @@ test("Snakes and Ladders renders a 10x10 inline board with a separate dice butto
  const s=newGame("snakes",a,b);s.started=true;
  const view=renderGame(s);
  assert.equal(view.keyboard.length,11);
- assert.ok(view.keyboard.slice(0,10).every(row=>row.length===10));
+ assert.ok(view.keyboard.slice(0,10).every(row=>row.length===5&&row.length<=8));
  assert.deepEqual(view.keyboard[10],[{text:"🎲 رمي النرد",callback_data:"move:roll"}]);
- assert.ok(view.text.includes("لوحة تفاعلية 10×10"));
- assert.equal(view.keyboard[0][0].text,"⬆️");
- assert.equal(view.keyboard[9][0].text,"🪜");
- assert.ok(view.keyboard.slice(0,10).flat().every(cell=>cell.callback_data==="noop"));
+ assert.ok(view.text.includes("لوحة 10×10"));
+ assert.ok(view.text.includes("كل زر يعرض خانتين"));
+ assert.ok(view.keyboard.slice(0,10).flat().every(cell=>cell.callback_data==="noop"&&cell.text.includes(" · ")));
 });
 
 
@@ -339,8 +338,8 @@ test("Ludo board shows colored pieces and actual newline-separated player status
 
 test("Dots and Boxes renders a clear 7x7 interactive dot-and-edge board",()=>{const v=renderGame(newGame("dots",a,b));assert.equal(v.keyboard.length,7);assert.ok(v.keyboard.every(row=>row.length===7));assert.ok(v.text.includes("اضغط على الخط"));});
 test("Connect Four labels all seven columns",()=>{const v=renderGame(newGame("connect4",a,b));assert.ok(v.text.includes("1  2  3  4  5  6  7"));assert.deepEqual(v.keyboard[0].map(x=>x.text),["1","2","3","4","5","6","7"]);});
-test("Snakes and Ladders shows player pieces on their actual board cells",()=>{const s=newGame("snakes",a,b);s.started=true;s.positions=[1,100];const v=renderGame(s);assert.equal(v.keyboard[9][0].text,"🟢");assert.equal(v.keyboard[0][0].text,"🔴");});
-test("Snakes and Ladders labels snakes, ladders and the board direction",()=>{const s=newGame("snakes",a,b);s.started=true;const v=renderGame(s);const labels=v.keyboard.slice(0,10).flat().map(cell=>cell.text);assert.ok(labels.includes("🐍"));assert.ok(labels.includes("🔻"));assert.ok(labels.includes("🪜"));assert.ok(labels.includes("⬆️"));assert.match(v.text,/اتجاه المسار متعرج/);});
+test("Snakes and Ladders shows player pieces on their actual board cells",()=>{const s=newGame("snakes",a,b);s.started=true;s.positions=[1,100];const v=renderGame(s);assert.ok(v.keyboard[9][0].text.includes("🟢"));assert.ok(v.keyboard[0][0].text.includes("🔴"));});
+test("Snakes and Ladders labels snakes, ladders and the board direction",()=>{const s=newGame("snakes",a,b);s.started=true;const v=renderGame(s);const labels=v.keyboard.slice(0,10).flat().map(cell=>cell.text).join(" ");for(const marker of ["🐍","🔻","🪜","⬆️"])assert.ok(labels.includes(marker));assert.match(v.text,/اتجاه المسار متعرج/);});
 
 test("bot and war callouts trigger only on standalone words",()=>{
  assert.equal(isBotTrigger("بوت"),true);assert.equal(isBotTrigger("بوت!"),true);assert.equal(isBotTrigger("يا بوت"),false);assert.equal(isBotTrigger("البوت"),false);
@@ -517,7 +516,7 @@ test("Snakes and Ladders shows the full grid and keeps the dice as the only acti
  let s=newGame("snakes",a,b);s.started=true;s.positions=[5,38];
  const view=renderGame(s);
  assert.equal(view.keyboard.length,11);
- assert.ok(view.keyboard.slice(0,10).every(row=>row.length===10));
+ assert.ok(view.keyboard.slice(0,10).every(row=>row.length===5&&row.length<=8));
  assert.deepEqual(view.keyboard[10],[{text:"🎲 رمي النرد",callback_data:"move:roll"}]);
  assert.ok(view.text.includes(": 5/100"));assert.ok(view.text.includes(": 38/100"));
 });
