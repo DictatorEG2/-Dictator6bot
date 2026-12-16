@@ -327,7 +327,7 @@ test("Rock Paper Scissors rejects a second choice in the same turn",()=>{
 test("Snakes and Ladders uses a single dice control below its rendered image",()=>{
  const s=newGame("snakes",a,b);s.started=true;
  const view=renderGame(s);
- assert.equal(view.text,"\\u2060");
+ assert.equal(view.text,"\u2060");
  assert.deepEqual(view.keyboard,[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]);
 });
 test("Snakes and Ladders and Ludo expose a 2–4 player lobby before starting",()=>{
@@ -526,7 +526,7 @@ test("Snakes and Ladders exposes exactly one interactive dice button",()=>{
  const s=newGame("snakes",a,b);s.started=true;s.positions=[5,38];
  const view=renderGame(s);
  assert.deepEqual(view.keyboard,[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]);
- assert.equal(view.text,"\\u2060");
+ assert.equal(view.text,"\u2060");
 });
 test("Snakes routes follow every board square between both endpoints",()=>{
  for(const [start,end] of [[1,38],[28,84],[98,78],[16,6]]){
