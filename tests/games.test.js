@@ -129,10 +129,11 @@ test("computer chooses an immediate XO win",()=>{
 });
 test("chess board is an 8x8 grid of tappable chess-piece buttons",()=>{
  const view=renderGame(newGame("chess",a,b));
- assert.equal(view.keyboard.length,8);
- assert.ok(view.keyboard.every(row=>row.length===8));
+ assert.equal(view.keyboard.length,9);
+ assert.ok(view.keyboard.slice(0,8).every(row=>row.length===8));
  assert.equal(view.keyboard[0][0].callback_data,"move:a8");
  assert.equal(view.keyboard[7][7].callback_data,"move:h1");
+ assert.equal(view.keyboard[8][0].callback_data,"flip");
  assert.equal(view.keyboard[0][0].text,"♜");
  assert.equal(view.keyboard[7][4].text,"♔");
 });
