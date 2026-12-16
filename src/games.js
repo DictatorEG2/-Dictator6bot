@@ -516,20 +516,7 @@ export function renderGame(s) {
     text:"🚢 معركة السفن\nالدور: "+turn+"\nاستهدف شبكة اللاعب الآخر:"+(s.lastShot?"\nآخر استهداف بواسطة "+s.players[s.lastShot.player].name+": "+(s.lastShot.hit?"💥 إصابة":"🌊 لم تصب"):""),
     keyboard:Array.from({length:5},(_,r)=>Array.from({length:5},(_,c)=>({text:s.shots[s.turn][r*5+c]?(s.ships[other(s.turn)][r*5+c]?"💥":"🌊"):"▫️",callback_data:"move:"+(r*5+c)})))
   };
-  if(s.type==="snakes") {
-    const keyboard=[],decorations=snakesBoardDecorations(s);
-    for(let row=0;row<10;row++){
-      const cells=Array.from({length:5},(_,pair)=>{
-        const band=9-row,firstCol=pair*2;
-        const first=band*10+(band%2===0?firstCol+1:10-firstCol);
-        const second=band*10+(band%2===0?firstCol+2:9-firstCol);
-        return {text:snakesBoardCell(s,first,decorations)+" "+snakesBoardCell(s,second,decorations),callback_data:"noop"};
-      });
-      keyboard.push(cells);
-    }
-    keyboard.push([{text:"🎲 رمي النرد",callback_data:"move:roll"}]);
-    return {text:"\u2060",keyboard};
-  }
+  if(s.type==="snakes") return {text:"\u2060",keyboard:[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]};
   if(s.type==="word") {
     const letters=["ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
     return {text:"🔤 المشنقة\nالتلميح: "+s.hint+"\nالكلمة: "+[...s.answer].map(ch=>s.guessed.includes(ch)?ch:"＿").join(" ")+"\nالأخطاء: "+s.mistakes+"/6\nالدور: "+turn,keyboard:Array.from({length:4},(_,r)=>letters.slice(r*7,r*7+7).map(ch=>({text:s.guessed.includes(ch)?"·":ch,callback_data:"move:"+ch})))};
