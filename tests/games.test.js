@@ -181,6 +181,7 @@ test("computer can take a legal automatic turn in every multiplayer game",()=>{
   if(type==="mastermind")s.turn=1;
   if(type==="domino")s=applyMove(s,"1","tile:0:start").state;
   if(type==="rps")s=applyMove(s,"1","rock").state;
+  if(type==="penalties")s=applyMove(s,"1","left").state;
   assert.equal(s.turn,1,type+" should pass to the computer");
   for(let guard=0;guard<24&&s.players[s.turn].isBot&&!result;guard++){
    const actions=chooseComputerActions(s);assert.ok(actions.length>0,type+" computer must provide an action");
