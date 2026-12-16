@@ -1,9 +1,8 @@
 import {Chess} from "chess.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {newGame,activateGame,applyMove,GAME_TYPES,renderGame,getSnakesRouteSquares} from "../src/games.js";
+import {newGame,activateGame,applyMove,GAME_TYPES,renderGame} from "../src/games.js";
 import {chooseComputerActions} from "../src/computer.js";
-import {renderSnakesPng} from "../src/snakes-image.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "../src/normalize.js";
 import {createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "../src/games.js";
 const a={id:"1",name:"A"},b={id:"2",name:"B"};
@@ -109,30 +108,6 @@ test("every game can render a Telegram keyboard",()=>{
  }
 });
 
-test("Snakes and Ladders supports four players and cycles turns",()=>{
- const players=[a,b,{id:"3",name:"C"},{id:"4",name:"D"}];
- let s=newGame("snakes",a,b);
- s.players.push(...players.slice(2));s.started=true;
- const original=Math.random;Math.random=()=>0;
- try {
-  s=applyMove(s,"1","roll").state;
-  assert.equal(s.positions[0],38);assert.equal(s.turn,1);
-  s=applyMove(s,"2","roll").state;
-  assert.equal(s.turn,2);
-  s=applyMove(s,"3","roll").state;
-  assert.equal(s.turn,3);
- } finally {Math.random=original;}
-});
-test("Snakes and Ladders requires an exact finish at 100",()=>{
- let s=newGame("snakes",a,b);s.started=true;s.positions[0]=99;
- const original=Math.random;Math.random=()=>0;
- try {const r=applyMove(s,"1","roll");assert.equal(r.result,"win");assert.equal(r.winner.id,"1");}
- finally {Math.random=original;}
-});
-test("Snakes and Ladders rejects rolling before the lobby starts",()=>{
- const s=newGame("snakes",a,b);
- assert.throws(()=>applyMove(s,"1","roll"),/انتظر/);
-});
 
 test("computer chooses an immediate XO win",()=>{
  let s=newGame("xo",a,{id:"computer",name:"الديكتاتور 🤖",isBot:true});
@@ -196,10 +171,6 @@ test("computer can choose a legal chess move after the human turn",()=>{
  const moved=applyMove(selected,"computer",actions[1]).state;
  assert.equal(moved.turn,0);
 });
-test("computer rolls the dice in Snakes and Ladders",()=>{
- const s=newGame("snakes",a,{id:"computer",name:"الديكتاتور 🤖",isBot:true});s.started=true;s.turn=1;
- assert.deepEqual(chooseComputerActions(s),["roll"]);
-});
 
 test("Dictator completes mandatory multi-jumps with the same checkers piece",()=>{
  const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
@@ -216,7 +187,6 @@ test("computer can take a legal automatic turn in every multiplayer game",()=>{
  for(const type of Object.keys(GAME_TYPES)){
   if(["mines","memory"].includes(type))continue;
   let s=newGame(type,a,computer),result=null;
-  if(type==="snakes"){s.started=true;s.turn=1;}
   if(type==="xo")s=applyMove(s,"1",0).state;
   if(type==="connect4")s=applyMove(s,"1",3).state;
   if(type==="chess"){s=applyMove(s,"1","e2").state;s=applyMove(s,"1","e4").state;}
@@ -324,14 +294,8 @@ test("Rock Paper Scissors rejects a second choice in the same turn",()=>{
  assert.throws(()=>applyMove(s,"1","paper"),/ليس دورك/);
 });
 
-test("Snakes and Ladders uses a single dice control below its rendered image",()=>{
- const s=newGame("snakes",a,b);s.started=true;
- const view=renderGame(s);
- assert.equal(view.text,"\u2060");
- assert.deepEqual(view.keyboard,[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]);
-});
-test("Snakes and Ladders and Ludo expose a 2–4 player lobby before starting",()=>{
- for(const type of ["snakes","ludo"]){const s=newGame(type,a,b);assert.equal(s.started,false);const v=renderGame(s);assert.ok(v.keyboard.flat().some(x=>x.callback_data==="join"));assert.ok(v.keyboard.flat().some(x=>x.callback_data==="joinbot"));assert.ok(v.keyboard.flat().some(x=>x.callback_data==="begin"));const started=activateGame(s);assert.equal(started.started,true);}
+test("Ludo exposes a 2–4 player lobby before starting",()=>{
+ for(const type of ["ludo"]){const s=newGame(type,a,b);assert.equal(s.started,false);const v=renderGame(s);assert.ok(v.keyboard.flat().some(x=>x.callback_data==="join"));assert.ok(v.keyboard.flat().some(x=>x.callback_data==="joinbot"));assert.ok(v.keyboard.flat().some(x=>x.callback_data==="begin"));const started=activateGame(s);assert.equal(started.started,true);}
 });
 test("Ludo state supports four players with four tokens each",()=>{const s=newGame("ludo",a,b);for(const p of [{id:"3",name:"C"},{id:"4",name:"D"}]){s.players.push(p);s.tokens.push([-1,-1,-1,-1]);}assert.equal(s.tokens.length,4);assert.ok(s.tokens.every(row=>row.length===4));});
 test("Ludo board shows colored pieces and actual newline-separated player status",()=>{const s=newGame("ludo",a,b);s.tokens[0][0]=0;s.tokens[1][1]=0;const v=renderGame(s);assert.match(v.text,/🟢/);assert.match(v.text,/🔴/);assert.ok(!v.text.includes("\\\\n"));});
@@ -339,18 +303,6 @@ test("Ludo board shows colored pieces and actual newline-separated player status
 
 test("Dots and Boxes renders a clear 7x7 interactive dot-and-edge board",()=>{const v=renderGame(newGame("dots",a,b));assert.equal(v.keyboard.length,7);assert.ok(v.keyboard.every(row=>row.length===7));assert.ok(v.text.includes("اضغط على الخط"));});
 test("Connect Four labels all seven columns",()=>{const v=renderGame(newGame("connect4",a,b));assert.ok(v.text.includes("1  2  3  4  5  6  7"));assert.deepEqual(v.keyboard[0].map(x=>x.text),["1","2","3","4","5","6","7"]);});
-test("Snakes and Ladders player positions are rendered in the PNG board",async()=>{
- const s=newGame("snakes",a,b);s.started=true;s.positions=[1,100];
- const png=await renderSnakesPng(s);
- assert.deepEqual([...png.slice(0,8)],[137,80,78,71,13,10,26,10]);
- assert.equal(new DataView(png.buffer,png.byteOffset,png.byteLength).getUint32(16),720);
- assert.equal(new DataView(png.buffer,png.byteOffset,png.byteLength).getUint32(20),820);
-});
-test("Snakes and Ladders uses only the dice button; snakes and ladders are drawn on the image",()=>{
- const s=newGame("snakes",a,b);s.started=true;
- const view=renderGame(s);
- assert.deepEqual(view.keyboard,[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]);
-});
 test("bot and war callouts trigger only on standalone words",()=>{
  assert.equal(isBotTrigger("بوت"),true);assert.equal(isBotTrigger("بوت!"),true);assert.equal(isBotTrigger("يا بوت"),false);assert.equal(isBotTrigger("البوت"),false);
  assert.equal(isWarTrigger("حرب"),true);assert.equal(isWarTrigger("حرب!"),true);assert.equal(isWarTrigger("عايزين حرب"),false);
@@ -440,39 +392,7 @@ test("dominoes still offers draw or pass when the hand has no legal move",()=>{
  assert.ok(view.keyboard.flat().some(x=>x.callback_data==="move:select:0"));
 });
 
-test("Snakes and Ladders records each step and a ladder transition",()=>{
- let s=newGame("snakes",a,b);s.started=true;
- const original=Math.random;Math.random=()=>0;
- try{
-  const r=applyMove(s,"1","roll");
-  assert.deepEqual(r.state.lastRoll.path,[1]);
-  assert.equal(r.state.lastRoll.landed,1);
-  assert.deepEqual(r.state.lastRoll.transition,{type:"ladder",from:1,to:38});
-  assert.equal(r.state.positions[0],38);
- }finally{Math.random=original;}
-});
-test("Snakes and Ladders records ordinary movement squares",()=>{
- let s=newGame("snakes",a,b);s.started=true;
- const original=Math.random;Math.random=()=>0.2;
- try{
-  const r=applyMove(s,"1","roll");
-  assert.deepEqual(r.state.lastRoll.path,[1,2]);
-  assert.equal(r.state.lastRoll.transition,null);
-  assert.equal(r.state.positions[0],2);
- }finally{Math.random=original;}
-});
 
-test("Snakes and Ladders records a snake descent separately from the rolled path",()=>{
- let s=newGame("snakes",a,b);s.started=true;s.positions[0]=15;
- const original=Math.random;Math.random=()=>0;
- try{
-  const r=applyMove(s,"1","roll");
-  assert.deepEqual(r.state.lastRoll.path,[16]);
-  assert.equal(r.state.lastRoll.landed,16);
-  assert.deepEqual(r.state.lastRoll.transition,{type:"snake",from:16,to:6});
-  assert.equal(r.state.positions[0],6);
- }finally{Math.random=original;}
-});
 
 test("domino draw keeps the turn and adds the drawn tile",()=>{
  let s=newGame("domino",a,b);s.chain=[[2,2]];s.hands[0]=[[0,0]];s.stock=[[2,5]];
@@ -521,31 +441,4 @@ test("Dominoes selects a tile and then places it on the selected end",()=>{
  s=applyMove(s,"1","select:0").state;assert.equal(s.selectedTile,0);assert.equal(s.turn,0);
  assert.ok(renderGame(s).keyboard.flat().some(x=>x.callback_data==="move:place:left"));
  s=applyMove(s,"1","place:left").state;assert.deepEqual(s.chain[0],[5,2]);assert.equal(s.selectedTile,null);assert.equal(s.hands[0].length,1);
-});
-test("Snakes and Ladders exposes exactly one interactive dice button",()=>{
- const s=newGame("snakes",a,b);s.started=true;s.positions=[5,38];
- const view=renderGame(s);
- assert.deepEqual(view.keyboard,[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]);
- assert.equal(view.text,"\u2060");
-});
-test("Snakes routes follow every board square between both endpoints",()=>{
- for(const [start,end] of [[1,38],[28,84],[98,78],[16,6]]){
-  const route=getSnakesRouteSquares(start,end);
-  assert.equal(route[0],start);assert.equal(route.at(-1),end);
-  assert.ok(route.length>=Math.max(1,Math.abs(start-end)/10));
-  assert.ok(route.every(n=>Number.isInteger(n)&&n>=1&&n<=100));
- }
-});
-test("Snakes image renderer returns a valid PNG board",async()=>{
- const s=newGame("snakes",a,b);s.started=true;s.positions=[5,38];
- const png=await renderSnakesPng(s);
- assert.deepEqual([...png.slice(0,8)],[137,80,78,71,13,10,26,10]);
- assert.equal(new DataView(png.buffer,png.byteOffset,png.byteLength).getUint32(16),720);
- assert.equal(new DataView(png.buffer,png.byteOffset,png.byteLength).getUint32(20),820);
-});
-test("Snakes image changes when a pawn moves",async()=>{
- const s=newGame("snakes",a,b);s.started=true;s.positions=[5,38];
- const before=await renderSnakesPng(s);s.positions[0]=6;
- const after=await renderSnakesPng(s);
- assert.notDeepEqual([...before],[...after]);
 });
