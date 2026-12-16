@@ -374,7 +374,6 @@ async function callback(env,q){
     const resultSticker=res.result==="draw"?"draw":res.winner?.isBot?"loss":res.result==="loss"?"loss":"win";
     await sendResultSticker(env,q.message.chat.id,resultSticker,q.message.message_id);
    }
-   if(res.state.animationRolls?.length){delete res.state.animationLockAt;delete res.state.animationRolls;await env.DB.prepare("UPDATE games SET state_json=? WHERE id=? AND status IN ('active','finished','draw')").bind(JSON.stringify(res.state),g.id).run();}
   }catch(e){await answer(env,q.id,e.message||"حركة غير صالحة");}
  }
 }
