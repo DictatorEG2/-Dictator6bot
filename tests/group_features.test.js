@@ -5,6 +5,11 @@ import { parseGroupMemoryCommand, pickFakeQuestion, shuffleFakeOptions, FAKE_QUE
 test("memory commands parse and retain search phrase", () => {
   assert.deepEqual(parseGroupMemoryCommand("/save"), { type: "save" });
   assert.deepEqual(parseGroupMemoryCommand("/memories"), { type: "list" });
+  assert.deepEqual(parseGroupMemoryCommand("/memories@Dictator6bot"), { type: "list" });
+  assert.deepEqual(parseGroupMemoryCommand("المحفوظات"), { type: "list" });
+  assert.deepEqual(parseGroupMemoryCommand("اعرض المحفوظات"), { type: "list" });
+  assert.deepEqual(parseGroupMemoryCommand("ذكريات اليوم"), { type: "today" });
+  assert.deepEqual(parseGroupMemoryCommand("ذكريات الشهر"), { type: "month" });
   assert.deepEqual(parseGroupMemoryCommand("/memory_search رحلة جميلة"), { type: "search", query: "رحلة جميلة" });
   assert.deepEqual(parseGroupMemoryCommand("/memory_delete 17"), { type: "delete", id: 17 });
   assert.deepEqual(parseGroupMemoryCommand("/memory_month"), { type: "month" });
