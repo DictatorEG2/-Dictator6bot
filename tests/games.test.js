@@ -335,7 +335,7 @@ test("Ludo board shows colored pieces and actual newline-separated player status
 
 
 test("Dots and Boxes renders a clear 7x7 interactive dot-and-edge board",()=>{const v=renderGame(newGame("dots",a,b));assert.equal(v.keyboard.length,7);assert.ok(v.keyboard.every(row=>row.length===7));assert.ok(v.text.includes("اضغط على الخط"));});
-test("Connect Four renders a full touch grid with each cell mapped to its column",()=>{const v=renderGame(newGame("connect4",a,b));assert.equal(v.keyboard.length,6);assert.ok(v.keyboard.every(row=>row.length===7));assert.deepEqual(v.keyboard[0].map(x=>x.callback_data),["move:0","move:1","move:2","move:3","move:4","move:5","move:6"]);assert.ok(v.keyboard.flat().every(x=>x.text==="🔵"));assert.match(v.text,/المس أي خانة في العمود/);});
+test("Connect Four renders a full touch grid with each cell mapped to its column",()=>{const v=renderGame(newGame("connect4",a,b));assert.equal(v.keyboard.length,6);assert.ok(v.keyboard.every(row=>row.length===7));assert.deepEqual(v.keyboard[0].map(x=>x.callback_data),["move:0","move:1","move:2","move:3","move:4","move:5","move:6"]);assert.ok(v.keyboard.flat().every(x=>x.text==="▫️"));assert.match(v.text,/المس أي خانة في العمود/);});
 test("bot and war callouts trigger only on standalone words",()=>{
  assert.equal(isBotTrigger("بوت"),true);assert.equal(isBotTrigger("بوت!"),true);assert.equal(isBotTrigger("يا بوت"),false);assert.equal(isBotTrigger("البوت"),false);
  assert.equal(isWarTrigger("حرب"),true);assert.equal(isWarTrigger("حرب!"),true);assert.equal(isWarTrigger("عايزين حرب"),false);
