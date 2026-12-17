@@ -74,7 +74,10 @@ async function ensurePrivateChallengeSchema(env){
 async function startPrivateGame(env,inv){
  await ensurePrivateChallengeSchema(env);
  const pairKey="private:"+[String(inv.challenger_id),String(inv.opponent_id)].sort().join(":");
- if(await activeGameForPlayer(env,pairKey,inv.challenger_id)||await activeGameForPlayer(env,pairKey,inv.opponent_id))throw new Error("أحد اللاعبين لديه مباراة خاصة نشطة مع الطرف الآخر بالفعل.");
+ const challengerActive=await activeGameForPlayer(env,pairKey,inv.challenger_id);
+ if(challengerActive){await promptActiveGame(env,inv.challenger_id,inv.challenger_id,challengerActive);throw new Error("لديك مباراة خاصة نشطة. اختر إنهاءها أو إكمالها ثم أرسل الدعوة مجددًا.");}
+ const opponentActive=await activeGameForPlayer(env,pairKey,inv.opponent_id);
+ if(opponentActive){await promptActiveGame(env,inv.opponent_id,inv.opponent_id,opponentActive);throw new Error("لدى صديقك مباراة خاصة نشطة. أرسل الدعوة مجددًا بعد أن ينهيها.");}
  const p1={id:String(inv.challenger_id),name:inv.challenger_name},p2={id:String(inv.opponent_id),name:inv.opponent_name},gameId=uid();
  let state,view;
  if(inv.game_type==="hide"){
@@ -112,7 +115,10 @@ async function sendPrivateInvite(env,m,username,gameType){
  const target=await env.DB.prepare("SELECT user_id,username,first_name,last_name FROM bot_users WHERE username=?").bind(clean).first();
  if(!target)return send(env,m.chat.id,"لم أجد هذا الحساب ضمن من بدأوا البوت. اطلب من صديقك فتح البوت والضغط على Start مرة واحدة، ثم أعد إرسال الدعوة.",[]);
  const pairKey="private:"+[String(m.from.id),String(target.user_id)].sort().join(":");
- if(await activeGameForPlayer(env,pairKey,m.from.id)||await activeGameForPlayer(env,pairKey,target.user_id))return send(env,m.chat.id,"لديكما مباراة خاصة نشطة بالفعل. أنهياها أو ألغياها أولًا.",[]);
+ const senderActive=await activeGameForPlayer(env,pairKey,m.from.id);
+ if(senderActive)return promptActiveGame(env,m.chat.id,m.from.id,senderActive);
+ const targetActive=await activeGameForPlayer(env,pairKey,target.user_id);
+ if(targetActive)return promptActiveGame(env,target.user_id,target.user_id,targetActive);
  const inviteId=uid(),targetName=[target.first_name,target.last_name].filter(Boolean).join(" ")||target.username,gameLabel=GAME_TYPES[gameType]?.name||(gameType==="hide"?"الاختباء والبحث":gameType);
  await env.DB.prepare("INSERT INTO invitations(id,chat_id,game_type,challenger_id,challenger_name,opponent_id,opponent_name) VALUES(?,?,?,?,?,?,?)").bind(inviteId,pairKey,gameType,String(m.from.id),uname(m.from),String(target.user_id),targetName).run();
  const response=await api(env,"sendMessage",{chat_id:target.user_id,text:"🎮 وصلك تحدٍّ خاص من "+uname(m.from)+"\nاللعبة: "+gameLabel+"\n"+(GAME_TYPES[gameType]?.help||"") +"\nهل تقبل اللعب؟",reply_markup:{inline_keyboard:[[{text:"✅ قبول التحدي",callback_data:"accept:"+inviteId},{text:"❌ رفض",callback_data:"decline:"+inviteId}]]}});
@@ -417,10 +423,14 @@ async function playComputerTurns(state){
  return {...(result||{state:s})};
 }
 async function start(env,inv,msg){
- if(await activeGameForPlayer(env,inv.chat_id,inv.challenger_id)||await activeGameForPlayer(env,inv.chat_id,inv.opponent_id))throw new Error("أحد اللاعبين دخل مباراة أخرى في هذه المجموعة؛ ألغِ المباراة الحالية أولًا.");
+ const challengerActive=await activeGameForPlayer(env,inv.chat_id,inv.challenger_id);
+ if(challengerActive){await promptActiveGame(env,inv.chat_id,inv.challenger_id,challengerActive);await send(env,inv.chat_id,"لم تبدأ الدعوة بعد؛ أعد التحدي بعد اختيار اللاعب إنهاء مباراته الحالية.",[]);return false;}
+ const opponentActive=await activeGameForPlayer(env,inv.chat_id,inv.opponent_id);
+ if(opponentActive){await promptActiveGame(env,inv.chat_id,inv.opponent_id,opponentActive);await send(env,inv.chat_id,"لم تبدأ الدعوة بعد؛ ينتظر التحدي حتى يختار اللاعب إكمال مباراته أو إنهاءها.",[]);return false;}
  const s=activateGame(newGame(inv.game_type,{id:inv.challenger_id,name:inv.challenger_name},{id:inv.opponent_id,name:inv.opponent_name}));const game=uid(),v=gameViewWithCancel(renderGame(s),game);let mid;
  {const sent=await api(env,"sendMessage",{chat_id:inv.chat_id,text:v.text,reply_markup:{inline_keyboard:v.keyboard}});const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر إرسال لوحة اللعبة إلى تيليجرام");mid=payload.result.message_id;}
  await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(game,inv.chat_id,mid,inv.game_type,inv.challenger_id,inv.challenger_name,inv.opponent_id,inv.opponent_name,inv.challenger_id,JSON.stringify(s)).run();
+ return true;
 }
 
 function isoWeekKey(date=new Date()){
@@ -527,6 +537,8 @@ async function hideCallback(env,q,act,parts){
 async function replayGame(env,q,id){
  const old=await env.DB.prepare("SELECT * FROM games WHERE id=? AND chat_id=?").bind(id,String(q.message.chat.id)).first();
  if(!old||old.status==="active")return answer(env,q.id,"لا يمكن إعادة هذه المباراة الآن.");
+ const active=await activeGameForPlayer(env,q.message.chat.id,q.from.id);
+ if(active)return promptActiveGame(env,q.message.chat.id,q.from.id,active);
  const oldState=JSON.parse(old.state_json);let state;
  if(old.game_type==="hide")state=createHideSeek(oldState.players[0]);
  else{const players=oldState.players.filter(Boolean),solo=players.length===1;state=newGame(old.game_type,players[0],solo?undefined:players[1]);if(old.game_type==="ludo")for(const p of players.slice(2)){state.players.push(p);state.tokens.push([-1,-1,-1,-1]);}if(solo||players.some(p=>p.isBot))state.noRewards=true;}
