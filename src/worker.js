@@ -380,7 +380,7 @@ async function startReminder(env,m){
  if(!source)return groupSend(env,m.chat.id,"ردّ على الرسالة اللي عايز تفتكروا بيها واكتب «تذكير».");
  const text=String(source.text||source.caption||"").trim().slice(0,2500);
  if(!text)return groupSend(env,m.chat.id,"لازم الرسالة اللي بترد عليها تحتوي على نص عشان أقدر أذكّر المجموعة بيه.");
- await env.DB.prepare("INSERT INTO reminder_drafts(chat_id,user_id,source_message_id,source_author_name,text_content,stage) VALUES(?,?,?,?,?,'choice') ON CONFLICT(chat_id,user_id) DO UPDATE SET source_message_id=excluded.source_message_id,source_author_name=excluded.source_author_name,text_content=excluded.text_content,amount=NULL,due_at=NULL,stage='choice',created_at=CURRENT_TIMESTAMP").bind(String(m.chat.id),String(m.from.id),String(source.message_id),uname(source.from||{}),text).run();
+ await env.DB.prepare("INSERT INTO reminder_drafts(chat_id,user_id,source_message_id,source_author_name,text_content,stage) VALUES(?,?,?,?,?,'choice') ON CONFLICT(chat_id,user_id) DO UPDATE SET source_message_id=excluded.source_message_id,source_author_name=excluded.source_author_name,text_content=excluded.text_content,amount=NULL,due_at=NULL,stage='choice',bot_message_ids='[]',created_at=CURRENT_TIMESTAMP").bind(String(m.chat.id),String(m.from.id),String(source.message_id),uname(source.from||{}),text).run();
  return sendReminderStep(env,m.chat.id,m.from.id,"⏰ إمتى تحب أذكّر المجموعة بالرسالة دي؟",[
   [{text:"بعد دقيقة",callback_data:"rquick:60"},{text:"بعد 10 دقائق",callback_data:"rquick:600"}],
   [{text:"بعد ساعة",callback_data:"rquick:3600"},{text:"بعد يوم",callback_data:"rquick:86400"}],
