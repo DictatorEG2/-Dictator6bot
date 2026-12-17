@@ -94,3 +94,14 @@
 - The finale now uses the optional closing scene image as well as the text role reveal.
 - Added README usage instructions and documented that no additional bot token or webhook secret is required.
 - Draft PR #11: https://github.com/DictatorEG2/-Dictator6bot/pull/11 — targets feature/group-games-v1; it is not merged.
+
+
+## Mafia test Worker preparation — 2026-12-17
+- User approved a separate test Worker only; production Worker, production webhook, `main`, and PR #11 remain untouched.
+- Created isolated branch `feature/mafia-test-worker` from `feature/mafia-dark-city`.
+- Updated `wrangler.test.toml` to use Worker `dictator6bot-mafia-test`, a separate D1 database named `dictator-group-games-test`, and the `MAFIA_ROOMS` Durable Object binding/migration.
+- Rewrote `docs/TESTING.md` for a dedicated BotFather test bot, isolated D1, isolated Worker secrets, test-only webhook, and end-to-end Mafia scenarios.
+- Fresh rerun of CI run `49953248945` completed successfully: `npm run check` and all `npm test` tests passed at head `b4737ede1f50e7fbe131efdef04ba0829f0a55d4`.
+- Deployment is not yet performed: Cloudflare account access is not available through the connected tools, and the test D1 Database ID plus test bot token/secret must be configured in the user's Cloudflare account. Never ask the user to share bot tokens or secrets in chat.
+- Required next input: the non-secret test D1 Database ID after the user creates `dictator-group-games-test`. The user should enter BOT_TOKEN and WEBHOOK_SECRET directly in the test Worker Secrets UI.
+- Do not merge PR #11 or deploy `dictator6bot` production as part of this test authorization.
