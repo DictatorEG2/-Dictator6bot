@@ -54,7 +54,7 @@ export function formatGroupMemory(memory, timeZone = "Africa/Cairo") {
   const text = String(memory.text_content || "").trim() || (memory.media_type ? "مرفق بدون نص" : "بدون نص");
   return [
     "📌 الذكرى #" + memory.id,
-    "💬 العبارة: " + text.slice(0, 700),
+    "💬 العبارة: " + text.slice(0, 350),
     "👤 صاحب الرسالة: " + (memory.author_name || "غير معروف"),
     "💾 حفظها: " + (memory.saved_by_name || "غير معروف"),
     "📨 تاريخ إرسالها: " + formatDate(memory.message_date || memory.created_at),
