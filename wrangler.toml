@@ -17,3 +17,6 @@ CREATOR_USERNAME = "Dictator_EG"
 
 [ai]
 binding = "AI"
+
+[triggers]
+crons = ["* * * * *"]
