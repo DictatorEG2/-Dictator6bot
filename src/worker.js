@@ -483,7 +483,7 @@ async function deliverDueReminders(env){
  for(const reminder of due.results||[]){
   const claimed=await env.DB.prepare("UPDATE group_reminders SET status='sending' WHERE id=? AND status='pending' AND due_at<=?").bind(reminder.id,now).run();
   if(!claimed.meta?.changes)continue;
-  const text="⏰ تذكير جديد\n👤 "+reminder.created_by_name+" يذكّركم بـ:\n\n«"+String(reminder.text_content||"").slice(0,2800)+"»;
+  const text="⏰ تذكير جديد\n👤 "+reminder.created_by_name+" يذكّركم بـ:\n\n«"+String(reminder.text_content||"").slice(0,2800)+"»";
   try{
    const response=await api(env,"sendMessage",{chat_id:reminder.chat_id,text,...(reminder.source_message_id?{reply_parameters:{message_id:Number(reminder.source_message_id),allow_sending_without_reply:true}}:{})});
    const payload=await response.json();
