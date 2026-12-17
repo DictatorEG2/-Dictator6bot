@@ -174,16 +174,18 @@ async function handleMemoryCommand(env,m,cmd){
  }
  if(cmd.type==="list"||cmd.type==="search"||cmd.type==="month"){
   let rows;
-  if(cmd.type==="search")rows=await env.DB.prepare("SELECT id,author_name,text_content,media_type,created_at FROM group_memories WHERE chat_id=? AND (text_content LIKE ? OR author_name LIKE ?) ORDER BY id DESC LIMIT 10").bind(String(m.chat.id),"%"+cmd.query+"%","%"+cmd.query+"%").all();
+  if(cmd.type==="search")rows=await env.DB.prepare("SELECT id,author_name,text_content,media_type,media_file_id,created_at FROM group_memories WHERE chat_id=? AND (text_content LIKE ? OR author_name LIKE ?) ORDER BY id DESC LIMIT 10").bind(String(m.chat.id),"%"+cmd.query+"%","%"+cmd.query+"%").all();
   else if(cmd.type==="month")rows=await env.DB.prepare("SELECT author_name,COUNT(*) AS total FROM group_memories WHERE chat_id=? AND created_at>=datetime('now','start of month') GROUP BY author_id,author_name ORDER BY total DESC LIMIT 10").bind(String(m.chat.id)).all();
-  else rows=await env.DB.prepare("SELECT id,author_name,text_content,media_type,created_at FROM group_memories WHERE chat_id=? ORDER BY id DESC LIMIT 10").bind(String(m.chat.id)).all();
+  else rows=await env.DB.prepare("SELECT id,author_name,text_content,media_type,media_file_id,created_at FROM group_memories WHERE chat_id=? ORDER BY id DESC LIMIT 10").bind(String(m.chat.id)).all();
   const items=rows.results||[];
   if(cmd.type==="month"){
    const body=items.map((r,i)=>(i+1)+". "+r.author_name+" — "+r.total+" ذكرى").join("\n")||"لسه مفيش ذكريات محفوظة الشهر ده.";
    return groupSend(env,m.chat.id,"🗓 ملخص ذكريات الشهر في المجموعة\n"+body);
   }
   const body=items.map(r=>"#"+r.id+" · "+r.author_name+" · "+String(r.text_content||"").slice(0,170)+(r.media_type?" ["+r.media_type+"]":"")).join("\n\n")||"الأرشيف لسه فاضي. رد على رسالة واكتب /save لحفظها.";
-  return groupSend(env,m.chat.id,(cmd.type==="search"?"🔎 نتائج البحث":"📚 آخر ذكريات المجموعة")+"\n\n"+body);
+  await groupSend(env,m.chat.id,(cmd.type==="search"?"🔎 نتائج البحث":"📚 آخر ذكريات المجموعة")+"\n\n"+body);
+  for(const r of items){if(!r.media_file_id)continue;const method={photo:"sendPhoto",video:"sendVideo",document:"sendDocument",animation:"sendAnimation"}[r.media_type];if(method)await api(env,method,{chat_id:m.chat.id,[r.media_type]:r.media_file_id,caption:"ذكرى #"+r.id+" — "+r.author_name+" — "+r.created_at});}
+  return;
  }
  if(cmd.type==="delete"){
   const row=await env.DB.prepare("SELECT author_id,saved_by FROM group_memories WHERE id=? AND chat_id=?").bind(cmd.id,String(m.chat.id)).first();
@@ -228,7 +230,10 @@ async function submitFakeAnswer(env,m,round,answerText){
  for(let i=options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]];}
  options.forEach((o,i)=>o.index=i);
  await env.DB.prepare("UPDATE fake_rounds SET real_answer=?,options_json=?,status='voting' WHERE id=? AND status='waiting_answer'").bind(answerText,JSON.stringify(options),round.id).run();
- await send(env,m.chat.id,"🎭 مين المزيّف؟\nالسؤال: "+round.question+"\n\nاختار الإجابة الحقيقية من بين الثلاثة:",options.map(o=>[{text:String.fromCharCode(65+o.index)+". "+o.text.slice(0,45),callback_data:"fakevote:"+round.id+":"+o.index}]).concat([[{text:"🏁 كشف الإجابة",callback_data:"fakeclose:"+round.id}]]));
+ const posted=await api(env,"sendMessage",{chat_id:round.chat_id,text:"🎭 مين المزيّف؟\nالسؤال: "+round.question+"\n\nاختار الإجابة الحقيقية من بين الثلاثة:",reply_markup:{inline_keyboard:options.map(o=>[{text:String.fromCharCode(65+o.index)+". "+o.text.slice(0,45),callback_data:"fakevote:"+round.id+":"+o.index}]).concat([[{text:"🏁 كشف الإجابة",callback_data:"fakeclose:"+round.id}]])}});
+ const postedPayload=await posted.json();
+ if(!postedPayload.ok){await env.DB.prepare("UPDATE fake_rounds SET status='cancelled' WHERE id=?").bind(round.id).run();return send(env,m.chat.id,"تعذر نشر لوحة التصويت؛ اتلغت الجولة.");}
+ await env.DB.prepare("UPDATE fake_rounds SET message_id=? WHERE id=? AND status='voting'").bind(String(postedPayload.result.message_id),round.id).run();
  await send(env,m.chat.id,"وصلت الإجابة للمجموعة. التصويت مفتوح لحد ما صاحب الجولة يكشف النتيجة.",[]);
  return send(env,m.from.id,"هل تسمح بحفظ إجابتك كنموذج لأسلوبك في الجولات القادمة؟ الحفظ اختياري، وتقدر ترفض من غير أي تأثير على اللعبة.",[[{text:"أوافق على الحفظ",callback_data:"fakeconsent:yes:"+round.id},{text:"لا، بدون حفظ",callback_data:"fakeconsent:no:"+round.id}]]);
 }
@@ -288,13 +293,14 @@ async function handleFakeCallback(env,q,act,parts){
   return answer(env,q.id,"تمام، لن أحفظ إجابتك كنموذج أسلوب.");
  }
  const id=parts[1],choice=Number(parts[2]);
- const round=await env.DB.prepare("SELECT * FROM fake_rounds WHERE id=? AND status='voting'").bind(id).first();
+ const round=await env.DB.prepare("SELECT * FROM fake_rounds WHERE id=? AND chat_id=? AND status='voting'").bind(id,String(q.message.chat.id)).first();
  if(!round)return answer(env,q.id,"التصويت انتهى.");
  if(String(q.from.id)===String(round.host_id))return answer(env,q.id,"صاحب الإجابة ما يصوّتش في جولته.");
  if(!Number.isInteger(choice)||choice<0||choice>2)return answer(env,q.id,"اختيار غير صالح.");
  const exists=await env.DB.prepare("SELECT 1 AS yes FROM fake_votes WHERE round_id=? AND user_id=?").bind(id,String(q.from.id)).first();
  if(exists)return answer(env,q.id,"صوتك اتسجل بالفعل.");
- await env.DB.prepare("INSERT OR IGNORE INTO fake_votes(round_id,user_id,choice) VALUES(?,?,?)").bind(id,String(q.from.id),choice).run();
+ const saved=await env.DB.prepare("INSERT OR IGNORE INTO fake_votes(round_id,user_id,choice) VALUES(?,?,?)").bind(id,String(q.from.id),choice).run();
+ if(!saved.meta?.changes)return answer(env,q.id,"صوتك اتسجل بالفعل.");
  return answer(env,q.id,"اتسجل صوتك. استنى كشف النتيجة 🙂");
 }
 

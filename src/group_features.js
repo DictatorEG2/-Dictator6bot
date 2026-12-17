@@ -27,15 +27,15 @@ export function shuffleFakeOptions(realAnswer, fakeAnswers, random = Math.random
 
 export function parseGroupMemoryCommand(value) {
   const raw = String(value || "").trim();
-  const text = raw.replace(/@[^\\s]+$/, "").trim();
-  if (/^\\/?save(?:\\s|$)/i.test(text) || /^\\/?حفظ(?:\\s|$)/u.test(text)) return { type: "save" };
-  if (/^\\/?(?:memories|ذكريات)(?:\\s|$)/i.test(text)) return { type: "list" };
-  const search = text.match(/^\\/?(?:memory_search|بحث_الذكريات|ابحث_في_الذكريات)\\s+([\\s\\S]{1,120})$/iu);
+  const text = raw.replace(/@[^\s]+$/, "").trim();
+  if (/^\/?save(?:\s|$)/i.test(text) || /^\/?حفظ(?:\s|$)/u.test(text)) return { type: "save" };
+  if (/^\/?(?:memories|ذكريات)(?:\s|$)/i.test(text)) return { type: "list" };
+  const search = text.match(/^\/?(?:memory_search|بحث_الذكريات|ابحث_في_الذكريات)\s+([\s\S]{1,120})$/iu);
   if (search) return { type: "search", query: search[1].trim() };
-  const remove = text.match(/^\\/?(?:memory_delete|حذف_ذكرى)\\s+#?(\\d+)$/iu);
+  const remove = text.match(/^\/?(?:memory_delete|حذف_ذكرى)\s+#?(\d+)$/iu);
   if (remove) return { type: "delete", id: Number(remove[1]) };
-  if (/^\\/?(?:memory_month|ملخص_الذكريات)$/iu.test(text)) return { type: "month" };
-  if (/^\\/?(?:مين_المزيف|مين المزيف|fake)$/iu.test(text)) return { type: "fake_start" };
-  if (/^\\/?(?:كشف_المزيف|كشف المزيف)$/iu.test(text)) return { type: "fake_close" };
+  if (/^\/?(?:memory_month|ملخص_الذكريات)$/iu.test(text)) return { type: "month" };
+  if (/^\/?(?:مين_المزيف|مين المزيف|fake)$/iu.test(text)) return { type: "fake_start" };
+  if (/^\/?(?:كشف_المزيف|كشف المزيف)$/iu.test(text)) return { type: "fake_close" };
   return null;
 }
