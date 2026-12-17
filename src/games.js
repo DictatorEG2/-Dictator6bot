@@ -406,7 +406,7 @@ export function renderGame(s) {
     const player=s.players[s.turn]?.name||turn;
     const board=Array.from({length:6},(_,r)=>Array.from({length:7},(_,c)=>{
       const value=s.board[r*7+c];
-      return {text:value||"🔵",callback_data:"move:"+c};
+      return {text:value||"▫️",callback_data:"move:"+c};
     }));
     return {
       text:"🔴  أربعة على التوالي  🟡\n\n"+disc+" الدور الحالي: "+player+"\n\nالمس أي خانة في العمود لإسقاط القرص.\nالفوز لمن يصنع أربعة أقراص متصلة.",
