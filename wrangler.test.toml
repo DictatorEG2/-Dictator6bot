@@ -1,4 +1,4 @@
-name = "dictator-group-games-test"
+name = "dictator6bot-mafia-test"
 main = "src/worker.js"
 compatibility_date = "2026-12-14"
 
@@ -8,4 +8,13 @@ database_name = "dictator-group-games-test"
 database_id = "REPLACE_WITH_TEST_D1_DATABASE_ID"
 
 [vars]
-BOT_USERNAME = ""
+BOT_USERNAME = "Dictator6bot_Mafia_Test"
+CREATOR_USERNAME = "Dictator_EG"
+
+[[durable_objects.bindings]]
+name = "MAFIA_ROOMS"
+class_name = "MafiaRoomCoordinator"
+
+[[migrations]]
+tag = "mafia_v1"
+new_sqlite_classes = ["MafiaRoomCoordinator"]
