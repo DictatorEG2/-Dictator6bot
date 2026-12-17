@@ -388,7 +388,93 @@ function dominoGlyph(tile){
  const index=6*a-(a*(a-1))/2+b;
  return String.fromCodePoint(0x1F032+index*2);
 }
-export function renderGame(s) {
+const LUDO_COLORS=["🟢","🔴","🔵","🟡"];
+const LUDO_BASES=[
+ [[0,0],[0,1],[1,0],[1,1]],
+ [[0,8],[0,9],[1,8],[1,9]],
+ [[8,8],[8,9],[9,8],[9,9]],
+ [[8,0],[8,1],[9,0],[9,1]]
+];
+const LUDO_LANES=[
+ [[0,4],[1,4],[2,4],[3,4],[3,5]],
+ [[4,9],[4,8],[4,7],[4,6],[5,6]],
+ [[9,5],[8,5],[7,5],[6,5],[6,4]],
+ [[5,0],[5,1],[5,2],[5,3],[4,3]]
+];
+const LUDO_FINISH=[[4,5],[5,5],[5,4],[4,4]];
+const LUDO_DICE=[9,4];
+function ludoCoordKey(r,c){return r+","+c;}
+function ludoTrackCoordinates(){
+ const reserved=new Set([...LUDO_BASES.flat(),...LUDO_LANES.flat(),...LUDO_FINISH,LUDO_DICE].map(([r,c])=>ludoCoordKey(r,c)));
+ const candidates=[];
+ for(let r=0;r<10;r++)for(let c=0;c<10;c++)if(!reserved.has(ludoCoordKey(r,c))){
+  const angle=Math.atan2(r-4.5,c-4.5);
+  const radius=Math.hypot(r-4.5,c-4.5);
+  candidates.push({r,c,angle,radius});
+ }
+ candidates.sort((a,b)=>a.angle-b.angle||b.radius-a.radius);
+ return candidates.slice(0,52).map(({r,c})=>[r,c]);
+}
+const LUDO_TRACK=ludoTrackCoordinates();
+function ludoCanMove(progress,dice){
+ return dice!==null&&progress!==57&&(progress===-1?dice===6:progress>=0&&progress+dice<=57);
+}
+function ludoTokenButton(s,p,t,progress,label){
+ const active=p===s.turn&&ludoCanMove(progress,s.dice);
+ return {text:label,callback_data:active?"move:token:"+t:"noop"};
+}
+function renderLudoBoard(s,turn){
+ const board=Array.from({length:10},()=>Array(10));
+ const place=(coord,button)=>{const [r,c]=coord;board[r][c]=button;};
+ const positions=new Map();
+ s.tokens.forEach((tokens,p)=>tokens.forEach((progress,t)=>{
+  let coord=null;
+  if(progress===-1)coord=LUDO_BASES[p]?.[t];
+  else if(progress>=0&&progress<52)coord=LUDO_TRACK[(progress+p*13)%52];
+  else if(progress>=52&&progress<57)coord=LUDO_LANES[p]?.[progress-52];
+  else if(progress===57)coord=LUDO_FINISH[p];
+  if(!coord)return;
+  const k=ludoCoordKey(...coord),list=positions.get(k)||[];
+  list.push({p,t,progress});positions.set(k,list);
+ }));
+ for(let r=0;r<10;r++)for(let c=0;c<10;c++){
+  const coord=[r,c],k=ludoCoordKey(r,c),tokens=positions.get(k)||[];
+  if(r===LUDO_DICE[0]&&c===LUDO_DICE[1]){
+   place(coord,{text:s.dice===null?"🎲":"🎲"+s.dice,callback_data:s.dice===null?"move:roll":"noop"});
+   continue;
+  }
+  const basePlayer=LUDO_BASES.findIndex(cells=>cells.some(([br,bc])=>br===r&&bc===c));
+  const token=tokens.find(x=>x.p===s.turn&&ludoCanMove(x.progress,s.dice));
+  if(tokens.length){
+   const label=tokens.map(x=>LUDO_COLORS[x.p]||"⚪").join("");
+   place(coord,{text:label,callback_data:token?"move:token:"+token.t:"noop"});
+   continue;
+  }
+  if(basePlayer>=0){
+   const baseIndex=LUDO_BASES[basePlayer].findIndex(([br,bc])=>br===r&&bc===c);
+   place(coord,ludoTokenButton(s,basePlayer,baseIndex,-1,LUDO_COLORS[basePlayer]));
+   continue;
+  }
+  const lanePlayer=LUDO_LANES.findIndex(lane=>lane.some(([lr,lc])=>lr===r&&lc===c));
+  if(lanePlayer>=0){
+   const laneIndex=LUDO_LANES[lanePlayer].findIndex(([lr,lc])=>lr===r&&lc===c);
+   const safe=laneIndex===0?"⭐":"·";
+   place(coord,{text:safe,callback_data:"noop"});
+   continue;
+  }
+  const finishPlayer=LUDO_FINISH.findIndex(([fr,fc])=>fr===r&&fc===c);
+  if(finishPlayer>=0){place(coord,{text:"🏁",callback_data:"noop"});continue;}
+  const trackIndex=LUDO_TRACK.findIndex(([tr,tc])=>tr===r&&tc===c);
+  if(trackIndex>=0){
+   const safe=[0,8,13,21,26,34,39,47].includes(trackIndex);
+   place(coord,{text:safe?"⭐":"▫️",callback_data:"noop"});
+   continue;
+  }
+  place(coord,{text:"　",callback_data:"noop"});
+ }
+ return board;
+}
+\nexport function renderGame(s) {
   const turn=s.players[s.turn].name;
   if(s.type==="ludo"&&!s.started) {
     const names=s.players.map((p,i)=>["🟢","🔴","🔵","🟡"][i]+" "+p.name).join("\n");
@@ -448,15 +534,10 @@ export function renderGame(s) {
     return {text:"🔤 المشنقة\nالتلميح: "+s.hint+"\nالكلمة: "+[...s.answer].map(ch=>s.guessed.includes(ch)?ch:"＿").join(" ")+"\nالأخطاء: "+s.mistakes+"/6\nالدور: "+turn,keyboard:Array.from({length:4},(_,r)=>letters.slice(r*7,r*7+7).map(ch=>({text:s.guessed.includes(ch)?"·":ch,callback_data:"move:"+ch})))};
   }
   if(s.type==="ludo") {
-    const colors=["🟢","🔴","🔵","🟡"];
-    const track=Array(52).fill("");
-    s.tokens.forEach((row,p)=>row.forEach(progress=>{
-      if(progress>=0&&progress<52){const cell=(progress+(p*13))%52;track[cell]+=(colors[p]||"⚪");}
-    }));
-    const board=Array.from({length:4},(_,r)=>track.slice(r*13,r*13+13).map((v,c)=>({text:v||String(r*13+c+1),callback_data:"noop"})));
-    const tokens=s.tokens.map((row,i)=>colors[i]+" "+s.players[i].name+": "+row.map((p,j)=>p===-1?"🏠":p===57?"🏁":String(p)).join(" | ")).join("\n");
-    const controls=s.dice===null?[[{text:"🎲 رمي النرد",callback_data:"move:roll"}]]:[[ {text:"🎲 النرد: "+s.dice,callback_data:"noop"} ],s.tokens[s.turn].map((p,i)=>({text:"قطعة "+(i+1)+(p===-1?" 🏠":p===57?" 🏁":" ("+p+")"),callback_data:p===57||(p===-1&&s.dice!==6)?"noop":"move:token:"+i}))];
-    return {text:"🎲 لودو — مسار 52 خانة\n"+tokens+"\nالدور: "+turn+(s.dice===null?"\nاضغط رمي النرد، ثم اختر رقم القطعة من الأزرار.":"\nنتيجة النرد: "+s.dice+" — اختر القطعة المناسبة."),keyboard:board.concat(controls)};
+    const tokens=s.tokens.map((row,i)=>(LUDO_COLORS[i]||"⚪")+" "+s.players[i].name+": "+row.map((p,j)=>p===-1?"🏠":p===57?"🏁":String(p)).join(" | ")).join("\n");
+    const board=renderLudoBoard(s,turn);
+    const movable=s.dice===null?"اضغط على النرد في وسط اللوحة.":"اضغط على إحدى قطعك المضيئة لتحريكها.";
+    return {text:"🎲 لودو — الرقعة التفاعلية\n"+tokens+"\nالدور: "+turn+(s.dice===null?"\n"+movable:"\nنتيجة النرد: "+s.dice+" — "+movable),keyboard:board};
   }
   if(s.type==="mines") return {text:"💣 كاسحة الألغام\nافتح الخانات الآمنة. الأرقام تخبرك بعدد الألغام المجاورة.\nالخانات المفتوحة: "+s.opened.length+"/30\nالوضع الحالي: "+(s.flagMode?"🚩 وضع العلامات":"🔍 وضع فتح الخانات")+"\n"+Array.from({length:6},(_,r)=>s.counts.slice(r*6,r*6+6).map((v,c)=>s.opened.includes(r*6+c)?(s.mines.includes(r*6+c)?"💥":v?" "+v+" ":"▫️"):(s.flags.includes(r*6+c)?"🚩":"⬜")).join(" ")).join("\n"),keyboard:[[{text:s.flagMode?"🔍 العودة لوضع الفتح":"🚩 تفعيل وضع العلامات",callback_data:"move:mode"}],...Array.from({length:6},(_,r)=>Array.from({length:6},(_,col)=>{const n=r*6+col,shown=s.opened.includes(n),label=shown?(s.counts[n]||"·"):s.flags.includes(n)?"🚩":"⬜";return {text:label,callback_data:"move:"+(s.flagMode?"flag:":"open:")+n};}))]};
   if(s.type==="mastermind") {
