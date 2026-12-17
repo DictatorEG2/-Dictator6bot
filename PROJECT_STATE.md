@@ -143,3 +143,12 @@
 - Implementation commits: `e0d984c9c8d30991b5cac3223979676e8ebea06e`, `4111fa69d23d2930e916c0cbbc7f2e4f31cd5b82`, `33de8436c9ea6c3a3ccfdf70dada6b273355ed84`.
 - CI verification and live Telegram testing are pending. No Cloudflare deployment is claimed.
 
+
+
+## Reminder handoff, private auto-delete, and anonymous group reminders
+- When a group reminder is redirected to private delivery, the bot now creates a short-lived, user-bound deep link. The group notice includes a button to open the bot and continue setup; on /start with the matching token, the bot deletes the group notice and sends the private timing choices.
+- If the user does not enter the bot, the notice expires after 30 seconds and is removed by the existing one-minute Cron cleanup on its next run. Therefore actual deletion may occur shortly after the 30-second expiry.
+- Private reminder delivery messages are deleted 5 seconds after successful delivery; reminder records remain stored and are still marked sent.
+- Group reminders now offer visible or anonymous delivery. Anonymous reminders omit the creator's display name in group delivery and in the pending-reminders list; the creator ID remains stored privately for ownership and cancellation checks.
+- Existing D1 tables are upgraded lazily by adding the anonymous flags and creating a handoff table/index; no database reset or existing reminder deletion is performed.
+- Implementation commit: b33f44f3744b906296797653c190b38b2aceb4a3. CI run 792 passed npm run check and npm test. No Cloudflare deployment or live Telegram verification is claimed.
