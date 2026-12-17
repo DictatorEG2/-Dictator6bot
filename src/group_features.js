@@ -41,3 +41,23 @@ export function parseGroupMemoryCommand(value) {
   if (/^\/?(?:كشف_المزيف|كشف المزيف)$/iu.test(text)) return { type: "fake_close" };
   return null;
 }
+
+export function formatGroupMemory(memory, timeZone = "Africa/Cairo") {
+  const formatDate = value => {
+    if (!value) return "غير متاح";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return new Intl.DateTimeFormat("ar-EG", {
+      timeZone, dateStyle: "medium", timeStyle: "short"
+    }).format(date);
+  };
+  const text = String(memory.text_content || "").trim() || (memory.media_type ? "مرفق بدون نص" : "بدون نص");
+  return [
+    "📌 الذكرى #" + memory.id,
+    "💬 العبارة: " + text.slice(0, 700),
+    "👤 صاحب الرسالة: " + (memory.author_name || "غير معروف"),
+    "💾 حفظها: " + (memory.saved_by_name || "غير معروف"),
+    "📨 تاريخ إرسالها: " + formatDate(memory.message_date || memory.created_at),
+    "🗓 تاريخ الحفظ: " + formatDate(memory.created_at)
+  ].join("\n");
+}
