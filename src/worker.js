@@ -3,7 +3,7 @@ import {chooseComputerActions} from "./computer.js";
 import {Chess} from "chess.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
 import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,getKnownReply} from "./ai.js";
-import {parseGroupMemoryCommand,formatGroupMemory} from "./group_features.js";
+import {parseGroupMemoryCommand,formatGroupMemory,parseReminderAmount,reminderDueAt,cairoPeriodRange} from "./group_features.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{}),...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
@@ -299,10 +299,190 @@ async function handleFakePrivateMessage(env,m){
  await submitFakeAnswer(env,m,round,answerText);
  return true;
 }
+
+function memoryMenuKeyboard(){
+ return [
+  [{text:"📅 ذكريات اليوم",callback_data:"mem:today:0"},{text:"🗓 هذا الأسبوع",callback_data:"mem:week:0"}],
+  [{text:"📆 هذا الشهر",callback_data:"mem:month:0"},{text:"📚 كل المحفوظات",callback_data:"mem:all:0"}],
+  [{text:"🔎 البحث في الذكريات",callback_data:"mem:search"}]
+ ];
+}
+async function showMemoryPage(env,chatId,category="all",page=0,messageId=null){
+ const labels={all:"📚 كل المحفوظات",today:"📅 ذكريات اليوم",week:"🗓 ذكريات الأسبوع",month:"📆 ذكريات الشهر"};
+ if(!labels[category]||!Number.isInteger(page)||page<0||page>10000)return groupSend(env,chatId,"طلب عرض غير صالح.");
+ const columns="id,author_name,saved_by_name,text_content,media_type,media_file_id,created_at,message_date";
+ const range=category==="all"?null:cairoPeriodRange(Date.now(),category);
+ let query="SELECT "+columns+" FROM group_memories WHERE chat_id=?";
+ const args=[String(chatId)];
+ if(range){query+=" AND strftime('%s',created_at)>=? AND strftime('%s',created_at)<?";args.push(String(Math.floor(range.start/1000)),String(Math.floor(range.end/1000)));}
+ query+=" ORDER BY created_at DESC,id DESC LIMIT 7 OFFSET ?";
+ args.push(page*6);
+ const result=await env.DB.prepare(query).bind(...args).all();
+ const rows=result.results||[],items=rows.slice(0,6);
+ let body=labels[category]+"\\n";
+ if(!items.length)body+="\\nمفيش ذكريات محفوظة في الفترة دي.";
+ else body+="\\n"+items.map(item=>formatGroupMemory(item)).join("\\n\\n");
+ const keyboard=[];
+ const nav=[];
+ if(page>0)nav.push({text:"⬅️ السابق",callback_data:"mem:"+category+":"+(page-1)});
+ if(rows.length>6)nav.push({text:"التالي ➡️",callback_data:"mem:"+category+":"+(page+1)});
+ if(nav.length)keyboard.push(nav);
+ keyboard.push([{text:"↩️ قائمة المحفوظات",callback_data:"mem:home"}]);
+ if(messageId){
+  const response=await edit(env,chatId,messageId,{text:body.slice(0,3900),keyboard});
+  const payload=await response.json().catch(()=>({ok:false}));
+  if(!payload.ok&&!/message is not modified/i.test(payload.description||""))return groupSend(env,chatId,"تعذر تحديث قائمة الذكريات. جرّب مرة أخرى.");
+  return response;
+ }
+ return groupSend(env,chatId,body.slice(0,3900),keyboard);
+}
+async function showMemoryMenu(env,chatId,messageId=null){
+ const text="📚 أرشيف ذكريات المجموعة\\nاختار الفترة اللي تحب تشوف محفوظاتها:";
+ if(messageId)return edit(env,chatId,messageId,{text,keyboard:memoryMenuKeyboard()});
+ return groupSend(env,chatId,text,memoryMenuKeyboard());
+}
+async function handleMemoryCallback(env,q,parts){
+ const chatId=String(q.message.chat.id),action=parts[1];
+ if(action==="home"){await answer(env,q.id,"");return showMemoryMenu(env,chatId,q.message.message_id);}
+ if(action==="search"){await answer(env,q.id,"استخدم أمر البحث مع كلمة أو عبارة.");return edit(env,chatId,q.message.message_id,{text:"🔎 للبحث اكتب في المجموعة:\\n/memory_search كلمة البحث",keyboard:[[ {text:"↩️ رجوع",callback_data:"mem:home"} ]]});}
+ const page=Number(parts[2]||0);
+ if(!["all","today","week","month"].includes(action)||!Number.isInteger(page)||page<0)return answer(env,q.id,"اختيار غير صالح.");
+ await answer(env,q.id,"");
+ return showMemoryPage(env,chatId,action,page,q.message.message_id);
+}
+async function ensureReminderSchema(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_reminders(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL,source_message_id TEXT,source_author_name TEXT NOT NULL,created_by_id TEXT NOT NULL,created_by_name TEXT NOT NULL,text_content TEXT NOT NULL,due_at INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,sent_at TEXT)").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_group_reminders_due ON group_reminders(status,due_at)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS reminder_drafts(chat_id TEXT NOT NULL,user_id TEXT NOT NULL,source_message_id TEXT,source_author_name TEXT NOT NULL,text_content TEXT NOT NULL,amount INTEGER,due_at INTEGER,stage TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(chat_id,user_id))").run();
+}
+async function startReminder(env,m){
+ await ensureReminderSchema(env);
+ const source=m.reply_to_message;
+ if(!source)return groupSend(env,m.chat.id,"ردّ على الرسالة اللي عايز تفتكروا بيها واكتب «تذكير».");
+ const text=String(source.text||source.caption||"").trim().slice(0,2500);
+ if(!text)return groupSend(env,m.chat.id,"لازم الرسالة اللي بترد عليها تحتوي على نص عشان أقدر أذكّر المجموعة بيه.");
+ await env.DB.prepare("INSERT INTO reminder_drafts(chat_id,user_id,source_message_id,source_author_name,text_content,stage) VALUES(?,?,?,?,?,'choice') ON CONFLICT(chat_id,user_id) DO UPDATE SET source_message_id=excluded.source_message_id,source_author_name=excluded.source_author_name,text_content=excluded.text_content,amount=NULL,due_at=NULL,stage='choice',created_at=CURRENT_TIMESTAMP").bind(String(m.chat.id),String(m.from.id),String(source.message_id),uname(source.from||{}),text).run();
+ return groupSend(env,m.chat.id,"⏰ إمتى تحب أذكّر المجموعة بالرسالة دي؟",[
+  [{text:"بعد دقيقة",callback_data:"rquick:60"},{text:"بعد 10 دقائق",callback_data:"rquick:600"}],
+  [{text:"بعد ساعة",callback_data:"rquick:3600"},{text:"بعد يوم",callback_data:"rquick:86400"}],
+  [{text:"بعد أسبوع",callback_data:"rquick:604800"},{text:"بعد شهر",callback_data:"rquick:2592000"}],
+  [{text:"✍️ وقت مخصص",callback_data:"rcustom"},{text:"إلغاء",callback_data:"rcancel"}]
+ ]);
+}
+async function prepareReminderConfirmation(env,q,dueAt,label){
+ const chatId=String(q.message.chat.id),userId=String(q.from.id);
+ const result=await env.DB.prepare("UPDATE reminder_drafts SET due_at=?,stage='confirm' WHERE chat_id=? AND user_id=? AND created_at>=datetime('now','-30 minutes')").bind(dueAt,chatId,userId).run();
+ if(!result.meta?.changes)return answer(env,q.id,"انتهت جلسة إعداد التذكير. ابدأ من جديد بالرد على الرسالة.");
+ await answer(env,q.id,"تم اختيار الموعد");
+ const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"medium",timeStyle:"short"}).format(new Date(dueAt));
+ return edit(env,chatId,q.message.message_id,{text:"⏰ تأكيد التذكير\\nالموعد: "+label+"\\nالتاريخ: "+when+" بتوقيت القاهرة\\n\\nهل أحفظ التذكير؟",keyboard:[[{text:"✅ تأكيد وحفظ",callback_data:"rconfirm"},{text:"❌ إلغاء",callback_data:"rcancel"}]]});
+}
+async function handleReminderCallback(env,q,act,key){
+ await ensureReminderSchema(env);
+ const chatId=String(q.message.chat.id),userId=String(q.from.id);
+ if(act==="rcancel"){
+  await env.DB.prepare("DELETE FROM reminder_drafts WHERE chat_id=? AND user_id=?").bind(chatId,userId).run();
+  return answer(env,q.id,"تم إلغاء إعداد التذكير.");
+ }
+ if(act==="rquick"){
+  const seconds=Number(key);
+  if(![60,600,3600,86400,604800,2592000].includes(seconds))return answer(env,q.id,"مدة غير صالحة.");
+  const draft=await env.DB.prepare("SELECT 1 AS yes FROM reminder_drafts WHERE chat_id=? AND user_id=? AND stage='choice' AND created_at>=datetime('now','-30 minutes')").bind(chatId,userId).first();
+  if(!draft)return answer(env,q.id,"ابدأ إعداد التذكير من جديد بالرد على الرسالة.");
+  const dueAt=Date.now()+seconds*1000;
+  const labels={60:"بعد دقيقة",600:"بعد 10 دقائق",3600:"بعد ساعة",86400:"بعد يوم",604800:"بعد أسبوع",2592000:"بعد شهر"};
+  return prepareReminderConfirmation(env,q,dueAt,labels[seconds]);
+ }
+ if(act==="rcustom"){
+  const draft=await env.DB.prepare("UPDATE reminder_drafts SET stage='number' WHERE chat_id=? AND user_id=? AND stage='choice'").bind(chatId,userId).run();
+  if(!draft.meta?.changes)return answer(env,q.id,"ابدأ إعداد التذكير من جديد بالرد على الرسالة.");
+  await answer(env,q.id,"");
+  return edit(env,chatId,q.message.message_id,{text:"✍️ اكتب رقم المدة في رسالة، مثل 1 أو 12. الحد الأقصى 100000.",keyboard:[[ {text:"إلغاء",callback_data:"rcancel"} ]]});
+ }
+ if(act==="runit"){
+  const units={minute:"دقيقة",hour:"ساعة",day:"يوم",week:"أسبوع",month:"شهر"};
+  if(!units[key])return answer(env,q.id,"وحدة زمنية غير صالحة.");
+  const draft=await env.DB.prepare("SELECT amount FROM reminder_drafts WHERE chat_id=? AND user_id=? AND stage='unit' AND created_at>=datetime('now','-30 minutes')").bind(chatId,userId).first();
+  if(!draft)return answer(env,q.id,"ابدأ إعداد التذكير من جديد.");
+  const dueAt=reminderDueAt(Date.now(),Number(draft.amount),key);
+  if(!dueAt)return answer(env,q.id,"المدة غير صالحة.");
+  return prepareReminderConfirmation(env,q,dueAt,"بعد "+draft.amount+" "+units[key]);
+ }
+ if(act==="rconfirm"){
+  const draft=await env.DB.prepare("SELECT * FROM reminder_drafts WHERE chat_id=? AND user_id=? AND stage='confirm' AND due_at>? AND created_at>=datetime('now','-30 minutes')").bind(chatId,userId,Date.now()).first();
+  if(!draft)return answer(env,q.id,"انتهت جلسة التذكير أو الموعد غير صالح. ابدأ من جديد.");
+  const saved=await env.DB.prepare("INSERT INTO group_reminders(chat_id,source_message_id,source_author_name,created_by_id,created_by_name,text_content,due_at) VALUES(?,?,?,?,?,?,?)").bind(chatId,draft.source_message_id,draft.source_author_name,userId,uname(q.from),draft.text_content,draft.due_at).run();
+  await env.DB.prepare("DELETE FROM reminder_drafts WHERE chat_id=? AND user_id=?").bind(chatId,userId).run();
+  await answer(env,q.id,"تم حفظ التذكير.");
+  const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"medium",timeStyle:"short"}).format(new Date(draft.due_at));
+  return edit(env,chatId,q.message.message_id,{text:"✅ تم ضبط التذكير #"+saved.meta.last_row_id+"\\nهيظهر في المجموعة يوم "+when+" بتوقيت القاهرة.",keyboard:[]});
+ }
+ if(act==="rcancelid"){
+  const id=Number(key);
+  if(!Number.isInteger(id)||id<1)return answer(env,q.id,"رقم تذكير غير صالح.");
+  const result=await env.DB.prepare("UPDATE group_reminders SET status='cancelled' WHERE id=? AND chat_id=? AND created_by_id=? AND status='pending'").bind(id,chatId,userId).run();
+  return answer(env,q.id,result.meta?.changes?"تم إلغاء التذكير.":"التذكير غير موجود أو لا تملك صلاحية إلغاءه.");
+ }
+ return answer(env,q.id,"اختيار غير معروف.");
+}
+async function showPendingReminders(env,m){
+ await ensureReminderSchema(env);
+ const rows=await env.DB.prepare("SELECT id,created_by_name,text_content,due_at FROM group_reminders WHERE chat_id=? AND status='pending' ORDER BY due_at ASC LIMIT 10").bind(String(m.chat.id)).all();
+ if(!rows.results?.length)return groupSend(env,m.chat.id,"مفيش تذكيرات معلقة في المجموعة.");
+ const keyboard=rows.results.map(row=>[{text:"❌ إلغاء التذكير #"+row.id,callback_data:"rcancelid:"+row.id}]);
+ const body=rows.results.map(row=>{const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"short",timeStyle:"short"}).format(new Date(row.due_at));return "#"+row.id+" — "+row.created_by_name+" — "+when+"\\n"+row.text_content.slice(0,100);}).join("\\n\\n");
+ return groupSend(env,m.chat.id,"⏰ التذكيرات القادمة\\n\\n"+body,keyboard);
+}
+async function handleReminderDraftMessage(env,m){
+ await ensureReminderSchema(env);
+ const draft=await env.DB.prepare("SELECT stage FROM reminder_drafts WHERE chat_id=? AND user_id=? AND created_at>=datetime('now','-30 minutes')").bind(String(m.chat.id),String(m.from.id)).first();
+ if(!draft)return false;
+ const raw=String(m.text||"").trim();
+ if(draft.stage==="number"){
+  const amount=parseReminderAmount(raw);
+  if(!amount){await groupSend(env,m.chat.id,"اكتب رقمًا صحيحًا أكبر من صفر، مثل 1 أو 12.");return true;}
+  await env.DB.prepare("UPDATE reminder_drafts SET amount=?,stage='unit' WHERE chat_id=? AND user_id=?").bind(amount,String(m.chat.id),String(m.from.id)).run();
+  await groupSend(env,m.chat.id,"اختار الوحدة:",[[{text:"دقيقة",callback_data:"runit:minute"},{text:"ساعة",callback_data:"runit:hour"}],[{text:"يوم",callback_data:"runit:day"},{text:"أسبوع",callback_data:"runit:week"},{text:"شهر",callback_data:"runit:month"}],[{text:"إلغاء",callback_data:"rcancel"}]]);
+  return true;
+ }
+ if(draft.stage==="unit"){await groupSend(env,m.chat.id,"اختار الوحدة من الأزرار اللي ظهرت فوق.");return true;}
+ if(draft.stage==="choice"||draft.stage==="confirm")return false;
+ return false;
+}
+async function deliverDueReminders(env){
+ await ensureReminderSchema(env);
+ const now=Date.now();
+ const due=await env.DB.prepare("SELECT id,chat_id,source_message_id,created_by_name,text_content FROM group_reminders WHERE status='pending' AND due_at<=? ORDER BY due_at ASC LIMIT 40").bind(now).all();
+ for(const reminder of due.results||[]){
+  const claimed=await env.DB.prepare("UPDATE group_reminders SET status='sending' WHERE id=? AND status='pending' AND due_at<=?").bind(reminder.id,now).run();
+  if(!claimed.meta?.changes)continue;
+  const text="⏰ تذكير جديد\\n👤 "+reminder.created_by_name+" يذكّركم بـ:\\n\\n«"+String(reminder.text_content||"").slice(0,2800)+"»";
+  try{
+   const response=await api(env,"sendMessage",{chat_id:reminder.chat_id,text,...(reminder.source_message_id?{reply_parameters:{message_id:Number(reminder.source_message_id),allow_sending_without_reply:true}}:{})});
+   const payload=await response.json();
+   if(payload.ok)await env.DB.prepare("UPDATE group_reminders SET status='sent',sent_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'").bind(reminder.id).run();
+   else{
+    console.error("Reminder delivery failed:",payload.description||payload.error_code);
+    await env.DB.prepare("UPDATE group_reminders SET status='pending' WHERE id=? AND status='sending'").bind(reminder.id).run();
+   }
+  }catch(error){
+   console.error("Reminder delivery exception:",error);
+   await env.DB.prepare("UPDATE group_reminders SET status='pending' WHERE id=? AND status='sending'").bind(reminder.id).run();
+  }
+ }
+}
+
 async function handleGroupFeatures(env,m){
  const raw=String(m.text||"").trim();
+ const normalized=normalizeArabic(raw.replace(/^\/(?:remind|تذكير)(?:@\S+)?$/iu,"تذكير"));
+ if(normalized==="تذكير"||normalized==="/remind"){await startReminder(env,m);return true;}
+ if(/^\/reminders(?:@\S+)?$/iu.test(raw)||normalized==="التذكيرات"){await showPendingReminders(env,m);return true;}
+ if(await handleReminderDraftMessage(env,m))return true;
  const cmd=parseGroupMemoryCommand(raw);
  if(!cmd)return false;
+ if(cmd.type==="list"){await showMemoryMenu(env,m.chat.id);return true;}
+ if(cmd.type==="today"){await showMemoryPage(env,m.chat.id,"today",0);return true;}
+ if(cmd.type==="month"){await showMemoryPage(env,m.chat.id,"month",0);return true;}
  if(cmd.type==="fake_start"){await startFakeRound(env,m);return true;}
  if(cmd.type==="quiz"){await startMemoryQuiz(env,m);return true;}
  if(cmd.type==="fake_close"){
@@ -788,6 +968,8 @@ async function callback(env,q){
  if(["pmcat","pmmenu","pmstats","pmtest","pmlist","pmdelete"].includes(act))return handlePenaltyMediaCallback(env,q,act,key);
  if(["fakevote","fakeclose","fakeconsent"].includes(act))return handleFakeCallback(env,q,act,parts);
  if(act==="memoryquiz")return handleMemoryQuizCallback(env,q,parts[1],Number(parts[2]));
+ if(act==="mem")return handleMemoryCallback(env,q,parts);
+ if(["rquick","rcustom","runit","rconfirm","rcancel","rcancelid"].includes(act))return handleReminderCallback(env,q,act,key);
  if(act==="menu"){await answer(env,q.id,"");if(key==="home"&&q.message.photo){return api(env,"editMessageCaption",{chat_id:q.message.chat.id,message_id:q.message.message_id,caption:"🎮 ساحة ألعاب الديكتاتور\nاختار طريقة اللعب:",reply_markup:{inline_keyboard:[[{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],[{text:"👥 اللعب ضد صديق",callback_data:"menu:group"}],[{text:"📖 شرح الألعاب",callback_data:"help:games"}]]}});}return showCategory(env,q,key);}
  if(act==="help"&&key==="games"){await answer(env,q.id,"");return sendGamesHelp(env,q.message.chat.id,q.message.message_id);}
  if(act==="rank"){
@@ -1026,4 +1208,10 @@ export default {async fetch(req,env){
  let u;try{u=await req.json();}catch{return new Response("Bad JSON",{status:400});}
  try{if(u.callback_query)await callback(env,u.callback_query);else if(u.message)await message(env,u.message);}catch(e){console.error(e);if(u.callback_query?.id){try{await answer(env,u.callback_query.id,"حدث خطأ أثناء تنفيذ الأمر. حاول مرة أخرى.");}catch{}}}
  return new Response("ok");
-}};
+},
+async scheduled(controller,env,ctx){
+ const task=deliverDueReminders(env);
+ if(ctx?.waitUntil)ctx.waitUntil(task);
+ else await task;
+}
+};
