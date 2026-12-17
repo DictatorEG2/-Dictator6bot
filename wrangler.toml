@@ -17,3 +17,12 @@ CREATOR_USERNAME = "Dictator_EG"
 
 [ai]
 binding = "AI"
+
+
+[[durable_objects.bindings]]
+name = "MAFIA_ROOMS"
+class_name = "MafiaRoomCoordinator"
+
+[[migrations]]
+tag = "mafia_v1"
+new_sqlite_classes = ["MafiaRoomCoordinator"]
