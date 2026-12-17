@@ -35,6 +35,8 @@ export function parseGroupMemoryCommand(value) {
   const remove = text.match(/^\/?(?:memory_delete|حذف_ذكرى)\s+#?(\d+)$/iu);
   if (remove) return { type: "delete", id: Number(remove[1]) };
   if (/^\/?(?:memory_month|ملخص_الذكريات)$/iu.test(text)) return { type: "month" };
+  if (/^\/?(?:memory_today|في_مثل_هذا_اليوم)$/iu.test(text)) return { type: "today" };
+  if (/^\/?(?:memory_quiz|مين_قال_كده)$/iu.test(text)) return { type: "quiz" };
   if (/^\/?(?:مين_المزيف|مين المزيف|fake)$/iu.test(text)) return { type: "fake_start" };
   if (/^\/?(?:كشف_المزيف|كشف المزيف)$/iu.test(text)) return { type: "fake_close" };
   return null;

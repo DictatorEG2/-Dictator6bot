@@ -148,6 +148,8 @@ async function ensureGroupFeaturesSchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS fake_votes(round_id TEXT NOT NULL,user_id TEXT NOT NULL,choice INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(round_id,user_id))").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS fake_style_optins(user_id TEXT PRIMARY KEY,enabled INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS fake_style_samples(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id TEXT NOT NULL,answer TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS memory_quizzes(id TEXT PRIMARY KEY,chat_id TEXT NOT NULL,memory_id INTEGER NOT NULL,correct_author TEXT NOT NULL,options_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS memory_quiz_votes(quiz_id TEXT NOT NULL,user_id TEXT NOT NULL,choice INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(quiz_id,user_id))").run();
 }
 const shortId=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
 const groupSend=(env,chat,text,keyboard)=>send(env,chat,text,keyboard||[]);
@@ -172,10 +174,11 @@ async function handleMemoryCommand(env,m,cmd){
    throw error;
   }
  }
- if(cmd.type==="list"||cmd.type==="search"||cmd.type==="month"){
+ if(cmd.type==="list"||cmd.type==="search"||cmd.type==="month"||cmd.type==="today"){
   let rows;
   if(cmd.type==="search")rows=await env.DB.prepare("SELECT id,author_name,text_content,media_type,media_file_id,created_at FROM group_memories WHERE chat_id=? AND (text_content LIKE ? OR author_name LIKE ?) ORDER BY id DESC LIMIT 10").bind(String(m.chat.id),"%"+cmd.query+"%","%"+cmd.query+"%").all();
   else if(cmd.type==="month")rows=await env.DB.prepare("SELECT author_name,COUNT(*) AS total FROM group_memories WHERE chat_id=? AND created_at>=datetime('now','start of month') GROUP BY author_id,author_name ORDER BY total DESC LIMIT 10").bind(String(m.chat.id)).all();
+  else if(cmd.type==="today")rows=await env.DB.prepare("SELECT id,author_name,text_content,media_type,created_at FROM group_memories WHERE chat_id=? AND strftime('%m-%d',created_at)=strftime('%m-%d','now') ORDER BY created_at DESC LIMIT 10").bind(String(m.chat.id)).all();
   else rows=await env.DB.prepare("SELECT id,author_name,text_content,media_type,media_file_id,created_at FROM group_memories WHERE chat_id=? ORDER BY id DESC LIMIT 10").bind(String(m.chat.id)).all();
   const items=rows.results||[];
   if(cmd.type==="month"){
@@ -195,6 +198,32 @@ async function handleMemoryCommand(env,m,cmd){
   return groupSend(env,m.chat.id,"🗑 اتحذفت الذكرى #"+cmd.id+" من أرشيف المجموعة.");
  }
 }
+
+async function startMemoryQuiz(env,m){
+ await ensureGroupFeaturesSchema(env);
+ const memory=await env.DB.prepare("SELECT id,author_id,author_name,text_content FROM group_memories WHERE chat_id=? AND text_content<>'' ORDER BY RANDOM() LIMIT 1").bind(String(m.chat.id)).first();
+ if(!memory)return groupSend(env,m.chat.id,"احفظوا شوية ذكريات نصية الأول باستخدام /save.");
+ const others=await env.DB.prepare("SELECT author_id,MAX(author_name) AS author_name FROM group_memories WHERE chat_id=? AND author_id<>? GROUP BY author_id ORDER BY RANDOM() LIMIT 2").bind(String(m.chat.id),String(memory.author_id)).all();
+ if((others.results||[]).length<2)return groupSend(env,m.chat.id,"محتاج 3 أعضاء على الأقل عندهم ذكريات محفوظة عشان نبدأ التحدي.");
+ const options=[memory.author_name,...others.results.map(x=>x.author_name)];
+ for(let i=options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]];}
+ const id=shortId();
+ await env.DB.prepare("INSERT INTO memory_quizzes(id,chat_id,memory_id,correct_author,options_json) VALUES(?,?,?,?,?)").bind(id,String(m.chat.id),memory.id,memory.author_name,JSON.stringify(options)).run();
+ return groupSend(env,m.chat.id,"🕵️ مين قال كده؟\n\n«"+memory.text_content.slice(0,260)+"»\n\nاختار صاحب الذكرى:",options.map((name,index)=>[{text:name,callback_data:"memoryquiz:"+id+":"+index}]));
+}
+async function handleMemoryQuizCallback(env,q,id,choice){
+ await ensureGroupFeaturesSchema(env);
+ const quiz=await env.DB.prepare("SELECT * FROM memory_quizzes WHERE id=? AND chat_id=? AND status='open'").bind(id,String(q.message.chat.id)).first();
+ if(!quiz)return answer(env,q.id,"التحدي انتهى.");
+ const existing=await env.DB.prepare("SELECT 1 AS yes FROM memory_quiz_votes WHERE quiz_id=? AND user_id=?").bind(id,String(q.from.id)).first();
+ if(existing)return answer(env,q.id,"جاوبت على التحدي ده بالفعل.");
+ const options=JSON.parse(quiz.options_json||"[]");
+ if(!Number.isInteger(choice)||choice<0||choice>=options.length)return answer(env,q.id,"اختيار غير صالح.");
+ const saved=await env.DB.prepare("INSERT OR IGNORE INTO memory_quiz_votes(quiz_id,user_id,choice) VALUES(?,?,?)").bind(id,String(q.from.id),choice).run();
+ if(!saved.meta?.changes)return answer(env,q.id,"جاوبت على التحدي ده بالفعل.");
+ return answer(env,q.id,options[choice]===quiz.correct_author?"إجابة صحيحة! 👏":"مش هي دي؛ صاحب الذكرى هو "+quiz.correct_author+".");
+}
+
 async function startFakeRound(env,m){
  if(m.chat.type==="private")return groupSend(env,m.chat.id,"اللعبة دي بتبدأ من داخل مجموعة.");
  await ensureGroupFeaturesSchema(env);
@@ -252,6 +281,7 @@ async function handleGroupFeatures(env,m){
  const cmd=parseGroupMemoryCommand(raw);
  if(!cmd)return false;
  if(cmd.type==="fake_start"){await startFakeRound(env,m);return true;}
+ if(cmd.type==="quiz"){await startMemoryQuiz(env,m);return true;}
  if(cmd.type==="fake_close"){
   await ensureGroupFeaturesSchema(env);
   const round=await env.DB.prepare("SELECT id FROM fake_rounds WHERE chat_id=? AND status='voting' ORDER BY created_at DESC LIMIT 1").bind(String(m.chat.id)).first();
@@ -729,6 +759,7 @@ async function callback(env,q){
  const parts=String(q.data||"").split(":"),act=parts[0],key=parts[1];
  if(["pmcat","pmmenu","pmstats","pmtest","pmlist","pmdelete"].includes(act))return handlePenaltyMediaCallback(env,q,act,key);
  if(["fakevote","fakeclose","fakeconsent"].includes(act))return handleFakeCallback(env,q,act,parts);
+ if(act==="memoryquiz")return handleMemoryQuizCallback(env,q,parts[1],Number(parts[2]));
  if(act==="menu"){await answer(env,q.id,"");if(key==="home"&&q.message.photo){return api(env,"editMessageCaption",{chat_id:q.message.chat.id,message_id:q.message.message_id,caption:"🎮 ساحة ألعاب الديكتاتور\nاختار طريقة اللعب:",reply_markup:{inline_keyboard:[[{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],[{text:"👥 اللعب ضد صديق",callback_data:"menu:group"}],[{text:"📖 شرح الألعاب",callback_data:"help:games"}]]}});}return showCategory(env,q,key);}
  if(act==="help"&&key==="games"){await answer(env,q.id,"");return sendGamesHelp(env,q.message.chat.id,q.message.message_id);}
  if(act==="rank"){

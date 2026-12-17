@@ -8,6 +8,8 @@ test("memory commands parse and retain search phrase", () => {
   assert.deepEqual(parseGroupMemoryCommand("/memory_search رحلة جميلة"), { type: "search", query: "رحلة جميلة" });
   assert.deepEqual(parseGroupMemoryCommand("/memory_delete 17"), { type: "delete", id: 17 });
   assert.deepEqual(parseGroupMemoryCommand("/memory_month"), { type: "month" });
+  assert.deepEqual(parseGroupMemoryCommand("/memory_today"), { type: "today" });
+  assert.deepEqual(parseGroupMemoryCommand("/memory_quiz"), { type: "quiz" });
 });
 
 test("fake game commands parse", () => {

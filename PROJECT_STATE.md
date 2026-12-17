@@ -81,3 +81,5 @@
 - Added a manual group memory archive: reply to a member's text/photo/video/document/animation with `/save`; use `/memories`, `/memory_search <word>`, `/memory_month`, and `/memory_delete <id>`. Each memory is isolated by chat ID. Only the original author or the member who saved it may delete it.
 - Feature tables are created lazily in the existing D1 database; no migration reset, new paid service, Mini App, or automatic message collection.
 - Automated tests cover command parsing and randomized fake-option integrity. Telegram live testing and Cloudflare deployment are not claimed.
+
+- Added `/memory_quiz` («مين قال كده؟») with three possible authors and one answer per member, plus `/memory_today` for memories saved on this calendar day in previous years.
