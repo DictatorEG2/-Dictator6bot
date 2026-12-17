@@ -102,11 +102,11 @@
 
 ## Interactive group memories and scheduled reminders — implementation in progress
 - /memories opens an inline-button menu for today, this week, this month, and all saved memories; each view is paginated, with a return button and a search shortcut.
-- The period filters use Africa/Cairo calendar boundaries; the existing archive rows and media references are retained.
+- The period filters use Africa/Cairo calendar boundaries; paginated views retain both the archived text and the original Telegram media attachments.
 - Reply to a member's text message with تذكير (or /remind) to choose a quick delay (1 minute, 10 minutes, 1 hour, 1 day, 1 week, or 1 month) or a custom number plus minute/hour/day/week/month.
 - A confirmation step shows the planned Cairo date/time before saving. /reminders lists pending reminders; the creator can cancel their own pending reminder from its button.
 - Reminder drafts and scheduled reminders are stored in D1. A one-minute Cloudflare Cron invokes the Worker scheduled handler; due reminders are claimed atomically before delivery to prevent concurrent duplicate sends.
 - Reminder delivery includes the creator's display name and the original message text in a quoted block, and replies to the original Telegram message when it is still available.
 - Added pure helper tests for duration validation, unit conversion, and Cairo day/week/month ranges.
 - Current feature commits: 98ffcf5432c1acca1e91993b273d63e12675821a (helpers), b35a40117083139e1811eac3719b3aab3c5e5971 (tests), 590da2e0dae5535e67f1a17c76e106af9bac7e98 (Worker).
-- Cron configuration and full integration verification are pending CI. No production deployment or live Telegram test is claimed.
+- CI runs 770–774 passed `npm run check` and `npm test`; the follow-up media-preservation Worker change is awaiting its own CI run. No production deployment or live Telegram test is claimed.
