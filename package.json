@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/worker.js && node --check src/games.js && node --check src/computer.js && node --check src/normalize.js && node --check src/ai.js"
+    "check": "node --check src/worker.js && node --check src/games.js && node --check src/computer.js && node --check src/normalize.js && node --check src/ai.js && node --check src/mafia/index.js && node --check src/mafia/telegram/api.js && node --check src/mafia/telegram/router.js && node --check src/mafia/room/room-object.js && node --check src/mafia/game/roles.js && node --check src/mafia/game/voting.js && node --check src/mafia/game/win-conditions.js && node --check src/mafia/game/gambler.js && node --check src/mafia/game/experience.js && node --check src/mafia/game/engine.js && node --check src/mafia/game/night.js && node --check src/mafia/game/day.js"
   },
   "dependencies": {
     "chess.js": "^1.4.0"
