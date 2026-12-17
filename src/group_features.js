@@ -27,21 +27,21 @@ export function shuffleFakeOptions(realAnswer, fakeAnswers, random = Math.random
 
 export function parseGroupMemoryCommand(value) {
   const raw = String(value || "").trim();
-  const text = raw.replace(/@[^\s]+$/, "").trim();
-  if (/^\/?save(?:\s|$)/i.test(text) || /^\/?حفظ(?:\s|$)/u.test(text)) return { type: "save" };
-  if (/^\/?(?:memories|ذكريات)(?:\s|$)/i.test(text)) return { type: "list" };
-  const search = text.match(/^\/?(?:memory_search|بحث_الذكريات|ابحث_في_الذكريات)\s+([\s\S]{1,120})$/iu);
+  // Telegram may append the bot username to group commands, e.g. /memories@Dictator6bot.
+  const text = raw.replace(/^(\/[^\s@]+)@[^\s]+/, "$1").trim();
+  if (/^\/?(?:save|حفظ)(?:\s|$)/iu.test(text)) return { type: "save" };
+  if (/^\/?(?:memories|ذكريات|المحفوظات|محفوظات|عرض_المحفوظات|عرض المحفوظات|اعرض_المحفوظات|اعرض المحفوظات)$/iu.test(text)) return { type: "list" };
+  const search = text.match(/^\/?(?:memory_search|بحث_الذكريات|ابحث_في_الذكريات|بحث الذكريات)\s+([\s\S]{1,120})$/iu);
   if (search) return { type: "search", query: search[1].trim() };
-  const remove = text.match(/^\/?(?:memory_delete|حذف_ذكرى)\s+#?(\d+)$/iu);
+  const remove = text.match(/^\/?(?:memory_delete|حذف_ذكرى|حذف ذكرى)\s+#?(\d+)$/iu);
   if (remove) return { type: "delete", id: Number(remove[1]) };
-  if (/^\/?(?:memory_month|ملخص_الذكريات)$/iu.test(text)) return { type: "month" };
-  if (/^\/?(?:memory_today|في_مثل_هذا_اليوم)$/iu.test(text)) return { type: "today" };
+  if (/^\/?(?:memory_month|ملخص_الذكريات|ذكريات الشهر|محفوظات الشهر)$/iu.test(text)) return { type: "month" };
+  if (/^\/?(?:memory_today|في_مثل_هذا_اليوم|ذكريات اليوم|محفوظات اليوم)$/iu.test(text)) return { type: "today" };
   if (/^\/?(?:memory_quiz|مين_قال_كده)$/iu.test(text)) return { type: "quiz" };
   if (/^\/?(?:مين_المزيف|مين المزيف|fake)$/iu.test(text)) return { type: "fake_start" };
   if (/^\/?(?:كشف_المزيف|كشف المزيف)$/iu.test(text)) return { type: "fake_close" };
   return null;
 }
-
 export function formatGroupMemory(memory, timeZone = "Africa/Cairo") {
   const formatDate = value => {
     if (!value) return "غير متاح";
