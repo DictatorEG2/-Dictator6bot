@@ -277,7 +277,9 @@ export async function routeUpdate(update,env) {
   await sendMessage(env,chatId,response.ok?"🕯️ انتهت آثار الجولة السابقة. فُتحت غرفة جديدة، وصُفّرت قائمة اللاعبين. على الجميع الانضمام من جديد عبر «أنا» أو زر الانضمام؛ لن يُحتسب أحد تلقائيًا.":"تعذر فتح جولة جديدة: "+(data.error??"خطأ")); return;
  }
  if(command==="/profile") {
-  const response=await roomCall(env,chatId,"/profile",{actorId:actor.id});
+  const roomId=inPrivate?parts[1]:chatId;
+  if(!roomId || !/^-?[0-9]+$/.test(roomId)) { await sendMessage(env,chatId,"استخدم /profile داخل مجموعة لعبت فيها، أو أرسل رقم المجموعة بعد الأمر في الخاص."); return; }
+  const response=await roomCall(env,roomId,"/profile",{actorId:actor.id});
   const data=await response.json();
   if(!response.ok) { await sendMessage(env,chatId,"تعذر تحميل ملف اللاعب: "+(data.error??"خطأ")); return; }
   const recent=(data.recent??[]).map(item=>"• "+(ROLE_NAMES[item.role]??item.role)+" — "+(item.winner==="city"?"فوز المدينة":item.winner==="mafia"?"فوز المافيا":item.winner==="survivor"?"فوز الناجي":item.winner==="gambler"?"فوز المقامر":item.winner??"انتهت"));
