@@ -358,8 +358,22 @@ async function handleMemoryCallback(env,q,parts){
 async function ensureReminderSchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_reminders(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL,source_message_id TEXT,source_author_name TEXT NOT NULL,created_by_id TEXT NOT NULL,created_by_name TEXT NOT NULL,text_content TEXT NOT NULL,due_at INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,sent_at TEXT)").run();
  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_group_reminders_due ON group_reminders(status,due_at)").run();
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS reminder_drafts(chat_id TEXT NOT NULL,user_id TEXT NOT NULL,source_message_id TEXT,source_author_name TEXT NOT NULL,text_content TEXT NOT NULL,amount INTEGER,due_at INTEGER,stage TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(chat_id,user_id))").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS reminder_drafts(chat_id TEXT NOT NULL,user_id TEXT NOT NULL,source_message_id TEXT,source_author_name TEXT NOT NULL,text_content TEXT NOT NULL,amount INTEGER,due_at INTEGER,stage TEXT NOT NULL,bot_message_ids TEXT NOT NULL DEFAULT '[]',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(chat_id,user_id))").run();
+ const draftColumns=await env.DB.prepare("PRAGMA table_info(reminder_drafts)").all();
+ if(!(draftColumns.results||[]).some(column=>column.name==="bot_message_ids"))await env.DB.prepare("ALTER TABLE reminder_drafts ADD COLUMN bot_message_ids TEXT NOT NULL DEFAULT '[]'").run();
 }
+async function sendReminderStep(env,chatId,userId,text,keyboard){
+ const response=await send(env,chatId,text,keyboard||[]);
+ const payload=await response.json().catch(()=>({ok:false,description:"تعذر قراءة رد Telegram"}));
+ if(!payload.ok){console.error("Reminder setup message failed:",payload.description||payload.error_code);return null;}
+ const messageId=payload.result?.message_id;
+ if(messageId){
+  const draft=await env.DB.prepare("SELECT bot_message_ids FROM reminder_drafts WHERE chat_id=? AND user_id=?").bind(String(chatId),String(userId)).first();
+  let ids=[];try{ids=JSON.parse(draft?.bot_message_ids||"[]");}catch{}
+  if(!ids.includes(Number(messageId)))ids.push(Number(messageId));
+  await env.DB.prepare("UPDATE reminder_drafts SET bot_message_ids=? WHERE chat_id=? AND user_id=?").bind(JSON.stringify(ids),String(chatId),String(userId)).run();
+ }
+ return messageId;}
 async function startReminder(env,m){
  await ensureReminderSchema(env);
  const source=m.reply_to_message;
@@ -447,7 +461,7 @@ async function handleReminderDraftMessage(env,m){
   const amount=parseReminderAmount(raw);
   if(!amount){await groupSend(env,m.chat.id,"اكتب رقمًا صحيحًا أكبر من صفر، مثل 1 أو 12.");return true;}
   await env.DB.prepare("UPDATE reminder_drafts SET amount=?,stage='unit' WHERE chat_id=? AND user_id=?").bind(amount,String(m.chat.id),String(m.from.id)).run();
-  await groupSend(env,m.chat.id,"اختار الوحدة:",[[{text:"دقيقة",callback_data:"runit:minute"},{text:"ساعة",callback_data:"runit:hour"}],[{text:"يوم",callback_data:"runit:day"},{text:"أسبوع",callback_data:"runit:week"},{text:"شهر",callback_data:"runit:month"}],[{text:"إلغاء",callback_data:"rcancel"}]]);
+  await sendReminderStep(env,m.chat.id,m.from.id,"اختار الوحدة:",[[{text:"دقيقة",callback_data:"runit:minute"},{text:"ساعة",callback_data:"runit:hour"}],[{text:"يوم",callback_data:"runit:day"},{text:"أسبوع",callback_data:"runit:week"},{text:"شهر",callback_data:"runit:month"}],[{text:"إلغاء",callback_data:"rcancel"}]]));
   return true;
  }
  if(draft.stage==="unit"){await groupSend(env,m.chat.id,"اختار الوحدة من الأزرار اللي ظهرت فوق.");return true;}
