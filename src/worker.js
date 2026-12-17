@@ -432,9 +432,16 @@ async function handleReminderCallback(env,q,act,key){
   if(!draft)return answer(env,q.id,"انتهت جلسة التذكير أو الموعد غير صالح. ابدأ من جديد.");
   const saved=await env.DB.prepare("INSERT INTO group_reminders(chat_id,source_message_id,source_author_name,created_by_id,created_by_name,text_content,due_at) VALUES(?,?,?,?,?,?,?)").bind(chatId,draft.source_message_id,draft.source_author_name,userId,uname(q.from),draft.text_content,draft.due_at).run();
   let setupMessageIds=[];try{setupMessageIds=JSON.parse(draft.bot_message_ids||"[]");}catch{}
+  // Confirmation is an edited copy of the original setup prompt; include it explicitly.
+  setupMessageIds.push(Number(q.message.message_id));
   await env.DB.prepare("DELETE FROM reminder_drafts WHERE chat_id=? AND user_id=?").bind(chatId,userId).run();
   await answer(env,q.id,"تم حفظ التذكير.");
-  for(const messageId of setupMessageIds){try{await api(env,"deleteMessage",{chat_id:chatId,message_id:Number(messageId)});}catch(error){console.error("Reminder setup message cleanup failed:",error);}}
+  for(const messageId of [...new Set(setupMessageIds.filter(Number.isFinite))]){
+   try{
+    const deleted=await api(env,"deleteMessage",{chat_id:chatId,message_id:messageId});
+    if(deleted?.ok===false)console.error("Reminder setup message was not deleted:",deleted.description||deleted.error_code);
+   }catch(error){console.error("Reminder setup message cleanup failed:",error);}
+  }
   return;
  }
  if(act==="rcancelid"){
