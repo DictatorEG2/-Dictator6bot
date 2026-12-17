@@ -390,7 +390,7 @@ function googleCalendarUrl(text,dueAt){
  const start=new Date(Number(dueAt));
  if(!Number.isFinite(start.getTime()))return null;
  const end=new Date(start.getTime()+30*60*1000);
- const stamp=value=>value.toISOString().replace(/[-:]/g,"").replace(/\\.\\d{3}Z$/,"Z");
+ const stamp=value=>value.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
  const params=new URLSearchParams({action:"TEMPLATE",text:String(text||"تذكير").slice(0,180),dates:stamp(start)+"/"+stamp(end),details:"تم إنشاء هذا الموعد من خلال Dictator6bot."});
  return "https://calendar.google.com/calendar/render?"+params.toString();
 }
