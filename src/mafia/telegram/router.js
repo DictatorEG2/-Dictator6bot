@@ -248,6 +248,7 @@ export async function routeUpdate(update,env) {
   await sendMessage(env,chatId,"قرارات اللعبة تُنفّذ من الأزرار التي تصلك في الخاص. لا تحتاج إلى كتابة أرقام أو أوامر."); return;
  }
 
+ if((command==="/mafia"||command==="/join")&&inPrivate) { await sendMessage(env,chatId,"لعبة المافيا متاحة داخل المجموعات فقط. أضف البوت إلى مجموعتك ثم استخدم /mafia."); return; }
  if(command==="/mafia"||command==="/join") {
   const response=await roomCall(env,chatId,"/join",{chatId,actor,chatTitle:message.chat.title??"المجموعة"}); const data=await response.json();
   const leader=data.creatorName??"قائد الغرفة";
