@@ -65,3 +65,32 @@
 - On each completed penalty, the bot randomly sends a video from the matching outcome/direction category, waits 9 seconds, removes the clip, and restores the board. Empty categories simply produce no extra video.
 - The owner can view category counts, test a random clip, list the latest clips, delete individual clips, and stop the upload session with `إنهاء`.
 - Video tables are created lazily in the existing D1 database; no migration reset or static assets are required.
+
+
+## Mafia integration — active work
+- Work branch: `feature/mafia-dark-city`, created from `feature/group-games-v1`.
+- Source repository: `DictatorEG-coder/MAFIA-BETRAYAL` (source branch `main`).
+- The source game currently uses a Durable Object `RoomCoordinator` and per-room alarms, plus D1 persistence. The host Worker currently uses `BOT_TOKEN`, `WEBHOOK_SECRET`, and its existing D1 binding `DB`; it does not yet declare the Mafia Durable Object binding.
+- Source Telegram config names differ (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`); integration must map to the host's existing secrets without adding duplicate secrets.
+- Source README advertises 5–10 players, private role delivery, coordinated Mafia attacks, protection, investigation, spy monitoring, nominations, secret voting, avenger, gambler missions, event history, profile/stats, replay, and phase alarms.
+- Source router already contains three Unsplash scene image URLs and a Pixabay sound-effects page; media handling must be optional and have text-only fallback.
+- Next: finish mapping host webhook routing and all source module dependencies, then port the game under an isolated namespace with additive schema changes. Do not copy the source Wrangler config or D1 database ID.
+- No game implementation files have been changed yet; no deployment or merge has occurred.
+
+
+## Mafia integration — implementation progress
+- Added isolated source modules under `src/mafia/` from `DictatorEG-coder/MAFIA-BETRAYAL`: Telegram router/API, room coordinator, role assignment, game engine, night/day actions, voting, win conditions, gambler missions, and event history.
+- Added `MafiaRoomCoordinator` as a separate SQLite Durable Object binding `MAFIA_ROOMS`; each Telegram group receives its own Durable Object identity.
+- The Mafia adapter maps Telegram calls to the host's existing `BOT_TOKEN` and `WEBHOOK_SECRET`. Mafia's optional D1 access is deliberately disabled inside its router/DO so its source tables cannot collide with the host's existing `games`, `groups`, and other D1 schema. Room/game state is held in Durable Object storage.
+- Added Mafia command/callback routing to the host Worker and added a Mafia entry to the existing group-games menu. Existing game handlers remain in place.
+- Added remote scene media for night/death/finale and retained text fallback when Telegram cannot send a scene photo; the source also links an external sound-effect resource.
+- Added automated tests for role assignment across 5–10 players, strict-majority Mafia attack resolution, voting outcomes, and game initialization.
+- Extended `npm run check` to syntax-check all Mafia modules.
+- CI run `49952811494` passed `npm run check` and `npm test` at commit `866811c0c3a0b99704fb57c8d6c26f530a46eef6`.
+- Later menu/finale-media commits are newer than that verified CI run and still need a fresh CI result.
+- Not deployed, not merged, and `main` remains untouched.
+
+- Follow-up hardening: reject /mafia and /join in private chats; historical per-player results are retained in each room's Durable Object storage (last 100 matches per player), so /profile works without adding or colliding with D1 tables. In private chats, /profile <group_id> targets the relevant group room.
+- The finale now uses the optional closing scene image as well as the text role reveal.
+- Added README usage instructions and documented that no additional bot token or webhook secret is required.
+- Draft PR #11: https://github.com/DictatorEG2/-Dictator6bot/pull/11 — targets feature/group-games-v1; it is not merged.
