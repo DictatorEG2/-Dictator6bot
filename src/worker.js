@@ -484,6 +484,7 @@ async function showCategory(env,q,key){
   const types=Object.entries(GAME_TYPES).filter(([type])=>type!=="ludo"&&type!=="domino"&&(key==="computer"||!solo.includes(type)));
   const rows=types.map(([type,g])=>[{text:g.name,callback_data:key==="computer"?"ai:"+type:key==="solo"?"solo:"+type:"new:"+type}]);
   if(key==="group")rows.push([{text:"🙈 لعبة الاختباء والبحث",callback_data:"hide:start"}]);
+  if(key==="group")rows.push([{text:"🎭 لعبة المافيا — MAFIA: BETRAYAL",callback_data:"mafia:start"}]);
   rows.push([{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]);
   return edit(env,chat,msg,{text:key==="computer"?"⚔️ اختر لعبة لمواجهة الديكتاتور:":key==="group"?"👥 اختر لعبة وتحدَّ عضوًا بالرد على رسالته باسم اللعبة:":"🧠 الألعاب الفردية:",keyboard:rows});
  }
@@ -551,6 +552,7 @@ async function replayGame(env,q,id){
 }
 async function callback(env,q){
  if(String(q.data||"").startsWith("mb:")) return dispatchMafiaUpdate({callback_query:q},env);
+ if(String(q.data||"")==="mafia:start"){await answer(env,q.id,"");return dispatchMafiaUpdate({message:{chat:q.message.chat,from:q.from,text:"/mafia"}},env);}
  await ensurePrivateChallengeSchema(env);
  const parts=String(q.data||"").split(":"),act=parts[0],key=parts[1];
  if(["pmcat","pmmenu","pmstats","pmtest","pmlist","pmdelete"].includes(act))return handlePenaltyMediaCallback(env,q,act,key);
