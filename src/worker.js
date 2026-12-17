@@ -292,6 +292,7 @@ async function handleFakeCallback(env,q,act,parts){
   await env.DB.prepare("DELETE FROM fake_style_samples WHERE user_id=?").bind(String(q.from.id)).run();
   return answer(env,q.id,"تمام، لن أحفظ إجابتك كنموذج أسلوب.");
  }
+ if(act==="fakeclose")return closeFakeRound(env,q.message,parts[1],q);
  const id=parts[1],choice=Number(parts[2]);
  const round=await env.DB.prepare("SELECT * FROM fake_rounds WHERE id=? AND chat_id=? AND status='voting'").bind(id,String(q.message.chat.id)).first();
  if(!round)return answer(env,q.id,"التصويت انتهى.");
