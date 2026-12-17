@@ -110,3 +110,10 @@
 - Added pure helper tests for duration validation, unit conversion, and Cairo day/week/month ranges.
 - Current feature commits: 98ffcf5432c1acca1e91993b273d63e12675821a (helpers), b35a40117083139e1811eac3719b3aab3c5e5971 (tests), 590da2e0dae5535e67f1a17c76e106af9bac7e98 (Worker).
 - CI runs 770–774 passed `npm run check` and `npm test`; the follow-up media-preservation Worker change is awaiting its own CI run. No production deployment or live Telegram test is claimed.
+
+ 
+## Reminder setup cleanup and formatting fix
+- Reminder setup and delivery messages now render proper line breaks rather than visible literal backslash-n sequences.
+- The reminder draft tracks the bot's setup prompt message IDs. After the reminder is saved, those setup messages are deleted where Telegram permits; the original member message and the saved reminder remain untouched.
+- Existing reminder_drafts tables are upgraded lazily with a bot_message_ids column; no reminder or memory rows are deleted or reset.
+- Changes are on feature/group-games-v1 only. CI and live deployment verification are pending.
