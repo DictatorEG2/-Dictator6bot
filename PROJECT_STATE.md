@@ -117,3 +117,9 @@
 - The reminder draft tracks the bot's setup prompt message IDs. After the reminder is saved, those setup messages are deleted where Telegram permits; the original member message and the saved reminder remain untouched.
 - Existing reminder_drafts tables are upgraded lazily with a bot_message_ids column; no reminder or memory rows are deleted or reset.
 - Changes are on feature/group-games-v1 only. CI and live deployment verification are pending.
+
+ 
+## Explicit reminder confirmation cleanup
+- The confirmation callback now explicitly adds its edited Telegram message ID to the cleanup list, deduplicates IDs, and logs Telegram deletion failures.
+- This closes the case where the confirmation is the edited original setup prompt rather than a separately sent bot message.
+- Branch: feature/group-games-v1. Production Worker is not deployed from this change; CI verification is pending.
