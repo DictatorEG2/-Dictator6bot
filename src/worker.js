@@ -477,24 +477,21 @@ async function handleReminderDraftMessage(env,m){
  return false;
 }
 
- async function deliverDuePrivateReminders(env){
-  await ensurePrivateReminderSchema(env);
-  const now=Date.now();
-  const due=await env.DB.prepare("SELECT id,user_id,created_by_name,text_content FROM private_reminders WHERE status='pending' AND due_at<=? ORDER BY due_at ASC LIMIT 40").bind(now).all();
-  for(const reminder of due.results||[]){
-   const claimed=await env.DB.prepare("UPDATE private_reminders SET status='sending' WHERE id=? AND status='pending' AND due_at<=?").bind(reminder.id,now).run();
-   if(!claimed.meta?.changes)continue;
-   try{
-    const response=await api(env,"sendMessage",{chat_id:reminder.user_id,text:"⏰ تذكيرك
-👤 "+reminder.created_by_name+"، ده التذكير اللي طلبته:
-
-«"+String(reminder.text_content||"").slice(0,2800)+"»"});
-    const payload=await response.json();
-    if(payload.ok)await env.DB.prepare("UPDATE private_reminders SET status='sent',sent_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'").bind(reminder.id).run();
-    else{console.error("Private reminder delivery failed:",payload.description||payload.error_code);await env.DB.prepare("UPDATE private_reminders SET status='pending' WHERE id=? AND status='sending'").bind(reminder.id).run();}
-   }catch(error){console.error("Private reminder delivery exception:",error);await env.DB.prepare("UPDATE private_reminders SET status='pending' WHERE id=? AND status='sending'").bind(reminder.id).run();}
-  }
+async function deliverDuePrivateReminders(env){
+ await ensurePrivateReminderSchema(env);
+ const now=Date.now();
+ const due=await env.DB.prepare("SELECT id,user_id,created_by_name,text_content FROM private_reminders WHERE status='pending' AND due_at<=? ORDER BY due_at ASC LIMIT 40").bind(now).all();
+ for(const reminder of due.results||[]){
+  const claimed=await env.DB.prepare("UPDATE private_reminders SET status='sending' WHERE id=? AND status='pending' AND due_at<=?").bind(reminder.id,now).run();
+  if(!claimed.meta?.changes)continue;
+  try{
+   const response=await api(env,"sendMessage",{chat_id:reminder.user_id,text:"⏰ تذكيرك\n👤 "+reminder.created_by_name+"، ده التذكير اللي طلبته:\n\n«"+String(reminder.text_content||"").slice(0,2800)+"»"});
+   const payload=await response.json();
+   if(payload.ok)await env.DB.prepare("UPDATE private_reminders SET status='sent',sent_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'").bind(reminder.id).run();
+   else{console.error("Private reminder delivery failed:",payload.description||payload.error_code);await env.DB.prepare("UPDATE private_reminders SET status='pending' WHERE id=? AND status='sending'").bind(reminder.id).run();}
+  }catch(error){console.error("Private reminder delivery exception:",error);await env.DB.prepare("UPDATE private_reminders SET status='pending' WHERE id=? AND status='sending'").bind(reminder.id).run();}
  }
+}
 
 async function deliverDueReminders(env){
  await ensureReminderSchema(env);
@@ -550,11 +547,7 @@ async function preparePrivateReminderConfirmation(env,q,dueAt,label){
  if(!result.meta?.changes)return answer(env,q.id,"انتهت جلسة التذكير. ابدأ من جديد باستخدام /remind.");
  await answer(env,q.id,"تم اختيار الموعد");
  const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"medium",timeStyle:"short"}).format(new Date(dueAt));
- return edit(env,userId,q.message.message_id,{text:"⏰ تأكيد التذكير
-الموعد: "+label+"
-التاريخ: "+when+" بتوقيت القاهرة
-
-هل أحفظه وأرسله لك في الخاص؟",keyboard:[[{text:"✅ تأكيد وحفظ",callback_data:"prconfirm"},{text:"❌ إلغاء",callback_data:"prcancel"}]]});
+ return edit(env,userId,q.message.message_id,{text:"⏰ تأكيد التذكير\nالموعد: "+label+"\nالتاريخ: "+when+" بتوقيت القاهرة\n\nهل أحفظه وأرسله لك في الخاص؟",keyboard:[[{text:"✅ تأكيد وحفظ",callback_data:"prconfirm"},{text:"❌ إلغاء",callback_data:"prcancel"}]]});
 }
 async function handlePrivateReminderCallback(env,q,act,key){
  await ensurePrivateReminderSchema(env);
@@ -637,13 +630,8 @@ async function showPrivateReminders(env,m){
  const rows=await env.DB.prepare("SELECT id,text_content,due_at FROM private_reminders WHERE user_id=? AND status='pending' ORDER BY due_at ASC LIMIT 10").bind(userId).all();
  if(!rows.results?.length)return send(env,userId,"مفيش تذكيرات خاصة معلقة حاليًا.",[]);
  const keyboard=rows.results.map(row=>[{text:"❌ إلغاء التذكير #"+row.id,callback_data:"prcancelid:"+row.id}]);
- const body=rows.results.map(row=>{const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"short",timeStyle:"short"}).format(new Date(row.due_at));return "#"+row.id+" — "+when+"
-"+row.text_content.slice(0,120);}).join("
-
-");
- return send(env,userId,"⏰ تذكيراتك الخاصة القادمة
-
-"+body,keyboard);
+ const body=rows.results.map(row=>{const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"short",timeStyle:"short"}).format(new Date(row.due_at));return "#"+row.id+" — "+when+"\n"+row.text_content.slice(0,120);}).join("\n\n");
+ return send(env,userId,"⏰ تذكيراتك الخاصة القادمة\n\n"+body,keyboard);
 }
 
 async function handleGroupFeatures(env,m){
@@ -1341,6 +1329,10 @@ async function message(env,m){
   await ensurePrivateChallengeSchema(env);
   await env.DB.prepare("INSERT INTO bot_users(user_id,username,first_name,last_name) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name,last_name=excluded.last_name,updated_at=CURRENT_TIMESTAMP").bind(String(m.from.id),String(m.from.username||"").replace(/^@/,"").toLowerCase()||null,m.from.first_name||"",m.from.last_name||"").run();
   if(await handleFakePrivateMessage(env,m))return;
+   const normalizedPrivate=normalizeArabic(raw);
+   if(/^\/(?:remind|تذكير)(?:@\S+)?$/iu.test(raw)||normalizedPrivate==="تذكير"){await startPrivateReminder(env,m);return;}
+   if(/^\/reminders(?:@\S+)?$/iu.test(raw)||normalizedPrivate==="التذكيرات"){await showPrivateReminders(env,m);return;}
+   if(await handlePrivateReminderDraftMessage(env,m))return;
   const draft=await env.DB.prepare("SELECT game_type FROM private_invite_drafts WHERE user_id=?").bind(String(m.from.id)).first();
   if(draft&&raw.startsWith("@"))return sendPrivateInvite(env,m,raw,draft.game_type);
   const fullText=normalizeArabic(raw);
