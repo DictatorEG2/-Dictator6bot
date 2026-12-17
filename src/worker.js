@@ -480,13 +480,14 @@ async function hideCallback(env,q,act,parts){
   const saved=await env.DB.prepare("UPDATE games SET state_json=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_json=? AND status='active'").bind(JSON.stringify(state),done?"finished":"active",g.id,g.state_json).run();
   if(!saved.meta?.changes)return answer(env,q.id,"تغيرت الجولة؛ حدّث الرسالة وحاول مجددًا.");
   await answer(env,q.id,act==="hidejoin"?"انضممت للجولة":act==="hidebox"?"تم تسجيل اختيارك دون إظهاره للمجموعة":act==="hidesearch"?(state.lastFound?"عثرت على لاعب!":"هذا الصندوق فارغ"):"تم.");
-  if(done)return deleteGameMessage(env,q.message.chat.id,q.message.message_id,view.text);
   const targets=viewRow?(await env.DB.prepare("SELECT chat_id,message_id FROM game_views WHERE game_id=?").bind(g.id).all()).results:[{chat_id:q.message.chat.id,message_id:q.message.message_id}];
   if(done)for(const target of targets)await send(env,target.chat_id,view.text,[]);
   for(const target of targets){
+   if(done)await send(env,target.chat_id,view.text,[]);
    await edit(env,target.chat_id,target.message_id,view);
    if(done)await deleteGameMessage(env,target.chat_id,target.message_id,view.text);
   }
+  if(done&&viewRow)await env.DB.prepare("DELETE FROM game_views WHERE game_id=?").bind(g.id).run();
   return;
  }catch(e){return answer(env,q.id,e.message||"تعذر تنفيذ الحركة");}
 }
@@ -545,6 +546,7 @@ async function callback(env,q){
   await answer(env,q.id,"تم إلغاء المباراة وتنظيف اللوحات.");
   const targets=viewRow?(await env.DB.prepare("SELECT chat_id,message_id FROM game_views WHERE game_id=?").bind(game.id).all()).results:[{chat_id:q.message.chat.id,message_id:q.message.message_id}];
   for(const target of targets){await send(env,target.chat_id,"🚪 ألغى أحد اللاعبين المباراة.",[]);await deleteGameMessage(env,target.chat_id,target.message_id,"🚪 ألغى أحد اللاعبين المباراة.");}
+  if(viewRow)await env.DB.prepare("DELETE FROM game_views WHERE game_id=?").bind(game.id).run();
   return;
  }
  const action=String(q.data||"").startsWith("move:")?String(q.data).slice(5):key;
@@ -653,6 +655,7 @@ async function callback(env,q){
      await sendResultSticker(env,target.chat_id,resultSticker);
      await deleteGameMessage(env,target.chat_id,target.message_id,v.text);
     }
+    if(privateView)await env.DB.prepare("DELETE FROM game_views WHERE game_id=?").bind(g.id).run();
    }
    }catch(e){return answer(env,q.id,e.message||"تعذر تنفيذ الحركة");}
   }
