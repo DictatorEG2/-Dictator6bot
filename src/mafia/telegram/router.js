@@ -50,7 +50,9 @@ async function announceResult(env,chatId) {
  const data=await response.json();
  const names={city:"المدينة",mafia:"المافيا",survivor:"الناجي",gambler:"المقامر"};
  const roles=data.players.map(p=>p.id+" — "+(ROLE_NAMES[p.role]??p.role)+(p.alive?" (باقٍ)":" (مقصى)"));
- await sendMessage(env,chatId,"🏁 انتهت الجولة. الفائز: "+(names[data.winner?.winner]??data.winner?.winner??"غير محدد")+"\nكشف الأدوار:\n"+roles.join("\n"));
+ const winnerName=names[data.winner?.winner]??data.winner?.winner??"غير محدد";
+ await sendScenePhoto(env,chatId,SCENE_MEDIA.finale,"🏁 انتهت الجولة. الفائز: "+winnerName);
+ await sendMessage(env,chatId,"🏁 انتهت الجولة. الفائز: "+winnerName+"\nكشف الأدوار:\n"+roles.join("\n"));
 }
 async function trackUser(env,user) {
  if(!env.DB || !user?.id) return;
