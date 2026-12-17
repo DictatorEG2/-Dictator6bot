@@ -3,7 +3,7 @@ import {chooseComputerActions} from "./computer.js";
 import {Chess} from "chess.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
 import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,getKnownReply} from "./ai.js";
-import {parseGroupMemoryCommand} from "./group_features.js";
+import {parseGroupMemoryCommand,formatGroupMemory} from "./group_features.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{}),...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
@@ -142,6 +142,11 @@ const FAKE_QUESTION_LIST = [
 ];
 async function ensureGroupFeaturesSchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memories(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL,message_id TEXT NOT NULL,author_id TEXT NOT NULL,author_name TEXT NOT NULL,saved_by TEXT NOT NULL,text_content TEXT NOT NULL DEFAULT '',media_type TEXT,media_file_id TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(chat_id,message_id))").run();
+ const memoryColumns=await env.DB.prepare("PRAGMA table_info(group_memories)").all();
+ const existingMemoryColumns=new Set((memoryColumns.results||[]).map(column=>column.name));
+ if(!existingMemoryColumns.has("saved_by_name"))await env.DB.prepare("ALTER TABLE group_memories ADD COLUMN saved_by_name TEXT NOT NULL DEFAULT 'غير معروف'").run();
+ if(!existingMemoryColumns.has("message_date"))await env.DB.prepare("ALTER TABLE group_memories ADD COLUMN message_date TEXT").run();
+ await env.DB.prepare("UPDATE group_memories SET message_date=created_at WHERE message_date IS NULL OR message_date=''").run();
  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_group_memories_chat_date ON group_memories(chat_id,created_at DESC,id DESC)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS fake_rounds(id TEXT PRIMARY KEY,chat_id TEXT NOT NULL,host_id TEXT NOT NULL,host_name TEXT NOT NULL,question TEXT NOT NULL,real_answer TEXT,options_json TEXT,status TEXT NOT NULL DEFAULT 'waiting_answer',message_id TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_fake_rounds_chat_status ON fake_rounds(chat_id,status,created_at DESC)").run();
@@ -167,7 +172,8 @@ async function handleMemoryCommand(env,m,cmd){
   else if(source.animation?.file_id){mediaType="animation";mediaFileId=source.animation.file_id;}
   if(!text&&!mediaFileId)return groupSend(env,m.chat.id,"الرسالة دي مفيهاش نص أو مرفق أقدر أحفظه.");
   try{
-   const result=await env.DB.prepare("INSERT INTO group_memories(chat_id,message_id,author_id,author_name,saved_by,text_content,media_type,media_file_id) VALUES(?,?,?,?,?,?,?,?)").bind(String(m.chat.id),String(source.message_id),String(source.from?.id||"unknown"),uname(source.from||{}),String(m.from.id),text,mediaType,mediaFileId).run();
+   const messageDate=source.date?new Date(Number(source.date)*1000).toISOString():new Date().toISOString();
+   const result=await env.DB.prepare("INSERT INTO group_memories(chat_id,message_id,author_id,author_name,saved_by,saved_by_name,text_content,media_type,media_file_id,message_date) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(String(m.chat.id),String(source.message_id),String(source.from?.id||"unknown"),uname(source.from||{}),String(m.from.id),uname(m.from),text,mediaType,mediaFileId,messageDate).run();
    return groupSend(env,m.chat.id,"📌 اتحفظت الذكرى #"+result.meta.last_row_id+" — بواسطة "+uname(m.from)+".\nللعرض: /memories");
   }catch(error){
    if(/unique/i.test(String(error)))return groupSend(env,m.chat.id,"الرسالة دي محفوظة بالفعل في أرشيف المجموعة.");
@@ -176,17 +182,15 @@ async function handleMemoryCommand(env,m,cmd){
  }
  if(cmd.type==="list"||cmd.type==="search"||cmd.type==="month"||cmd.type==="today"){
   let rows;
-  if(cmd.type==="search")rows=await env.DB.prepare("SELECT id,author_name,text_content,media_type,media_file_id,created_at FROM group_memories WHERE chat_id=? AND (text_content LIKE ? OR author_name LIKE ?) ORDER BY id DESC LIMIT 10").bind(String(m.chat.id),"%"+cmd.query+"%","%"+cmd.query+"%").all();
-  else if(cmd.type==="month")rows=await env.DB.prepare("SELECT author_name,COUNT(*) AS total FROM group_memories WHERE chat_id=? AND created_at>=datetime('now','start of month') GROUP BY author_id,author_name ORDER BY total DESC LIMIT 10").bind(String(m.chat.id)).all();
-  else if(cmd.type==="today")rows=await env.DB.prepare("SELECT id,author_name,text_content,media_type,created_at FROM group_memories WHERE chat_id=? AND strftime('%m-%d',created_at)=strftime('%m-%d','now') ORDER BY created_at DESC LIMIT 10").bind(String(m.chat.id)).all();
-  else rows=await env.DB.prepare("SELECT id,author_name,text_content,media_type,media_file_id,created_at FROM group_memories WHERE chat_id=? ORDER BY id DESC LIMIT 10").bind(String(m.chat.id)).all();
+  const columns="id,author_name,saved_by_name,text_content,media_type,media_file_id,created_at,message_date";
+  if(cmd.type==="search")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND (text_content LIKE ? OR author_name LIKE ? OR saved_by_name LIKE ?) ORDER BY id DESC LIMIT 10").bind(String(m.chat.id),"%"+cmd.query+"%","%"+cmd.query+"%","%"+cmd.query+"%").all();
+  else if(cmd.type==="month")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND date(created_at)>=date('now','start of month') ORDER BY created_at DESC,id DESC LIMIT 20").bind(String(m.chat.id)).all();
+  else if(cmd.type==="today")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND date(created_at)=date('now') ORDER BY created_at DESC,id DESC LIMIT 20").bind(String(m.chat.id)).all();
+  else rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? ORDER BY id DESC LIMIT 20").bind(String(m.chat.id)).all();
   const items=rows.results||[];
-  if(cmd.type==="month"){
-   const body=items.map((r,i)=>(i+1)+". "+r.author_name+" — "+r.total+" ذكرى").join("\n")||"لسه مفيش ذكريات محفوظة الشهر ده.";
-   return groupSend(env,m.chat.id,"🗓 ملخص ذكريات الشهر في المجموعة\n"+body);
-  }
-  const body=items.map(r=>"#"+r.id+" · "+r.author_name+" · "+String(r.text_content||"").slice(0,170)+(r.media_type?" ["+r.media_type+"]":"")).join("\n\n")||"الأرشيف لسه فاضي. رد على رسالة واكتب /save لحفظها.";
-  await groupSend(env,m.chat.id,(cmd.type==="search"?"🔎 نتائج البحث":"📚 آخر ذكريات المجموعة")+"\n\n"+body);
+  const heading=cmd.type==="search"?"🔎 نتائج البحث":cmd.type==="month"?"🗓 ذكريات الشهر":cmd.type==="today"?"📅 ذكريات اليوم":"📚 محفوظات المجموعة";
+  const body=items.map(formatGroupMemory).join("\n\n")||"مفيش ذكريات محفوظة في الفترة دي.";
+  await groupSend(env,m.chat.id,heading+"\n\n"+body);
   for(const r of items){if(!r.media_file_id)continue;const method={photo:"sendPhoto",video:"sendVideo",document:"sendDocument",animation:"sendAnimation"}[r.media_type];if(method)await api(env,method,{chat_id:m.chat.id,[r.media_type]:r.media_file_id,caption:"ذكرى #"+r.id+" — "+r.author_name+" — "+r.created_at});}
   return;
  }
