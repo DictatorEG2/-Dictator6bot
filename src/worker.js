@@ -55,6 +55,7 @@ async function startPrivateGame(env,inv){
  if(inv.game_type==="hide"){
   state=createHideSeek(p1);state.id=gameId;state=joinHideSeek(state,p2);
   view=gameViewWithCancel(renderHideSeek(state),gameId);
+  view.keyboard=view.keyboard.filter(row=>row.every(button=>button.callback_data!=="hidejoin"));
  }else{
   state=activateGame(newGame(inv.game_type,p1,p2));
   view=gameViewWithCancel(renderGame(state),gameId);
@@ -481,7 +482,6 @@ async function hideCallback(env,q,act,parts){
   if(!saved.meta?.changes)return answer(env,q.id,"تغيرت الجولة؛ حدّث الرسالة وحاول مجددًا.");
   await answer(env,q.id,act==="hidejoin"?"انضممت للجولة":act==="hidebox"?"تم تسجيل اختيارك دون إظهاره للمجموعة":act==="hidesearch"?(state.lastFound?"عثرت على لاعب!":"هذا الصندوق فارغ"):"تم.");
   const targets=viewRow?(await env.DB.prepare("SELECT chat_id,message_id FROM game_views WHERE game_id=?").bind(g.id).all()).results:[{chat_id:q.message.chat.id,message_id:q.message.message_id}];
-  if(done)for(const target of targets)await send(env,target.chat_id,view.text,[]);
   for(const target of targets){
    if(done)await send(env,target.chat_id,view.text,[]);
    await edit(env,target.chat_id,target.message_id,view);
