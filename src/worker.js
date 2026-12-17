@@ -328,13 +328,18 @@ async function showMemoryPage(env,chatId,category="all",page=0,messageId=null){
  if(rows.length>6)nav.push({text:"التالي ➡️",callback_data:"mem:"+category+":"+(page+1)});
  if(nav.length)keyboard.push(nav);
  keyboard.push([{text:"↩️ قائمة المحفوظات",callback_data:"mem:home"}]);
+ let response;
  if(messageId){
-  const response=await edit(env,chatId,messageId,{text:body.slice(0,3900),keyboard});
+  response=await edit(env,chatId,messageId,{text:body.slice(0,3900),keyboard});
   const payload=await response.json().catch(()=>({ok:false}));
   if(!payload.ok&&!/message is not modified/i.test(payload.description||""))return groupSend(env,chatId,"تعذر تحديث قائمة الذكريات. جرّب مرة أخرى.");
-  return response;
+ }else response=await groupSend(env,chatId,body.slice(0,3900),keyboard);
+ for(const item of items){
+  if(!item.media_file_id)continue;
+  const method={photo:"sendPhoto",video:"sendVideo",document:"sendDocument",animation:"sendAnimation"}[item.media_type];
+  if(method)await api(env,method,{chat_id:chatId,[item.media_type]:item.media_file_id,caption:"ذكرى #"+item.id+" — "+item.author_name});
  }
- return groupSend(env,chatId,body.slice(0,3900),keyboard);
+ return response;
 }
 async function showMemoryMenu(env,chatId,messageId=null){
  const text="📚 أرشيف ذكريات المجموعة\\nاختار الفترة اللي تحب تشوف محفوظاتها:";
