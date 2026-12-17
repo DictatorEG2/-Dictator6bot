@@ -474,7 +474,8 @@ function renderLudoBoard(s,turn){
  }
  return board;
 }
-\nexport function renderGame(s) {
+
+export function renderGame(s) {
   const turn=s.players[s.turn].name;
   if(s.type==="ludo"&&!s.started) {
     const names=s.players.map((p,i)=>["🟢","🔴","🔵","🟡"][i]+" "+p.name).join("\n");
