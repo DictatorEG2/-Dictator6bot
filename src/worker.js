@@ -3,6 +3,7 @@ import {chooseComputerActions} from "./computer.js";
 import {Chess} from "chess.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
 import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,getKnownReply} from "./ai.js";
+import {parseGroupMemoryCommand} from "./group_features.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{}),...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
@@ -128,6 +129,175 @@ async function sendPrivateInvite(env,m,username,gameType){
  await env.DB.prepare("DELETE FROM private_invite_drafts WHERE user_id=?").bind(String(m.from.id)).run();
  return send(env,m.chat.id,"📨 أرسلت دعوة "+gameLabel+" إلى @"+clean+". سأخبرك عند قبولها.",[]);
 }
+
+const FAKE_QUESTION_LIST = [
+ "إيه أكتر موقف بسيط ممكن يغيّر يومك للأحسن؟",
+ "لو تقدر تسافر يوم واحد لأي مكان، هتروح فين وليه؟",
+ "إيه الحاجة اللي الناس غالبًا بتفهمها عنك غلط؟",
+ "لو يومك اتحوّل لفيلم، هيكون اسمه إيه؟",
+ "إيه قرار صغير أخدته وفرق معاك؟",
+ "إيه أكتر حاجة بتضحكك حتى لو مزاجك مش أحسن حاجة؟",
+ "لو عندك ساعة فاضية من غير موبايل، هتعمل إيه؟",
+ "إيه صفة بتقدّرها جدًا في أصحابك؟"
+];
+async function ensureGroupFeaturesSchema(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memories(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL,message_id TEXT NOT NULL,author_id TEXT NOT NULL,author_name TEXT NOT NULL,saved_by TEXT NOT NULL,text_content TEXT NOT NULL DEFAULT '',media_type TEXT,media_file_id TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(chat_id,message_id))").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_group_memories_chat_date ON group_memories(chat_id,created_at DESC,id DESC)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS fake_rounds(id TEXT PRIMARY KEY,chat_id TEXT NOT NULL,host_id TEXT NOT NULL,host_name TEXT NOT NULL,question TEXT NOT NULL,real_answer TEXT,options_json TEXT,status TEXT NOT NULL DEFAULT 'waiting_answer',message_id TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_fake_rounds_chat_status ON fake_rounds(chat_id,status,created_at DESC)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS fake_votes(round_id TEXT NOT NULL,user_id TEXT NOT NULL,choice INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(round_id,user_id))").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS fake_style_optins(user_id TEXT PRIMARY KEY,enabled INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS fake_style_samples(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id TEXT NOT NULL,answer TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
+const shortId=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
+const groupSend=(env,chat,text,keyboard)=>send(env,chat,text,keyboard||[]);
+async function handleMemoryCommand(env,m,cmd){
+ await ensureGroupFeaturesSchema(env);
+ if(cmd.type==="save"){
+  const source=m.reply_to_message;
+  if(!source)return groupSend(env,m.chat.id,"ردّ على الرسالة التي تريد حفظها واكتب /save.");
+  if(source.from?.is_bot)return groupSend(env,m.chat.id,"احفظ ذكريات الأعضاء، مش رسائل البوت 🙂");
+  const text=String(source.text||source.caption||"").trim().slice(0,3500);
+  let mediaType=null,mediaFileId=null;
+  if(source.photo?.length){mediaType="photo";mediaFileId=source.photo[source.photo.length-1].file_id;}
+  else if(source.video?.file_id){mediaType="video";mediaFileId=source.video.file_id;}
+  else if(source.document?.file_id){mediaType="document";mediaFileId=source.document.file_id;}
+  else if(source.animation?.file_id){mediaType="animation";mediaFileId=source.animation.file_id;}
+  if(!text&&!mediaFileId)return groupSend(env,m.chat.id,"الرسالة دي مفيهاش نص أو مرفق أقدر أحفظه.");
+  try{
+   const result=await env.DB.prepare("INSERT INTO group_memories(chat_id,message_id,author_id,author_name,saved_by,text_content,media_type,media_file_id) VALUES(?,?,?,?,?,?,?,?)").bind(String(m.chat.id),String(source.message_id),String(source.from?.id||"unknown"),uname(source.from||{}),String(m.from.id),text,mediaType,mediaFileId).run();
+   return groupSend(env,m.chat.id,"📌 اتحفظت الذكرى #"+result.meta.last_row_id+" — بواسطة "+uname(m.from)+".\nللعرض: /memories");
+  }catch(error){
+   if(/unique/i.test(String(error)))return groupSend(env,m.chat.id,"الرسالة دي محفوظة بالفعل في أرشيف المجموعة.");
+   throw error;
+  }
+ }
+ if(cmd.type==="list"||cmd.type==="search"||cmd.type==="month"){
+  let rows;
+  if(cmd.type==="search")rows=await env.DB.prepare("SELECT id,author_name,text_content,media_type,created_at FROM group_memories WHERE chat_id=? AND (text_content LIKE ? OR author_name LIKE ?) ORDER BY id DESC LIMIT 10").bind(String(m.chat.id),"%"+cmd.query+"%","%"+cmd.query+"%").all();
+  else if(cmd.type==="month")rows=await env.DB.prepare("SELECT author_name,COUNT(*) AS total FROM group_memories WHERE chat_id=? AND created_at>=datetime('now','start of month') GROUP BY author_id,author_name ORDER BY total DESC LIMIT 10").bind(String(m.chat.id)).all();
+  else rows=await env.DB.prepare("SELECT id,author_name,text_content,media_type,created_at FROM group_memories WHERE chat_id=? ORDER BY id DESC LIMIT 10").bind(String(m.chat.id)).all();
+  const items=rows.results||[];
+  if(cmd.type==="month"){
+   const body=items.map((r,i)=>(i+1)+". "+r.author_name+" — "+r.total+" ذكرى").join("\n")||"لسه مفيش ذكريات محفوظة الشهر ده.";
+   return groupSend(env,m.chat.id,"🗓 ملخص ذكريات الشهر في المجموعة\n"+body);
+  }
+  const body=items.map(r=>"#"+r.id+" · "+r.author_name+" · "+String(r.text_content||"").slice(0,170)+(r.media_type?" ["+r.media_type+"]":"")).join("\n\n")||"الأرشيف لسه فاضي. رد على رسالة واكتب /save لحفظها.";
+  return groupSend(env,m.chat.id,(cmd.type==="search"?"🔎 نتائج البحث":"📚 آخر ذكريات المجموعة")+"\n\n"+body);
+ }
+ if(cmd.type==="delete"){
+  const row=await env.DB.prepare("SELECT author_id,saved_by FROM group_memories WHERE id=? AND chat_id=?").bind(cmd.id,String(m.chat.id)).first();
+  if(!row)return groupSend(env,m.chat.id,"مش لاقي الذكرى دي في أرشيف المجموعة.");
+  if(String(m.from.id)!==String(row.author_id)&&String(m.from.id)!==String(row.saved_by))return groupSend(env,m.chat.id,"حذف الذكرى متاح لصاحب الرسالة أو الشخص اللي حفظها فقط.");
+  await env.DB.prepare("DELETE FROM group_memories WHERE id=? AND chat_id=?").bind(cmd.id,String(m.chat.id)).run();
+  return groupSend(env,m.chat.id,"🗑 اتحذفت الذكرى #"+cmd.id+" من أرشيف المجموعة.");
+ }
+}
+async function startFakeRound(env,m){
+ if(m.chat.type==="private")return groupSend(env,m.chat.id,"اللعبة دي بتبدأ من داخل مجموعة.");
+ await ensureGroupFeaturesSchema(env);
+ const active=await env.DB.prepare("SELECT id FROM fake_rounds WHERE chat_id=? AND status IN ('waiting_answer','voting') ORDER BY created_at DESC LIMIT 1").bind(String(m.chat.id)).first();
+ if(active)return groupSend(env,m.chat.id,"في جولة «مين المزيّف؟» شغالة بالفعل في المجموعة. خلّصوها الأول.");
+ const id=shortId(),question=FAKE_QUESTION_LIST[Math.floor(Math.random()*FAKE_QUESTION_LIST.length)];
+ await env.DB.prepare("INSERT INTO fake_rounds(id,chat_id,host_id,host_name,question,status) VALUES(?,?,?,?,?,'waiting_answer')").bind(id,String(m.chat.id),String(m.from.id),uname(m.from),question).run();
+ const dm=await api(env,"sendMessage",{chat_id:m.from.id,text:"🎭 مين المزيّف؟\nالسؤال: "+question+"\n\nجاوب في الخاص بإجابة طبيعية من عندك. إجابتك وحدها هتظهر ضمن 3 اختيارات في المجموعة."});
+ const payload=await dm.json();
+ if(!payload.ok){await env.DB.prepare("UPDATE fake_rounds SET status='cancelled' WHERE id=?").bind(id).run();return groupSend(env,m.chat.id,"مش قادر أبعتلك في الخاص. افتح البوت واضغط Start، وبعدها ابدأ الجولة تاني.");}
+ return groupSend(env,m.chat.id,"🎭 بدأت جولة «مين المزيّف؟»!\nبعتّ السؤال لـ "+uname(m.from)+" في الخاص. استنوا إجابته، وبعدها صوّتوا لاكتشاف الرد الحقيقي.");
+}
+function parseAiFakeAnswers(raw){
+ const text=String(raw||"").trim();
+ const start=text.indexOf("["),end=text.lastIndexOf("]");
+ if(start<0||end<=start)return null;
+ try{
+  const value=JSON.parse(text.slice(start,end+1));
+  if(!Array.isArray(value)||value.length<2)return null;
+  const answers=value.slice(0,2).map(x=>String(typeof x==="string"?x:x?.answer||"").trim()).filter(x=>x.length>=3&&x.length<=500);
+  return answers.length===2&&answers[0]!==answers[1]?answers:null;
+ }catch{return null;}
+}
+async function submitFakeAnswer(env,m,round,answerText){
+ if(!env.AI){await env.DB.prepare("UPDATE fake_rounds SET status='cancelled' WHERE id=?").bind(round.id).run();return send(env,m.chat.id,"الذكاء الاصطناعي مش متاح دلوقتي؛ اتلغت الجولة من غير حفظ إجابتك.");}
+ const profile=await env.DB.prepare("SELECT answer FROM fake_style_samples WHERE user_id=? ORDER BY id DESC LIMIT 5").bind(String(m.from.id)).all();
+ const style=profile.results?.length?profile.results.map((x,i)=>(i+1)+". "+x.answer).join("\n"):"لا توجد أمثلة أسلوب محفوظة بموافقة اللاعب.";
+ const prompt="اكتب إجابتين بديلتين مضللتين للسؤال التالي، قريبتين من أسلوب صاحب الإجابة الحقيقية لكن ليستا نسخًا منها. لا تغيّر الموضوع ولا تذكر أنها مزيفة. لا تستنتج معلومات شخصية غير موجودة. أخرج JSON array فقط من عنصرين نصيين.\nالسؤال: "+round.question+"\nالإجابة الحقيقية: "+answerText+"\nأمثلة أسلوب وافق اللاعب على حفظها (إن وجدت):\n"+style;
+ let fakes;
+ try{const result=await env.AI.run(AI_MODEL,{messages:[{role:"system",content:"أنت مولّد خيارات للعبة اجتماعية. لا تكتب سوى JSON صالح."},{role:"user",content:prompt}],max_tokens:220,temperature:0.85});fakes=parseAiFakeAnswers(result?.response||result?.output_text);}catch(error){console.error("Fake game AI failed",error);}
+ if(!fakes){await env.DB.prepare("UPDATE fake_rounds SET status='cancelled' WHERE id=?").bind(round.id).run();return send(env,m.chat.id,"ملحقتش أجهز الاختيارات المضللة بسبب مشكلة في الذكاء الاصطناعي. اتلغت الجولة، وإجابتك مش هتظهر.");}
+ const options=[{text:answerText,real:true},{text:fakes[0],real:false},{text:fakes[1],real:false}];
+ for(let i=options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]];}
+ options.forEach((o,i)=>o.index=i);
+ await env.DB.prepare("UPDATE fake_rounds SET real_answer=?,options_json=?,status='voting' WHERE id=? AND status='waiting_answer'").bind(answerText,JSON.stringify(options),round.id).run();
+ await send(env,m.chat.id,"🎭 مين المزيّف؟\nالسؤال: "+round.question+"\n\nاختار الإجابة الحقيقية من بين الثلاثة:",options.map(o=>[{text:String.fromCharCode(65+o.index)+". "+o.text.slice(0,45),callback_data:"fakevote:"+round.id+":"+o.index}]).concat([[{text:"🏁 كشف الإجابة",callback_data:"fakeclose:"+round.id}]]));
+ await send(env,m.chat.id,"وصلت الإجابة للمجموعة. التصويت مفتوح لحد ما صاحب الجولة يكشف النتيجة.",[]);
+ return send(env,m.from.id,"هل تسمح بحفظ إجابتك كنموذج لأسلوبك في الجولات القادمة؟ الحفظ اختياري، وتقدر ترفض من غير أي تأثير على اللعبة.",[[{text:"أوافق على الحفظ",callback_data:"fakeconsent:yes:"+round.id},{text:"لا، بدون حفظ",callback_data:"fakeconsent:no:"+round.id}]]);
+}
+async function handleFakePrivateMessage(env,m){
+ if(m.chat.type!=="private"||!m.text||String(m.text).startsWith("/"))return false;
+ await ensureGroupFeaturesSchema(env);
+ const round=await env.DB.prepare("SELECT * FROM fake_rounds WHERE host_id=? AND status='waiting_answer' AND created_at>=datetime('now','-15 minutes') ORDER BY created_at DESC LIMIT 1").bind(String(m.from.id)).first();
+ if(!round)return false;
+ const answerText=String(m.text).trim().slice(0,500);
+ if(answerText.length<3)return send(env,m.chat.id,"اكتب إجابة أطول شوية (3 أحرف على الأقل)."),true;
+ await submitFakeAnswer(env,m,round,answerText);
+ return true;
+}
+async function handleGroupFeatures(env,m){
+ const raw=String(m.text||"").trim();
+ const cmd=parseGroupMemoryCommand(raw);
+ if(!cmd)return false;
+ if(cmd.type==="fake_start"){await startFakeRound(env,m);return true;}
+ if(cmd.type==="fake_close"){
+  await ensureGroupFeaturesSchema(env);
+  const round=await env.DB.prepare("SELECT id FROM fake_rounds WHERE chat_id=? AND status='voting' ORDER BY created_at DESC LIMIT 1").bind(String(m.chat.id)).first();
+  if(!round)return groupSend(env,m.chat.id,"مفيش جولة تصويت مفتوحة دلوقتي.");
+  await closeFakeRound(env,m,round.id);
+  return true;
+ }
+ await handleMemoryCommand(env,m,cmd);
+ return true;
+}
+async function closeFakeRound(env,m,id,callbackQuery){
+ await ensureGroupFeaturesSchema(env);
+ const round=await env.DB.prepare("SELECT * FROM fake_rounds WHERE id=? AND chat_id=? AND status='voting'").bind(id,String(m.chat.id)).first();
+ if(!round)return callbackQuery?answer(env,callbackQuery.id,"الجولة انتهت بالفعل."):groupSend(env,m.chat.id,"الجولة انتهت بالفعل.");
+ if(String(m.from.id)!==String(round.host_id))return callbackQuery?answer(env,callbackQuery.id,"صاحب الجولة فقط يقدر يكشف النتيجة."):groupSend(env,m.chat.id,"صاحب الجولة فقط يقدر يكشف النتيجة.");
+ const options=JSON.parse(round.options_json||"[]");
+ const votes=await env.DB.prepare("SELECT choice,COUNT(*) AS total FROM fake_votes WHERE round_id=? GROUP BY choice").bind(id).all();
+ const counts=Object.fromEntries((votes.results||[]).map(v=>[v.choice,v.total]));
+ const real=options.find(o=>o.real);
+ const lines=options.map(o=>(o.real?"✅ ":"▫️ ")+String.fromCharCode(65+o.index)+". "+o.text+" — "+(counts[o.index]||0)+" صوت").join("\n");
+ await env.DB.prepare("UPDATE fake_rounds SET status='revealed' WHERE id=? AND status='voting'").bind(id).run();
+ await api(env,"editMessageText",{chat_id:m.chat.id,message_id:Number(round.message_id),text:"🎭 النتيجة — مين المزيّف؟\nالسؤال: "+round.question+"\n\n"+lines+"\n\nالإجابة الحقيقية: "+(real?.text||round.real_answer)+"\nصاحب الإجابة: "+round.host_name,reply_markup:{inline_keyboard:[]}});
+ return callbackQuery?answer(env,callbackQuery.id,"تم كشف الإجابة."):undefined;
+}
+async function handleFakeCallback(env,q,act,parts){
+ await ensureGroupFeaturesSchema(env);
+ if(act==="fakeconsent"){
+  const choice=parts[1],id=parts[2];
+  const round=await env.DB.prepare("SELECT host_id,real_answer FROM fake_rounds WHERE id=?").bind(id).first();
+  if(!round||String(round.host_id)!==String(q.from.id))return answer(env,q.id,"الموافقة دي مش مرتبطة بجولتك.");
+  if(choice==="yes"){
+   await env.DB.prepare("INSERT INTO fake_style_optins(user_id,enabled) VALUES(?,1) ON CONFLICT(user_id) DO UPDATE SET enabled=1,updated_at=CURRENT_TIMESTAMP").bind(String(q.from.id)).run();
+   await env.DB.prepare("INSERT INTO fake_style_samples(user_id,answer) VALUES(?,?)").bind(String(q.from.id),String(round.real_answer||"").slice(0,500)).run();
+   await env.DB.prepare("DELETE FROM fake_style_samples WHERE user_id=? AND id NOT IN (SELECT id FROM fake_style_samples WHERE user_id=? ORDER BY id DESC LIMIT 10)").bind(String(q.from.id),String(q.from.id)).run();
+   return answer(env,q.id,"تم حفظ موافقتك وإجابتك كنموذج أسلوب للجولات القادمة.");
+  }
+  await env.DB.prepare("DELETE FROM fake_style_optins WHERE user_id=?").bind(String(q.from.id)).run();
+  await env.DB.prepare("DELETE FROM fake_style_samples WHERE user_id=?").bind(String(q.from.id)).run();
+  return answer(env,q.id,"تمام، لن أحفظ إجابتك كنموذج أسلوب.");
+ }
+ const id=parts[1],choice=Number(parts[2]);
+ const round=await env.DB.prepare("SELECT * FROM fake_rounds WHERE id=? AND status='voting'").bind(id).first();
+ if(!round)return answer(env,q.id,"التصويت انتهى.");
+ if(String(q.from.id)===String(round.host_id))return answer(env,q.id,"صاحب الإجابة ما يصوّتش في جولته.");
+ if(!Number.isInteger(choice)||choice<0||choice>2)return answer(env,q.id,"اختيار غير صالح.");
+ const exists=await env.DB.prepare("SELECT 1 AS yes FROM fake_votes WHERE round_id=? AND user_id=?").bind(id,String(q.from.id)).first();
+ if(exists)return answer(env,q.id,"صوتك اتسجل بالفعل.");
+ await env.DB.prepare("INSERT OR IGNORE INTO fake_votes(round_id,user_id,choice) VALUES(?,?,?)").bind(id,String(q.from.id),choice).run();
+ return answer(env,q.id,"اتسجل صوتك. استنى كشف النتيجة 🙂");
+}
+
 async function ensureAiSchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_training(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,answer TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_history(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL,user_id TEXT NOT NULL,role TEXT NOT NULL,content TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
@@ -551,6 +721,7 @@ async function callback(env,q){
  await ensurePrivateChallengeSchema(env);
  const parts=String(q.data||"").split(":"),act=parts[0],key=parts[1];
  if(["pmcat","pmmenu","pmstats","pmtest","pmlist","pmdelete"].includes(act))return handlePenaltyMediaCallback(env,q,act,key);
+ if(["fakevote","fakeclose","fakeconsent"].includes(act))return handleFakeCallback(env,q,act,parts);
  if(act==="menu"){await answer(env,q.id,"");if(key==="home"&&q.message.photo){return api(env,"editMessageCaption",{chat_id:q.message.chat.id,message_id:q.message.message_id,caption:"🎮 ساحة ألعاب الديكتاتور\nاختار طريقة اللعب:",reply_markup:{inline_keyboard:[[{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],[{text:"👥 اللعب ضد صديق",callback_data:"menu:group"}],[{text:"📖 شرح الألعاب",callback_data:"help:games"}]]}});}return showCategory(env,q,key);}
  if(act==="help"&&key==="games"){await answer(env,q.id,"");return sendGamesHelp(env,q.message.chat.id,q.message.message_id);}
  if(act==="rank"){
@@ -746,6 +917,7 @@ async function message(env,m){
   const raw=String(m.text||"").trim();
   await ensurePrivateChallengeSchema(env);
   await env.DB.prepare("INSERT INTO bot_users(user_id,username,first_name,last_name) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name,last_name=excluded.last_name,updated_at=CURRENT_TIMESTAMP").bind(String(m.from.id),String(m.from.username||"").replace(/^@/,"").toLowerCase()||null,m.from.first_name||"",m.from.last_name||"").run();
+  if(await handleFakePrivateMessage(env,m))return;
   const draft=await env.DB.prepare("SELECT game_type FROM private_invite_drafts WHERE user_id=?").bind(String(m.from.id)).first();
   if(draft&&raw.startsWith("@"))return sendPrivateInvite(env,m,raw,draft.game_type);
   const fullText=normalizeArabic(raw);
@@ -763,6 +935,7 @@ async function message(env,m){
   return;
  }
  await env.DB.prepare("INSERT INTO groups(chat_id,title) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title").bind(String(m.chat.id),m.chat.title||"").run();
+ if(await handleGroupFeatures(env,m))return;
  let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=normalizeArabic(t);
  if(["العب","يلا نلعب","تعال نلعب","ابدأ اللعب","العاب","الالعاب","games","play"].includes(t))return menu(env,m.chat.id);
  const known=getKnownReply(t);if(known)return send(env,m.chat.id,known,[],m.message_id);

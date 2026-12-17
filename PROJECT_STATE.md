@@ -73,3 +73,11 @@
 - A player's legal token cells become tappable after rolling; existing Ludo movement, capture, safe-square, turn, and win rules remain in the existing game engine.
 - This is a board-rendering change only; existing Ludo availability remains unchanged (private friend matches and existing lobby flow). No Mini App, external page, or image reload is introduced.
 - Automated tests cover board dimensions/button count, dice placement, and legal current-player token controls.
+
+
+## Group social features — approved implementation
+- Added «مين المزيّف؟» as an in-group round: a group command starts a round, the host receives a question in private, submits an answer privately, and Workers AI generates two distractor answers. The group votes with inline buttons; the host alone reveals the result. One vote per member; the host cannot vote.
+- Optional style learning is opt-in only. The bot asks the player after answering; only answers explicitly approved are retained (maximum 10 samples per player). No group chat history is read for style learning.
+- Added a manual group memory archive: reply to a member's text/photo/video/document/animation with `/save`; use `/memories`, `/memory_search <word>`, `/memory_month`, and `/memory_delete <id>`. Each memory is isolated by chat ID. Only the original author or the member who saved it may delete it.
+- Feature tables are created lazily in the existing D1 database; no migration reset, new paid service, Mini App, or automatic message collection.
+- Automated tests cover command parsing and randomized fake-option integrity. Telegram live testing and Cloudflare deployment are not claimed.

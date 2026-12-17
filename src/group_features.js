@@ -1,0 +1,41 @@
+export const FAKE_QUESTIONS = [
+  "إيه أكتر موقف بسيط ممكن يغيّر يومك للأحسن؟",
+  "لو تقدر تسافر يوم واحد لأي مكان، هتروح فين وليه؟",
+  "إيه الحاجة اللي الناس غالبًا بتفهمها عنك غلط؟",
+  "لو يومك اتحوّل لفيلم، هيكون اسمه إيه؟",
+  "إيه قرار صغير أخدته وفرق معاك؟",
+  "إيه أكتر حاجة بتضحكك حتى لو مزاجك مش أحسن حاجة؟",
+  "لو عندك ساعة فاضية من غير موبايل، هتعمل إيه؟",
+  "إيه صفة بتقدّرها جدًا في أصحابك؟"
+];
+
+export function pickFakeQuestion(random = Math.random) {
+  return FAKE_QUESTIONS[Math.floor(random() * FAKE_QUESTIONS.length)];
+}
+
+export function shuffleFakeOptions(realAnswer, fakeAnswers, random = Math.random) {
+  const options = [
+    { text: String(realAnswer || "").trim(), real: true },
+    ...fakeAnswers.slice(0, 2).map(text => ({ text: String(text || "").trim(), real: false }))
+  ];
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+  return options.map((option, index) => ({ ...option, index }));
+}
+
+export function parseGroupMemoryCommand(value) {
+  const raw = String(value || "").trim();
+  const text = raw.replace(/@[^\\s]+$/, "").trim();
+  if (/^\\/?save(?:\\s|$)/i.test(text) || /^\\/?حفظ(?:\\s|$)/u.test(text)) return { type: "save" };
+  if (/^\\/?(?:memories|ذكريات)(?:\\s|$)/i.test(text)) return { type: "list" };
+  const search = text.match(/^\\/?(?:memory_search|بحث_الذكريات|ابحث_في_الذكريات)\\s+([\\s\\S]{1,120})$/iu);
+  if (search) return { type: "search", query: search[1].trim() };
+  const remove = text.match(/^\\/?(?:memory_delete|حذف_ذكرى)\\s+#?(\\d+)$/iu);
+  if (remove) return { type: "delete", id: Number(remove[1]) };
+  if (/^\\/?(?:memory_month|ملخص_الذكريات)$/iu.test(text)) return { type: "month" };
+  if (/^\\/?(?:مين_المزيف|مين المزيف|fake)$/iu.test(text)) return { type: "fake_start" };
+  if (/^\\/?(?:كشف_المزيف|كشف المزيف)$/iu.test(text)) return { type: "fake_close" };
+  return null;
+}
