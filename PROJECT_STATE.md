@@ -14,15 +14,18 @@
 - `/العب`, `/play`, `العب`, `يلا نلعب`, and `العاب` open the play menu.
 - The menu contains: play against Dictator, play against a friend, and game explanations.
 - Playing against Dictator starts a supported game with the bot's computer player.
-- Friend challenges are created in a group by replying to the target player's message with the game name. The target can accept or decline.
-- Finished games keep the replay and exit buttons. Result stickers are optional and configured by the bot owner using `ملصق فوز`, `ملصق خسارة`, and `ملصق تعادل` while replying to a sticker or sending a sticker with that caption. Sticker file IDs are stored in D1.
-- The game board, controls, turns, results, replay, and exit stay in Telegram messages and inline keyboards.
-- Private-chat friend challenges show a prompt to use a Telegram group.
+- Group friend challenges are created by replying to the target player's message with the game name. The target can accept or decline.
+- Private friend challenges: choose a game, enter `@username`, and the bot sends the registered friend an accept/decline invitation. Each player receives a separate private board; moves, turns, and results are synchronized through the `game_views` table.
+- A friend must send `/start` after this feature is active so the bot can register their Telegram user ID and username before it can message them.
+- Every current catalog game is available for private friend matches, including Ludo, plus private hide-and-seek. Dominoes is not in the active catalog.
+- In a group, a player can have only one active game in that same group. The same player may still play in another group.
+- Active games show a participant-only cancel button. On cancellation or completion, the bot deletes the old board messages where Telegram permits it; if deletion fails, it removes the inline buttons. A separate result message and optional result sticker remain.
+- The game board, controls, turns, and results stay in ordinary Telegram messages and inline keyboards.
 
 ## Existing game engines
-- Chess, XO, Connect Four, Checkers, Dots and Boxes, Battleship, Hangman, Snakes and Ladders, Minesweeper, Mastermind, Memory, Rock Paper Scissors, Penalty Shootout, and retained Ludo/Dominoes engines. 2048 has been removed from the playable catalog.
-- Hide-and-seek is a group-only activity.
-- Ludo and Dominoes remain unavailable in new-game menus until explicitly re-enabled.
+- Active catalog: Chess, XO, Connect Four, Checkers, Dots and Boxes, Battleship, Hangman, Ludo, Minesweeper, Mastermind, Memory, Rock Paper Scissors, and Penalty Shootout. 2048 and Snakes and Ladders are not in the active catalog. The Dominoes engine remains in source/tests but is not offered in the catalog.
+- Hide-and-seek works in groups and in private friend matches.
+- Ludo is available in private friend matches; it remains unavailable in group and computer menus.
 - Preserve existing computer opponents, game persistence, invitation handling, score tracking, achievements, group/global leaderboards, and weekly standings.
 
 ## Cloudflare and database
@@ -35,8 +38,10 @@
 
 ## Verification and release
 - CI runs `npm run check` and `npm test` on pushes to feature branches.
-- Latest chat-only cleanup commit: `11f270789ea88670c170f2fe7da50935e4ff5950`.
-- Latest CI run for the cleanup series must be checked before release.
+- Latest feature work includes private friend matches, per-group active-game locks, participant-only cancellation, board cleanup, and neutral Connect Four empty cells.
+- CI run `49946915979` (run 706) passed `npm run check` and `npm test` for the Worker changes at commit `8fd3cbd623b2f6350df14151992a727547af30cb`.
+- The follow-up README documentation commit is `d9d74f007a0722dc3ab0c287f871a5f612dcb592`.
+- No Telegram live-game verification or Cloudflare deployment is claimed by this work.
 - No Telegram live-game verification is claimed unless tested in a real group.
 - Telegram Bot API cannot trigger device vibration in ordinary chats; use native Telegram message/alert behavior only, without promising forced haptics.
 - Chess now highlights legal destination squares after selecting a piece, marks the selected square, and lets the player switch or cancel selection without losing the turn.
@@ -56,6 +61,6 @@
 ## Penalty video library
 - Private owner-only Telegram command `/penaltymedia` opens a category manager for goalkeeper saves (left/center/right) and goals (left/center/right).
 - The owner selects a category, then sends multiple Telegram videos; the bot stores Telegram `file_id` values in D1, not video binaries in the repository.
-- On each completed penalty, the bot randomly sends a video from the matching outcome/direction category. Empty categories simply produce no extra video.
+- On each completed penalty, the bot randomly sends a video from the matching outcome/direction category, waits 9 seconds, removes the clip, and restores the board. Empty categories simply produce no extra video.
 - The owner can view category counts, test a random clip, list the latest clips, delete individual clips, and stop the upload session with `إنهاء`.
 - Video tables are created lazily in the existing D1 database; no migration reset or static assets are required.
