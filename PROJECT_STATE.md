@@ -83,3 +83,11 @@
 - Automated tests cover command parsing and randomized fake-option integrity. Telegram live testing and Cloudflare deployment are not claimed.
 
 - Added `/memory_quiz` («مين قال كده؟») with three possible authors and one answer per member, plus `/memory_today` for memories saved on this calendar day in previous years.
+
+
+## Group memory display enhancement — approved
+- Group memory entries retain the original Telegram message timestamp separately from the archive save timestamp, plus the saver display name.
+- /memories, /memory_search, /memory_today, and /memory_month display the saved text/media note, original author, saver, message date, and save date/time.
+- /memory_today filters entries saved on the current date; /memory_month lists entries saved since the start of the current month.
+- Existing D1 tables are upgraded lazily by adding only the two missing columns; no reset or deletion. Legacy rows use their existing save timestamp as the best available message-date fallback and show an unknown saver name when the historical display name was not stored.
+- Automated formatter coverage added. Live Telegram verification and Cloudflare deployment are not claimed.
