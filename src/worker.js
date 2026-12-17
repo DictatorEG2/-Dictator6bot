@@ -476,6 +476,26 @@ async function handleReminderDraftMessage(env,m){
  if(draft.stage==="choice"||draft.stage==="confirm")return false;
  return false;
 }
+
+ async function deliverDuePrivateReminders(env){
+  await ensurePrivateReminderSchema(env);
+  const now=Date.now();
+  const due=await env.DB.prepare("SELECT id,user_id,created_by_name,text_content FROM private_reminders WHERE status='pending' AND due_at<=? ORDER BY due_at ASC LIMIT 40").bind(now).all();
+  for(const reminder of due.results||[]){
+   const claimed=await env.DB.prepare("UPDATE private_reminders SET status='sending' WHERE id=? AND status='pending' AND due_at<=?").bind(reminder.id,now).run();
+   if(!claimed.meta?.changes)continue;
+   try{
+    const response=await api(env,"sendMessage",{chat_id:reminder.user_id,text:"⏰ تذكيرك
+👤 "+reminder.created_by_name+"، ده التذكير اللي طلبته:
+
+«"+String(reminder.text_content||"").slice(0,2800)+"»"});
+    const payload=await response.json();
+    if(payload.ok)await env.DB.prepare("UPDATE private_reminders SET status='sent',sent_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'").bind(reminder.id).run();
+    else{console.error("Private reminder delivery failed:",payload.description||payload.error_code);await env.DB.prepare("UPDATE private_reminders SET status='pending' WHERE id=? AND status='sending'").bind(reminder.id).run();}
+   }catch(error){console.error("Private reminder delivery exception:",error);await env.DB.prepare("UPDATE private_reminders SET status='pending' WHERE id=? AND status='sending'").bind(reminder.id).run();}
+  }
+ }
+
 async function deliverDueReminders(env){
  await ensureReminderSchema(env);
  const now=Date.now();
@@ -497,6 +517,133 @@ async function deliverDueReminders(env){
    await env.DB.prepare("UPDATE group_reminders SET status='pending' WHERE id=? AND status='sending'").bind(reminder.id).run();
   }
  }
+}
+
+
+// Private reminders are independent of group reminders and are delivered to the user's DM.
+async function ensurePrivateReminderSchema(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS private_reminders(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id TEXT NOT NULL,created_by_name TEXT NOT NULL,text_content TEXT NOT NULL,due_at INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,sent_at TEXT)").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_private_reminders_due ON private_reminders(status,due_at)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS private_reminder_drafts(user_id TEXT PRIMARY KEY,text_content TEXT,amount INTEGER,due_at INTEGER,stage TEXT NOT NULL,bot_message_ids TEXT NOT NULL DEFAULT '[]',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
+async function privateReminderStep(env,userId,text,keyboard){
+ const response=await send(env,userId,text,keyboard||[]);
+ const payload=await response.json().catch(()=>({ok:false}));
+ if(!payload.ok){console.error("Private reminder prompt failed:",payload.description||payload.error_code);return null;}
+ const id=payload.result?.message_id;
+ if(id){
+  const draft=await env.DB.prepare("SELECT bot_message_ids FROM private_reminder_drafts WHERE user_id=?").bind(String(userId)).first();
+  let ids=[];try{ids=JSON.parse(draft?.bot_message_ids||"[]");}catch{}
+  if(!ids.includes(Number(id)))ids.push(Number(id));
+  await env.DB.prepare("UPDATE private_reminder_drafts SET bot_message_ids=? WHERE user_id=?").bind(JSON.stringify(ids),String(userId)).run();
+ }
+ return id;
+}
+async function startPrivateReminder(env,m){
+ await ensurePrivateReminderSchema(env);
+ await env.DB.prepare("INSERT INTO private_reminder_drafts(user_id,stage) VALUES(?,'text') ON CONFLICT(user_id) DO UPDATE SET text_content=NULL,amount=NULL,due_at=NULL,stage='text',bot_message_ids='[]',created_at=CURRENT_TIMESTAMP").bind(String(m.from.id)).run();
+ return privateReminderStep(env,m.from.id,"⏰ اكتب نص التذكير الذي تريد أن أرسله لك في الخاص لاحقًا.",[[{text:"إلغاء",callback_data:"prcancel"}]]);
+}
+async function preparePrivateReminderConfirmation(env,q,dueAt,label){
+ const userId=String(q.from.id);
+ const result=await env.DB.prepare("UPDATE private_reminder_drafts SET due_at=?,stage='confirm' WHERE user_id=? AND created_at>=datetime('now','-30 minutes')").bind(dueAt,userId).run();
+ if(!result.meta?.changes)return answer(env,q.id,"انتهت جلسة التذكير. ابدأ من جديد باستخدام /remind.");
+ await answer(env,q.id,"تم اختيار الموعد");
+ const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"medium",timeStyle:"short"}).format(new Date(dueAt));
+ return edit(env,userId,q.message.message_id,{text:"⏰ تأكيد التذكير
+الموعد: "+label+"
+التاريخ: "+when+" بتوقيت القاهرة
+
+هل أحفظه وأرسله لك في الخاص؟",keyboard:[[{text:"✅ تأكيد وحفظ",callback_data:"prconfirm"},{text:"❌ إلغاء",callback_data:"prcancel"}]]});
+}
+async function handlePrivateReminderCallback(env,q,act,key){
+ await ensurePrivateReminderSchema(env);
+ const userId=String(q.from.id);
+ if(act==="prcancel"){
+  await env.DB.prepare("DELETE FROM private_reminder_drafts WHERE user_id=?").bind(userId).run();
+  return answer(env,q.id,"تم إلغاء إعداد التذكير.");
+ }
+ if(act==="prquick"){
+  const seconds=Number(key);
+  if(![60,600,3600,86400,604800,2592000].includes(seconds))return answer(env,q.id,"مدة غير صالحة.");
+  const draft=await env.DB.prepare("SELECT 1 AS yes FROM private_reminder_drafts WHERE user_id=? AND stage='choice' AND created_at>=datetime('now','-30 minutes')").bind(userId).first();
+  if(!draft)return answer(env,q.id,"ابدأ من جديد باستخدام /remind.");
+  const labels={60:"بعد دقيقة",600:"بعد 10 دقائق",3600:"بعد ساعة",86400:"بعد يوم",604800:"بعد أسبوع",2592000:"بعد شهر"};
+  return preparePrivateReminderConfirmation(env,q,Date.now()+seconds*1000,labels[seconds]);
+ }
+ if(act==="prcustom"){
+  const result=await env.DB.prepare("UPDATE private_reminder_drafts SET stage='number' WHERE user_id=? AND stage='choice'").bind(userId).run();
+  if(!result.meta?.changes)return answer(env,q.id,"ابدأ إعداد التذكير من جديد.");
+  await answer(env,q.id,"");
+  return edit(env,userId,q.message.message_id,{text:"✍️ اكتب رقم المدة، مثل 1 أو 12. الحد الأقصى 100000.",keyboard:[[{text:"إلغاء",callback_data:"prcancel"}]]});
+ }
+ if(act==="prunit"){
+  const units={minute:"دقيقة",hour:"ساعة",day:"يوم",week:"أسبوع",month:"شهر"};
+  if(!units[key])return answer(env,q.id,"وحدة زمنية غير صالحة.");
+  const draft=await env.DB.prepare("SELECT amount FROM private_reminder_drafts WHERE user_id=? AND stage='unit' AND created_at>=datetime('now','-30 minutes')").bind(userId).first();
+  if(!draft)return answer(env,q.id,"ابدأ إعداد التذكير من جديد.");
+  const dueAt=reminderDueAt(Date.now(),Number(draft.amount),key);
+  if(!dueAt)return answer(env,q.id,"المدة غير صالحة.");
+  return preparePrivateReminderConfirmation(env,q,dueAt,"بعد "+draft.amount+" "+units[key]);
+ }
+ if(act==="prconfirm"){
+  const draft=await env.DB.prepare("SELECT * FROM private_reminder_drafts WHERE user_id=? AND stage='confirm' AND due_at>? AND created_at>=datetime('now','-30 minutes')").bind(userId,Date.now()).first();
+  if(!draft)return answer(env,q.id,"انتهت جلسة التذكير أو الموعد غير صالح. ابدأ من جديد.");
+  await env.DB.prepare("INSERT INTO private_reminders(user_id,created_by_name,text_content,due_at) VALUES(?,?,?,?)").bind(userId,uname(q.from),draft.text_content,draft.due_at).run();
+  let ids=[];try{ids=JSON.parse(draft.bot_message_ids||"[]");}catch{}ids.push(Number(q.message.message_id));
+  await env.DB.prepare("DELETE FROM private_reminder_drafts WHERE user_id=?").bind(userId).run();
+  await answer(env,q.id,"تم حفظ التذكير.");
+  for(const id of [...new Set(ids.filter(Number.isFinite))])try{await api(env,"deleteMessage",{chat_id:userId,message_id:id});}catch(error){console.error("Private reminder cleanup failed:",error);}
+  return;
+ }
+ if(act==="prcancelid"){
+  const id=Number(key);
+  if(!Number.isInteger(id)||id<1)return answer(env,q.id,"رقم تذكير غير صالح.");
+  const result=await env.DB.prepare("UPDATE private_reminders SET status='cancelled' WHERE id=? AND user_id=? AND status='pending'").bind(id,userId).run();
+  return answer(env,q.id,result.meta?.changes?"تم إلغاء التذكير.":"التذكير غير موجود.");
+ }
+ return answer(env,q.id,"اختيار غير معروف.");
+}
+async function handlePrivateReminderDraftMessage(env,m){
+ await ensurePrivateReminderSchema(env);
+ const userId=String(m.from.id);
+ const draft=await env.DB.prepare("SELECT stage FROM private_reminder_drafts WHERE user_id=? AND created_at>=datetime('now','-30 minutes')").bind(userId).first();
+ if(!draft)return false;
+ const raw=String(m.text||"").trim();
+ if(draft.stage==="text"){
+  if(!raw){await privateReminderStep(env,userId,"اكتب نصًا للتذكير من فضلك.");return true;}
+  await env.DB.prepare("UPDATE private_reminder_drafts SET text_content=?,stage='choice' WHERE user_id=?").bind(raw.slice(0,2500),userId).run();
+  await privateReminderStep(env,userId,"⏰ إمتى تحب أبعت لك التذكير ده في الخاص؟",[
+   [{text:"بعد دقيقة",callback_data:"prquick:60"},{text:"بعد 10 دقائق",callback_data:"prquick:600"}],
+   [{text:"بعد ساعة",callback_data:"prquick:3600"},{text:"بعد يوم",callback_data:"prquick:86400"}],
+   [{text:"بعد أسبوع",callback_data:"prquick:604800"},{text:"بعد شهر",callback_data:"prquick:2592000"}],
+   [{text:"✍️ وقت مخصص",callback_data:"prcustom"},{text:"إلغاء",callback_data:"prcancel"}]
+  ]);
+  return true;
+ }
+ if(draft.stage==="number"){
+  const amount=parseReminderAmount(raw);
+  if(!amount){await privateReminderStep(env,userId,"اكتب رقمًا صحيحًا أكبر من صفر، مثل 1 أو 12.");return true;}
+  await env.DB.prepare("UPDATE private_reminder_drafts SET amount=?,stage='unit' WHERE user_id=?").bind(amount,userId).run();
+  await privateReminderStep(env,userId,"اختار الوحدة:",[[{text:"دقيقة",callback_data:"prunit:minute"},{text:"ساعة",callback_data:"prunit:hour"}],[{text:"يوم",callback_data:"prunit:day"},{text:"أسبوع",callback_data:"prunit:week"},{text:"شهر",callback_data:"prunit:month"}],[{text:"إلغاء",callback_data:"prcancel"}]]);
+  return true;
+ }
+ if(draft.stage==="unit"){await privateReminderStep(env,userId,"اختار الوحدة من الأزرار اللي ظهرت فوق.");return true;}
+ return false;
+}
+async function showPrivateReminders(env,m){
+ await ensurePrivateReminderSchema(env);
+ const userId=String(m.from.id);
+ const rows=await env.DB.prepare("SELECT id,text_content,due_at FROM private_reminders WHERE user_id=? AND status='pending' ORDER BY due_at ASC LIMIT 10").bind(userId).all();
+ if(!rows.results?.length)return send(env,userId,"مفيش تذكيرات خاصة معلقة حاليًا.",[]);
+ const keyboard=rows.results.map(row=>[{text:"❌ إلغاء التذكير #"+row.id,callback_data:"prcancelid:"+row.id}]);
+ const body=rows.results.map(row=>{const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"short",timeStyle:"short"}).format(new Date(row.due_at));return "#"+row.id+" — "+when+"
+"+row.text_content.slice(0,120);}).join("
+
+");
+ return send(env,userId,"⏰ تذكيراتك الخاصة القادمة
+
+"+body,keyboard);
 }
 
 async function handleGroupFeatures(env,m){
@@ -996,7 +1143,8 @@ async function callback(env,q){
  if(["fakevote","fakeclose","fakeconsent"].includes(act))return handleFakeCallback(env,q,act,parts);
  if(act==="memoryquiz")return handleMemoryQuizCallback(env,q,parts[1],Number(parts[2]));
  if(act==="mem")return handleMemoryCallback(env,q,parts);
- if(["rquick","rcustom","runit","rconfirm","rcancel","rcancelid"].includes(act))return handleReminderCallback(env,q,act,key);
+ if(["prquick","prcustom","prunit","prconfirm","prcancel","prcancelid"].includes(act))return handlePrivateReminderCallback(env,q,act,key);
+  if(["rquick","rcustom","runit","rconfirm","rcancel","rcancelid"].includes(act))return handleReminderCallback(env,q,act,key);
  if(act==="menu"){await answer(env,q.id,"");if(key==="home"&&q.message.photo){return api(env,"editMessageCaption",{chat_id:q.message.chat.id,message_id:q.message.message_id,caption:"🎮 ساحة ألعاب الديكتاتور\nاختار طريقة اللعب:",reply_markup:{inline_keyboard:[[{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],[{text:"👥 اللعب ضد صديق",callback_data:"menu:group"}],[{text:"📖 شرح الألعاب",callback_data:"help:games"}]]}});}return showCategory(env,q,key);}
  if(act==="help"&&key==="games"){await answer(env,q.id,"");return sendGamesHelp(env,q.message.chat.id,q.message.message_id);}
  if(act==="rank"){
@@ -1237,7 +1385,7 @@ export default {async fetch(req,env){
  return new Response("ok");
 },
 async scheduled(controller,env,ctx){
- const task=deliverDueReminders(env);
+ const task=Promise.all([deliverDueReminders(env),deliverDuePrivateReminders(env)]);
  if(ctx?.waitUntil)ctx.waitUntil(task);
  else await task;
 }
