@@ -123,3 +123,13 @@
 - The confirmation callback now explicitly adds its edited Telegram message ID to the cleanup list, deduplicates IDs, and logs Telegram deletion failures.
 - This closes the case where the confirmation is the edited original setup prompt rather than a separately sent bot message.
 - Branch: feature/group-games-v1. Production Worker is not deployed from this change; CI verification is pending.
+
+
+## Private direct-message reminders — implementation added
+- In a private chat, `/remind` (or `تذكير`) starts a personal reminder flow: enter the reminder text, choose a quick delay or custom amount/unit, review the Cairo-local due time, and confirm.
+- Private reminders are stored separately in `private_reminders` and `private_reminder_drafts`; they do not share or alter group reminder records.
+- `/reminders` (or `التذكيرات`) lists the user's pending private reminders and provides per-reminder cancellation.
+- The existing one-minute scheduled handler now processes both group and private reminders. Delivery goes to the same user's private Telegram chat; Telegram must still allow the bot to message that user.
+- Setup prompts are tracked and deleted after confirmation where Telegram permits. Existing group reminder behavior and data remain unchanged.
+- Implementation commit: `8231fa2c26adb77249ee5c5a2987a5946cd4350d`; follow-up string/routing fix commit: `8231fa2c26adb77249ee5c5a2987a5946cd4350d`.
+- Automated CI verification and live Telegram testing are pending. No Cloudflare deployment is claimed.
