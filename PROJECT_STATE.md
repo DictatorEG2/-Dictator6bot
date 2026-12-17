@@ -18,7 +18,8 @@
 - Private friend challenges: choose a game, enter `@username`, and the bot sends the registered friend an accept/decline invitation. Each player receives a separate private board; moves, turns, and results are synchronized through the `game_views` table.
 - A friend must send `/start` after this feature is active so the bot can register their Telegram user ID and username before it can message them.
 - Every current catalog game is available for private friend matches, including Ludo, plus private hide-and-seek. Dominoes is not in the active catalog.
-- In a group, a player can have only one active game in that same group. The same player may still play in another group.
+- If a player tries to start another game while already playing, the bot shows a prompt with **End current game** or **Continue current game**. Ending cancels and cleans up the active board(s), then the player can choose the new game again; continuing leaves the current match untouched. This prompt is used for computer/solo games, group challenges, private friend challenges, and replay attempts where an active game is detected.
+- Active-game detection remains scoped to the same group for group games; playing in another group is still allowed.
 - Active games show a participant-only cancel button. On cancellation or completion, the bot deletes the old board messages where Telegram permits it; if deletion fails, it removes the inline buttons. A separate result message and optional result sticker remain.
 - The game board, controls, turns, and results stay in ordinary Telegram messages and inline keyboards.
 
