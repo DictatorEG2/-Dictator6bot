@@ -183,10 +183,10 @@ async function handleMemoryCommand(env,m,cmd){
  if(cmd.type==="list"||cmd.type==="search"||cmd.type==="month"||cmd.type==="today"){
   let rows;
   const columns="id,author_name,saved_by_name,text_content,media_type,media_file_id,created_at,message_date";
-  if(cmd.type==="search")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND (text_content LIKE ? OR author_name LIKE ? OR saved_by_name LIKE ?) ORDER BY id DESC undefined").bind(String(m.chat.id),"%"+cmd.query+"%","%"+cmd.query+"%","%"+cmd.query+"%").all();
-  else if(cmd.type==="month")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND date(created_at)>=date('now','start of month') ORDER BY created_at DESC,id DESC undefined").bind(String(m.chat.id)).all();
-  else if(cmd.type==="today")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND date(created_at)=date('now') ORDER BY created_at DESC,id DESC undefined").bind(String(m.chat.id)).all();
-  else rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? ORDER BY id DESC undefined").bind(String(m.chat.id)).all();
+  if(cmd.type==="search")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND (text_content LIKE ? OR author_name LIKE ? OR saved_by_name LIKE ?) ORDER BY id DESC LIMIT 6").bind(String(m.chat.id),"%"+cmd.query+"%","%"+cmd.query+"%","%"+cmd.query+"%").all();
+  else if(cmd.type==="month")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND date(created_at)>=date('now','start of month') ORDER BY created_at DESC,id DESC LIMIT 6").bind(String(m.chat.id)).all();
+  else if(cmd.type==="today")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND date(created_at)=date('now') ORDER BY created_at DESC,id DESC LIMIT 20").bind(String(m.chat.id)).all();
+  else rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? ORDER BY id DESC LIMIT 6").bind(String(m.chat.id)).all();
   const items=rows.results||[];
   const heading=cmd.type==="search"?"🔎 نتائج البحث":cmd.type==="month"?"🗓 ذكريات الشهر":cmd.type==="today"?"📅 ذكريات اليوم":"📚 محفوظات المجموعة";
   const body=items.map(formatGroupMemory).join("\n\n")||"مفيش ذكريات محفوظة في الفترة دي.";
@@ -319,7 +319,7 @@ async function handleFakeCallback(env,q,act,parts){
   if(choice==="yes"){
    await env.DB.prepare("INSERT INTO fake_style_optins(user_id,enabled) VALUES(?,1) ON CONFLICT(user_id) DO UPDATE SET enabled=1,updated_at=CURRENT_TIMESTAMP").bind(String(q.from.id)).run();
    await env.DB.prepare("INSERT INTO fake_style_samples(user_id,answer) VALUES(?,?)").bind(String(q.from.id),String(round.real_answer||"").slice(0,500)).run();
-   await env.DB.prepare("DELETE FROM fake_style_samples WHERE user_id=? AND id NOT IN (SELECT id FROM fake_style_samples WHERE user_id=? ORDER BY id DESC undefined)").bind(String(q.from.id),String(q.from.id)).run();
+   await env.DB.prepare("DELETE FROM fake_style_samples WHERE user_id=? AND id NOT IN (SELECT id FROM fake_style_samples WHERE user_id=? ORDER BY id DESC LIMIT 10)").bind(String(q.from.id),String(q.from.id)).run();
    return answer(env,q.id,"تم حفظ موافقتك وإجابتك كنموذج أسلوب للجولات القادمة.");
   }
   await env.DB.prepare("DELETE FROM fake_style_optins WHERE user_id=?").bind(String(q.from.id)).run();
@@ -488,7 +488,7 @@ async function handlePenaltyMediaCallback(env,q,act,key){
  }
  if(act==="pmlist"){
   if(!PENALTY_MEDIA_CATEGORIES[key])return answer(env,q.id,"تصنيف غير صالح.");
-  const rows=await env.DB.prepare("SELECT id FROM penalty_media WHERE category=? ORDER BY id DESC undefined").bind(key).all();
+  const rows=await env.DB.prepare("SELECT id FROM penalty_media WHERE category=? ORDER BY id DESC LIMIT 10").bind(key).all();
   const buttons=(rows.results||[]).map((r,i)=>[{text:"🗑 حذف الفيديو #"+r.id,callback_data:"pmdelete:"+r.id}]);
   await answer(env,q.id,"آخر الفيديوهات");
   return send(env,q.message.chat.id,"🗂 آخر 10 فيديوهات في "+PENALTY_MEDIA_CATEGORIES[key]+"\nاختر فيديو لحذفه:",[...buttons,[{text:"↩️ رجوع للتصنيف",callback_data:"pmcat:"+key}]]);
@@ -536,7 +536,7 @@ async function answerWithAi(env,m,prompt){
  await ensureAiSchema(env);
  const chatId=String(m.chat.id),userId=String(m.from.id);
  const [training,history,setting]=await Promise.all([
-  env.DB.prepare("SELECT question,answer FROM ai_training ORDER BY id DESC undefined").all(),
+  env.DB.prepare("SELECT question,answer FROM ai_training ORDER BY id DESC LIMIT 10").all(),
   env.DB.prepare("SELECT role,content FROM ai_history WHERE chat_id=? AND user_id=? ORDER BY id DESC LIMIT 8").bind(chatId,userId).all(),
   env.DB.prepare("SELECT value FROM ai_settings WHERE key='persona_extra'").first()
  ]);
@@ -699,7 +699,7 @@ async function showCategory(env,q,key){
  if(key==="rank")return edit(env,chat,msg,{text:"🏆 الترتيب والإنجازات",keyboard:[[{text:"🏅 ترتيب المجموعة",callback_data:"rank:local"}],[{text:"🌍 الترتيب العالمي",callback_data:"rank:global"}],[{text:"🎖️ إنجازاتي",callback_data:"rank:achievements"}],[{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]]});
  if(key==="weekly"){
   await ensureScoringSchema(env);
-  const week=isoWeekKey(),rows=await env.DB.prepare("SELECT user_name,points FROM weekly_scores WHERE chat_id=? AND week_key=? ORDER BY points DESC undefined").bind(String(chat),week).all();
+  const week=isoWeekKey(),rows=await env.DB.prepare("SELECT user_name,points FROM weekly_scores WHERE chat_id=? AND week_key=? ORDER BY points DESC LIMIT 10").bind(String(chat),week).all();
   const body=(rows.results||[]).map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة").join("\n")||"لا توجد نقاط في المسابقة هذا الأسبوع بعد.";
   return edit(env,chat,msg,{text:"📅 المسابقة الأسبوعية — "+week+"\n"+body,keyboard:[[{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]]});
  }
@@ -770,8 +770,8 @@ async function callback(env,q){
    await ensureScoringSchema(env);
   await answer(env,q.id,"");
   const chat=String(q.message.chat.id),user=String(q.from.id);
-  if(key==="local"){const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws,points FROM scores WHERE chat_id=? ORDER BY points DESC,wins DESC undefined").bind(chat).all();const body=(rows.results||[]).map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة | "+r.wins+" فوز").join("\n")||"لا توجد نتائج بعد.";return edit(env,chat,q.message.message_id,{text:"🏅 ترتيب المجموعة\n"+body,keyboard:[[{text:"↩️ رجوع",callback_data:"menu:rank"}]]});}
-  if(key==="global"){const rows=await env.DB.prepare("SELECT user_id,MAX(user_name) AS user_name,SUM(points) AS points,SUM(wins) AS wins FROM scores GROUP BY user_id ORDER BY points DESC,wins DESC undefined").all();const titles=["القائد الأعلى","القائد العظيم","القائد المتميز"];const body=(rows.results||[]).map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة"+(i<3?" | "+titles[i]:"")).join("\n")||"لا توجد نتائج عالمية بعد.";return edit(env,chat,q.message.message_id,{text:"🌍 الترتيب العالمي — أفضل 10\n"+body,keyboard:[[{text:"↩️ رجوع",callback_data:"menu:rank"}]]});}
+  if(key==="local"){const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws,points FROM scores WHERE chat_id=? ORDER BY points DESC,wins DESC LIMIT 10").bind(chat).all();const body=(rows.results||[]).map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة | "+r.wins+" فوز").join("\n")||"لا توجد نتائج بعد.";return edit(env,chat,q.message.message_id,{text:"🏅 ترتيب المجموعة\n"+body,keyboard:[[{text:"↩️ رجوع",callback_data:"menu:rank"}]]});}
+  if(key==="global"){const rows=await env.DB.prepare("SELECT user_id,MAX(user_name) AS user_name,SUM(points) AS points,SUM(wins) AS wins FROM scores GROUP BY user_id ORDER BY points DESC,wins DESC LIMIT 10").all();const titles=["القائد الأعلى","القائد العظيم","القائد المتميز"];const body=(rows.results||[]).map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة"+(i<3?" | "+titles[i]:"")).join("\n")||"لا توجد نتائج عالمية بعد.";return edit(env,chat,q.message.message_id,{text:"🌍 الترتيب العالمي — أفضل 10\n"+body,keyboard:[[{text:"↩️ رجوع",callback_data:"menu:rank"}]]});}
   if(key==="achievements"){const rows=await env.DB.prepare("SELECT achievement_key FROM achievements WHERE chat_id=? AND user_id=? ORDER BY unlocked_at DESC").bind(chat,user).all();const names={first_win:"أول انتصار",five_wins:"خمسة انتصارات",ten_matches:"عشرة مباريات",three_draws:"ثلاثة تعادلات"};const body=(rows.results||[]).map(r=>"🏅 "+(names[r.achievement_key]||r.achievement_key)).join("\n")||"لم تحصل على إنجازات بعد.";return edit(env,chat,q.message.message_id,{text:"🎖️ إنجازاتك\n"+body,keyboard:[[{text:"↩️ رجوع",callback_data:"menu:rank"}]]});}
  }
  if(act==="hide")return startHideRound(env,q);
@@ -989,7 +989,7 @@ async function message(env,m){
  if(["اختباء","الاختباء","لعبة الاختباء"].includes(t)){
   if(await activeGameForPlayer(env,m.chat.id,m.from.id))return send(env,m.chat.id,"أنت بالفعل داخل مباراة نشطة في هذه المجموعة. أنهِها أو ألغِها أولًا.",[],m.message_id);
   const host={id:String(m.from.id),name:uname(m.from)},state=createHideSeek(host),id=uid();state.id=id;const view=gameViewWithCancel(renderHideSeek(state),id),sent=await api(env,"sendMessage",{chat_id:m.chat.id,text:view.text,reply_markup:{inline_keyboard:view.keyboard}});const payload=await sent.json();if(payload.ok&&payload.result?.message_id)await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,String(m.chat.id),payload.result.message_id,"hide",host.id,host.name,"group","المجموعة",host.id,JSON.stringify(state)).run();return;}
- if(["ترتيب","الترتيب","leaderboard"].includes(t)){await ensureScoringSchema(env);const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws,points FROM scores WHERE chat_id=? ORDER BY points DESC,wins DESC undefined").bind(String(m.chat.id)).all();const list=rows.results||[];const body=list.length?list.map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة | 🏆 "+r.wins+" | خسائر "+r.losses+" | تعادل "+r.draws).join("\n"):"لا توجد نتائج مسجلة بعد.";return send(env,m.chat.id,"🏅 ترتيب اللاعبين\n"+body,[]);}
+ if(["ترتيب","الترتيب","leaderboard"].includes(t)){await ensureScoringSchema(env);const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws,points FROM scores WHERE chat_id=? ORDER BY points DESC,wins DESC LIMIT 10").bind(String(m.chat.id)).all();const list=rows.results||[];const body=list.length?list.map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة | 🏆 "+r.wins+" | خسائر "+r.losses+" | تعادل "+r.draws).join("\n"):"لا توجد نتائج مسجلة بعد.";return send(env,m.chat.id,"🏅 ترتيب اللاعبين\n"+body,[]);}
  const aliases={"شطرنج":"chess","الشطرنج":"chess","chess":"chess","xo":"xo","اكس او":"xo","اكس":"xo","اربعه علي التوالي":"connect4","اربعة على التوالي":"connect4","اربع كرات":"connect4","اربعة كرات":"connect4","اربعه":"connect4","اربعة":"connect4","كونكت فور":"connect4","connect four":"connect4","الداما":"checkers","داما":"checkers","checkers":"checkers","النقاط والمربعات":"dots","النقاط":"dots","dots":"dots","معركة السفن":"battleship","السفن":"battleship","حرب السفن":"battleship","battleship":"battleship","تخمين الكلمات":"word","الكلمات":"word","المشنقة":"word","شنقة":"word","hangman":"word","كاسحة الالغام":"mines","كاسحه الالغام":"mines","الغام":"mines","minesweeper":"mines","فك الشفرة":"mastermind","الشفرة":"mastermind","mastermind":"mastermind","الذاكرة":"memory","ذاكرة":"memory","memory":"memory","حجر ورقة مقص":"rps","حجر ورقه مقص":"rps","حجر مقص":"rps","rock paper scissors":"rps","ضربات الجزاء":"penalties","ضربات الجزا":"penalties","ركلات الترجيح":"penalties","penalties":"penalties","penalty shootout":"penalties"};
  const gameType=Object.entries(aliases).find(([name])=>{const alias=normalizeArabic(name);return alias===t||alias.replace(/^ال/,"")===t;})?.[1];
  if(m.reply_to_message&&gameType)return invite(env,m,gameType);
