@@ -394,9 +394,9 @@ function googleCalendarUrl(text,dueAt){
  const params=new URLSearchParams({action:"TEMPLATE",text:String(text||"تذكير").slice(0,180),dates:stamp(start)+"/"+stamp(end),details:"تم إنشاء هذا الموعد من خلال Dictator6bot."});
  return "https://calendar.google.com/calendar/render?"+params.toString();
 }
-function reminderCalendarRow(text,dueAt){
+function reminderCalendarButton(text,dueAt){
  const url=googleCalendarUrl(text,dueAt);
- return url?[{text:"📅 إضافة إلى Google Calendar",url}]:[];
+ return url?{text:"📅 إضافة إلى Google Calendar",url}:null;
 }
 async function prepareReminderConfirmation(env,q,dueAt,label){
  const chatId=String(q.message.chat.id),userId=String(q.from.id);
@@ -484,7 +484,8 @@ async function handleReminderCallback(env,q,act,key){
     if(deleted?.ok===false)console.error("Reminder setup message was not deleted:",deleted.description||deleted.error_code);
    }catch(error){console.error("Reminder setup message cleanup failed:",error);}
   }
-  await send(env,chatId,"✅ تم حفظ التذكير في المجموعة.",reminderCalendarRow(draft.text_content,draft.due_at));
+  const calendarButton=reminderCalendarButton(draft.text_content,draft.due_at);
+  await send(env,chatId,"✅ تم حفظ التذكير في المجموعة.",calendarButton?[[calendarButton]]:[]);
   return;
  }
  if(act==="rcancelid"){
@@ -499,7 +500,7 @@ async function showPendingReminders(env,m){
  await ensureReminderSchema(env);
  const rows=await env.DB.prepare("SELECT id,created_by_name,text_content,due_at FROM group_reminders WHERE chat_id=? AND status='pending' ORDER BY due_at ASC LIMIT 10").bind(String(m.chat.id)).all();
  if(!rows.results?.length)return groupSend(env,m.chat.id,"مفيش تذكيرات معلقة في المجموعة.");
- const keyboard=rows.results.map(row=>[...reminderCalendarRow(row.text_content,row.due_at),{text:"❌ إلغاء التذكير #"+row.id,callback_data:"rcancelid:"+row.id}]);
+ const keyboard=rows.results.map(row=>{const calendarButton=reminderCalendarButton(row.text_content,row.due_at);return [...(calendarButton?[calendarButton]:[]),{text:"❌ إلغاء التذكير #"+row.id,callback_data:"rcancelid:"+row.id}];});
  const body=rows.results.map(row=>{const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"short",timeStyle:"short"}).format(new Date(row.due_at));return "#"+row.id+" — "+row.created_by_name+" — "+when+"\n"+row.text_content.slice(0,100);}).join("\n\n");
  return groupSend(env,m.chat.id,"⏰ التذكيرات القادمة\n\n"+body,keyboard);
 }
@@ -630,7 +631,8 @@ async function handlePrivateReminderCallback(env,q,act,key){
   await env.DB.prepare("DELETE FROM private_reminder_drafts WHERE user_id=?").bind(userId).run();
   await answer(env,q.id,"تم حفظ التذكير.");
   for(const id of [...new Set(ids.filter(Number.isFinite))])try{await api(env,"deleteMessage",{chat_id:userId,message_id:id});}catch(error){console.error("Private reminder cleanup failed:",error);}
-  await send(env,userId,"✅ تم حفظ تذكيرك الخاص.",reminderCalendarRow(draft.text_content,draft.due_at));
+  const calendarButton=reminderCalendarButton(draft.text_content,draft.due_at);
+   await send(env,userId,"✅ تم حفظ تذكيرك الخاص.",calendarButton?[[calendarButton]]:[]);
   return;
  }
  if(act==="prcancelid"){
@@ -673,7 +675,7 @@ async function showPrivateReminders(env,m){
  const userId=String(m.from.id);
  const rows=await env.DB.prepare("SELECT id,text_content,due_at FROM private_reminders WHERE user_id=? AND status='pending' ORDER BY due_at ASC LIMIT 10").bind(userId).all();
  if(!rows.results?.length)return send(env,userId,"مفيش تذكيرات خاصة معلقة حاليًا.",[]);
- const keyboard=rows.results.flatMap(row=>[[...reminderCalendarRow(row.text_content,row.due_at),{text:"❌ إلغاء التذكير #"+row.id,callback_data:"prcancelid:"+row.id}]]);
+ const keyboard=rows.results.map(row=>{const calendarButton=reminderCalendarButton(row.text_content,row.due_at);return [...(calendarButton?[calendarButton]:[]),{text:"❌ إلغاء التذكير #"+row.id,callback_data:"prcancelid:"+row.id}];});
  const body=rows.results.map(row=>{const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"short",timeStyle:"short"}).format(new Date(row.due_at));return "#"+row.id+" — "+when+"\n"+row.text_content.slice(0,120);}).join("\n\n");
  return send(env,userId,"⏰ تذكيراتك الخاصة القادمة\n\n"+body,keyboard);
 }
