@@ -331,7 +331,7 @@ test("Ludo exposes a 2–4 player lobby before starting",()=>{
  for(const type of ["ludo"]){const s=newGame(type,a,b);assert.equal(s.started,false);const v=renderGame(s);assert.ok(v.keyboard.flat().some(x=>x.callback_data==="join"));assert.ok(v.keyboard.flat().some(x=>x.callback_data==="joinbot"));assert.ok(v.keyboard.flat().some(x=>x.callback_data==="begin"));const started=activateGame(s);assert.equal(started.started,true);}
 });
 test("Ludo state supports four players with four tokens each",()=>{const s=newGame("ludo",a,b);for(const p of [{id:"3",name:"C"},{id:"4",name:"D"}]){s.players.push(p);s.tokens.push([-1,-1,-1,-1]);}assert.equal(s.tokens.length,4);assert.ok(s.tokens.every(row=>row.length===4));});
-test("Ludo board shows colored pieces and actual newline-separated player status",()=>{const s=newGame("ludo",a,b);s.tokens[0][0]=0;s.tokens[1][1]=0;const v=renderGame(s);assert.match(v.text,/🟢/);assert.match(v.text,/🔴/);assert.ok(!v.text.includes("\\\\n"));});
+test("Ludo renders a 10x10 interactive board with visible player pieces",()=>{const s=newGame("ludo",a,b);s.started=true;s.tokens[0][0]=0;s.tokens[1][1]=0;const v=renderGame(s);assert.equal(v.keyboard.length,10);assert.ok(v.keyboard.every(row=>row.length===10));assert.equal(v.keyboard.flat().length,100);assert.match(v.text,/🟢/);assert.match(v.text,/🔴/);assert.ok(!v.text.includes("\\\\n"));});
 
 
 test("Dots and Boxes renders a clear 7x7 interactive dot-and-edge board",()=>{const v=renderGame(newGame("dots",a,b));assert.equal(v.keyboard.length,7);assert.ok(v.keyboard.every(row=>row.length===7));assert.ok(v.text.includes("اضغط على الخط"));});
@@ -481,4 +481,19 @@ test("Dominoes selects a tile and then places it on the selected end",()=>{
  s=applyMove(s,"1","select:0").state;assert.equal(s.selectedTile,0);assert.equal(s.turn,0);
  assert.ok(renderGame(s).keyboard.flat().some(x=>x.callback_data==="move:place:left"));
  s=applyMove(s,"1","place:left").state;assert.deepEqual(s.chain[0],[5,2]);assert.equal(s.selectedTile,null);assert.equal(s.hands[0].length,1);
+});
+
+test("Ludo board exposes the dice and only the current player's legal tokens",()=>{
+ const s=newGame("ludo",a,b);s.started=true;s.dice=6;
+ const view=renderGame(s),buttons=view.keyboard.flat();
+ assert.equal(buttons.length,100);
+ assert.ok(buttons.some(button=>button.callback_data==="move:token:0"));
+ assert.ok(!buttons.some(button=>button.callback_data==="move:token:4"));
+ assert.ok(buttons.some(button=>button.text==="🎲6"));
+});
+test("Ludo board keeps the dice roll inside the 10x10 grid",()=>{
+ const s=newGame("ludo",a,b);s.started=true;
+ const view=renderGame(s);
+ assert.equal(view.keyboard.flat().filter(button=>button.callback_data==="move:roll").length,1);
+ assert.equal(view.keyboard.flat().length,100);
 });
