@@ -3,6 +3,8 @@ import {chooseComputerActions} from "./computer.js";
 import {Chess} from "chess.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
 import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,getKnownReply} from "./ai.js";
+import { dispatchMafiaUpdate, MafiaRoomCoordinator } from "./mafia/index.js";
+export { MafiaRoomCoordinator };
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{}),...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
@@ -548,6 +550,7 @@ async function replayGame(env,q,id){
  await edit(env,q.message.chat.id,q.message.message_id,view);return answer(env,q.id,"بدأت جولة جديدة دون إعادة احتساب نتيجة المباراة السابقة.");
 }
 async function callback(env,q){
+ if(String(q.data||"").startsWith("mb:")) return dispatchMafiaUpdate({callback_query:q},env);
  await ensurePrivateChallengeSchema(env);
  const parts=String(q.data||"").split(":"),act=parts[0],key=parts[1];
  if(["pmcat","pmmenu","pmstats","pmtest","pmlist","pmdelete"].includes(act))return handlePenaltyMediaCallback(env,q,act,key);
@@ -742,6 +745,8 @@ const boastReplies=["نصف العالم؟ يبدو أنك تتحدث عن إن�
 const challengeReplies=["تتحدّى الديكتاتور؟ طلبك وصل إلى القيادة العليا… انتظر الرد إن كنت مستعدًا 😏","التحدي مقبول من حيث المبدأ؛ لكن لا تلُم القيادة إذا تحولت المواجهة إلى درس 🙂","ارفع مستوى استعدادك أولًا، فأنت تطلب مواجهة القائد الأعلى 😤"];
 async function message(env,m){
  if(!m.chat||!m.from||m.from.is_bot)return;
+ const incoming=String(m.text||"").trim().split(/\\s+/)[0].split("@")[0].toLowerCase();
+ if(["/mafia","/join","/leave","/startgame","/players","/status","/attack","/protect","/investigate","/spy","/nominate","/defendant","/openvote","/vote","/finishvote","/resolve","/newgame","/rules","/history","/stats","/profile","/spectate","/myrole","/avenge","/cancelgame"].includes(incoming)) return dispatchMafiaUpdate({message:m},env);
  if(m.chat.type==="private"){
   const raw=String(m.text||"").trim();
   await ensurePrivateChallengeSchema(env);
