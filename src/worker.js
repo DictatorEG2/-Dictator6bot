@@ -157,7 +157,18 @@ async function ensureGroupFeaturesSchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS memory_quiz_votes(quiz_id TEXT NOT NULL,user_id TEXT NOT NULL,choice INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(quiz_id,user_id))").run();
 }
 const shortId=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
-const groupSend=(env,chat,text,keyboard)=>send(env,chat,text,keyboard||[]);
+const groupSend=async(env,chat,text,keyboard)=>{
+ const response=await send(env,chat,text,keyboard||[]);
+ const payload=await response.json().catch(()=>({ok:false,description:"تعذر قراءة رد Telegram"}));
+ if(!payload.ok){
+  console.error("Group feature Telegram send failed:",payload.description||payload.error_code);
+  if(String(text).length>3500){
+   return send(env,chat,"النتيجة طويلة؛ قلّل عدد النتائج أو استخدم البحث لتضييق المحفوظات.",[]);
+  }
+  return send(env,chat,"حصل خطأ أثناء إرسال النتيجة. جرّب الأمر مرة أخرى بعد قليل.",[]);
+ }
+ return response;
+};
 async function handleMemoryCommand(env,m,cmd){
  await ensureGroupFeaturesSchema(env);
  if(cmd.type==="save"){
@@ -189,8 +200,16 @@ async function handleMemoryCommand(env,m,cmd){
   else rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? ORDER BY id DESC LIMIT 6").bind(String(m.chat.id)).all();
   const items=rows.results||[];
   const heading=cmd.type==="search"?"🔎 نتائج البحث":cmd.type==="month"?"🗓 ذكريات الشهر":cmd.type==="today"?"📅 ذكريات اليوم":"📚 محفوظات المجموعة";
-  const body=items.map(formatGroupMemory).join("\n\n")||"مفيش ذكريات محفوظة في الفترة دي.";
-  await groupSend(env,m.chat.id,heading+"\n\n"+body);
+  if(!items.length){await groupSend(env,m.chat.id,heading+"\n\nمفيش ذكريات محفوظة في الفترة دي.");return;}
+  let page=heading;
+  for(const item of items){
+   const entry=formatGroupMemory(item);
+   if((page+"\n\n"+entry).length>3500){
+    await groupSend(env,m.chat.id,page);
+    page=heading+" (تكملة)\n\n"+entry;
+   }else page+="\n\n"+entry;
+  }
+  if(page)await groupSend(env,m.chat.id,page);
   for(const r of items){if(!r.media_file_id)continue;const method={photo:"sendPhoto",video:"sendVideo",document:"sendDocument",animation:"sendAnimation"}[r.media_type];if(method)await api(env,method,{chat_id:m.chat.id,[r.media_type]:r.media_file_id,caption:"ذكرى #"+r.id+" — "+r.author_name+" — "+r.created_at});}
   return;
  }
@@ -293,7 +312,12 @@ async function handleGroupFeatures(env,m){
   await closeFakeRound(env,m,round.id);
   return true;
  }
- await handleMemoryCommand(env,m,cmd);
+ try{
+  await handleMemoryCommand(env,m,cmd);
+ }catch(error){
+  console.error("Group memory command failed:",error);
+  await groupSend(env,m.chat.id,"⚠️ حصل خطأ أثناء قراءة المحفوظات. لم يتم حذف أو تعديل أي ذكرى؛ جرّب الأمر مرة أخرى.");
+ }
  return true;
 }
 async function closeFakeRound(env,m,id,callbackQuery){
