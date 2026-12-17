@@ -92,3 +92,10 @@
 - Existing D1 tables are upgraded lazily by adding only the two missing columns; no reset or deletion. Legacy rows use their existing save timestamp as the best available message-date fallback and show an unknown saver name when the historical display name was not stored.
 - Automated formatter coverage added. Live Telegram verification and Cloudflare deployment are not claimed.
 - Memory retrieval aliases expanded: `/memories`, `/memories@Dictator6bot`, `المحفوظات`, `اعرض المحفوظات`, `ذكريات اليوم`, and `ذكريات الشهر` are parsed as retrieval commands; automated parser tests cover these forms.
+
+
+## Group memory retrieval reliability fix
+- Group memory listing now splits output into Telegram-safe message chunks instead of risking a rejected oversized message.
+- Group feature sends inspect Telegram API responses and log failures; memory command exceptions are logged and return a visible fallback instead of silently disappearing.
+- Existing archived memory rows are read only; no stored memories are modified or deleted.
+- Automated CI verification is pending; no Cloudflare deployment is claimed.
