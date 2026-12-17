@@ -50,8 +50,15 @@ async function startPrivateGame(env,inv){
  await ensurePrivateChallengeSchema(env);
  const pairKey="private:"+[String(inv.challenger_id),String(inv.opponent_id)].sort().join(":");
  if(await activeGameForPlayer(env,pairKey,inv.challenger_id)||await activeGameForPlayer(env,pairKey,inv.opponent_id))throw new Error("أحد اللاعبين لديه مباراة خاصة نشطة مع الطرف الآخر بالفعل.");
- const p1={id:String(inv.challenger_id),name:inv.challenger_name},p2={id:String(inv.opponent_id),name:inv.opponent_name};
- const state=activateGame(newGame(inv.game_type,p1,p2)),gameId=uid(),view=gameViewWithCancel(renderGame(state),gameId);
+ const p1={id:String(inv.challenger_id),name:inv.challenger_name},p2={id:String(inv.opponent_id),name:inv.opponent_name},gameId=uid();
+ let state,view;
+ if(inv.game_type==="hide"){
+  state=createHideSeek(p1);state.id=gameId;state=joinHideSeek(state,p2);
+  view=gameViewWithCancel(renderHideSeek(state),gameId);
+ }else{
+  state=activateGame(newGame(inv.game_type,p1,p2));
+  view=gameViewWithCancel(renderGame(state),gameId);
+ }
  const sentViews=[];
  for(const player of [p1,p2]){
   const response=await api(env,"sendMessage",{chat_id:player.id,text:"⚔️ مباراة خاصة بين "+p1.name+" و"+p2.name+"\n"+view.text,reply_markup:{inline_keyboard:view.keyboard}});
@@ -422,7 +429,8 @@ async function showCategory(env,q,key){
   [{text:"📖 شرح الألعاب",callback_data:"help:games"}]
  ]});
  if(key==="group"&&q.message.chat.type==="private"){
-  const types=Object.entries(GAME_TYPES).filter(([type])=>type!=="domino").map(([type,game])=>[{text:game.name,callback_data:"new:"+type}]);
+  const types=Object.entries(GAME_TYPES).map(([type,game])=>[{text:game.name,callback_data:"new:"+type}]);
+  types.push([{text:"🙈 الاختباء والبحث",callback_data:"new:hide"}]);
   types.push([{text:"↩️ القائمة الرئيسية",callback_data:"menu:home"}]);
   return edit(env,chat,msg,{text:"👤 العب مع صديق في المحادثة الخاصة\nاختر اللعبة، ثم اكتب اسم مستخدم صديقك. يجب أن يكون قد فتح البوت وضغط Start من قبل.",keyboard:types});
  }
@@ -452,13 +460,13 @@ async function startHideRound(env,q){
  return answer(env,q.id,"بدأت الجولة؛ ادعُ الأعضاء للانضمام.");
 }
 async function hideCallback(env,q,act,parts){
- if(q.message.chat.type==="private")return answer(env,q.id,"اللعبة تعمل داخل المجموعة فقط.");
- const id=parts[1],box=Number(parts[2]),g=await env.DB.prepare("SELECT * FROM games WHERE id=? AND chat_id=? AND game_type='hide' AND status='active'").bind(id,String(q.message.chat.id)).first();
+ const viewRow=q.message.chat.type==="private"?await env.DB.prepare("SELECT game_id FROM game_views WHERE chat_id=? AND message_id=?").bind(String(q.message.chat.id),q.message.message_id).first():null;
+ const id=viewRow?.game_id||parts[1],box=Number(parts[2]),g=viewRow?await env.DB.prepare("SELECT * FROM games WHERE id=? AND game_type='hide' AND status='active'").bind(id).first():await env.DB.prepare("SELECT * FROM games WHERE id=? AND chat_id=? AND game_type='hide' AND status='active'").bind(id,String(q.message.chat.id)).first();
  if(!g)return answer(env,q.id,"انتهت الجولة أو لم تعد متاحة.");
  let state=JSON.parse(g.state_json);state.lastFound=null;
  try{
   if(act==="hidejoin"){
-   if(await activeGameForPlayer(env,q.message.chat.id,q.from.id,g.id))throw new Error("أنت داخل لعبة نشطة أخرى في هذه المجموعة.");
+   if(q.message.chat.type!=="private"&&await activeGameForPlayer(env,q.message.chat.id,q.from.id,g.id))throw new Error("أنت داخل لعبة نشطة أخرى في هذه المجموعة.");
    state=joinHideSeek(state,{id:q.from.id,name:uname(q.from)});
   }
   else if(act==="hidestart")state=startHideSeek(state,q.from.id);
@@ -473,7 +481,13 @@ async function hideCallback(env,q,act,parts){
   if(!saved.meta?.changes)return answer(env,q.id,"تغيرت الجولة؛ حدّث الرسالة وحاول مجددًا.");
   await answer(env,q.id,act==="hidejoin"?"انضممت للجولة":act==="hidebox"?"تم تسجيل اختيارك دون إظهاره للمجموعة":act==="hidesearch"?(state.lastFound?"عثرت على لاعب!":"هذا الصندوق فارغ"):"تم.");
   if(done)return deleteGameMessage(env,q.message.chat.id,q.message.message_id,view.text);
-  return edit(env,q.message.chat.id,q.message.message_id,view);
+  const targets=viewRow?(await env.DB.prepare("SELECT chat_id,message_id FROM game_views WHERE game_id=?").bind(g.id).all()).results:[{chat_id:q.message.chat.id,message_id:q.message.message_id}];
+  if(done)for(const target of targets)await send(env,target.chat_id,view.text,[]);
+  for(const target of targets){
+   await edit(env,target.chat_id,target.message_id,view);
+   if(done)await deleteGameMessage(env,target.chat_id,target.message_id,view.text);
+  }
+  return;
  }catch(e){return answer(env,q.id,e.message||"تعذر تنفيذ الحركة");}
 }
 async function replayGame(env,q,id){
@@ -488,6 +502,7 @@ async function replayGame(env,q,id){
  await edit(env,q.message.chat.id,q.message.message_id,view);return answer(env,q.id,"بدأت جولة جديدة دون إعادة احتساب نتيجة المباراة السابقة.");
 }
 async function callback(env,q){
+ await ensurePrivateChallengeSchema(env);
  const parts=String(q.data||"").split(":"),act=parts[0],key=parts[1];
  if(["pmcat","pmmenu","pmstats","pmtest","pmlist","pmdelete"].includes(act))return handlePenaltyMediaCallback(env,q,act,key);
  if(act==="menu"){await answer(env,q.id,"");if(key==="home"&&q.message.photo){return api(env,"editMessageCaption",{chat_id:q.message.chat.id,message_id:q.message.message_id,caption:"🎮 ساحة ألعاب الديكتاتور\nاختار طريقة اللعب:",reply_markup:{inline_keyboard:[[{text:"⚔️ اللعب ضد الديكتاتور",callback_data:"menu:computer"}],[{text:"👥 اللعب ضد صديق",callback_data:"menu:group"}],[{text:"📖 شرح الألعاب",callback_data:"help:games"}]]}});}return showCategory(env,q,key);}
@@ -537,7 +552,7 @@ async function callback(env,q){
  if(["new","ai","solo"].includes(act)&&key==="domino")return answer(env,q.id,"الدومينو متوقفة مؤقتًا.");
   if(act==="new"){
   if(q.message.chat.type==="private"){
-   if(!GAME_TYPES[key])return answer(env,q.id,"لعبة غير معروفة.");
+   if(key!=="hide"&&!GAME_TYPES[key])return answer(env,q.id,"لعبة غير معروفة.");
    await ensurePrivateChallengeSchema(env);
    await env.DB.prepare("INSERT INTO private_invite_drafts(user_id,game_type) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET game_type=excluded.game_type,created_at=CURRENT_TIMESTAMP").bind(String(q.from.id),key).run();
    await answer(env,q.id,"اخترت "+GAME_TYPES[key].name);
