@@ -390,7 +390,7 @@ function googleCalendarUrl(text,dueAt){
  const start=new Date(Number(dueAt));
  if(!Number.isFinite(start.getTime()))return null;
  const end=new Date(start.getTime()+30*60*1000);
- const stamp=value=>value.toISOString().replace(/[-:]/g,"").replace(/\\.\\d{3}/,"");
+ const stamp=value=>value.toISOString().replace(/[-:]/g,"").replace(/\\.\\d{3}Z$/,"Z");
  const params=new URLSearchParams({action:"TEMPLATE",text:String(text||"تذكير").slice(0,180),dates:stamp(start)+"/"+stamp(end),details:"تم إنشاء هذا الموعد من خلال Dictator6bot."});
  return "https://calendar.google.com/calendar/render?"+params.toString();
 }
@@ -499,7 +499,7 @@ async function showPendingReminders(env,m){
  await ensureReminderSchema(env);
  const rows=await env.DB.prepare("SELECT id,created_by_name,text_content,due_at FROM group_reminders WHERE chat_id=? AND status='pending' ORDER BY due_at ASC LIMIT 10").bind(String(m.chat.id)).all();
  if(!rows.results?.length)return groupSend(env,m.chat.id,"مفيش تذكيرات معلقة في المجموعة.");
- const keyboard=rows.results.flatMap(row=>[...reminderCalendarRow(row.text_content,row.due_at),{text:"❌ إلغاء التذكير #"+row.id,callback_data:"rcancelid:"+row.id}].length?[[...reminderCalendarRow(row.text_content,row.due_at),{text:"❌ إلغاء التذكير #"+row.id,callback_data:"rcancelid:"+row.id}]]:[]);
+ const keyboard=rows.results.map(row=>[...reminderCalendarRow(row.text_content,row.due_at),{text:"❌ إلغاء التذكير #"+row.id,callback_data:"rcancelid:"+row.id}]);
  const body=rows.results.map(row=>{const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"short",timeStyle:"short"}).format(new Date(row.due_at));return "#"+row.id+" — "+row.created_by_name+" — "+when+"\n"+row.text_content.slice(0,100);}).join("\n\n");
  return groupSend(env,m.chat.id,"⏰ التذكيرات القادمة\n\n"+body,keyboard);
 }
