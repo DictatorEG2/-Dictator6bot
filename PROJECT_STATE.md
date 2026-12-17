@@ -76,3 +76,16 @@
 - Source router already contains three Unsplash scene image URLs and a Pixabay sound-effects page; media handling must be optional and have text-only fallback.
 - Next: finish mapping host webhook routing and all source module dependencies, then port the game under an isolated namespace with additive schema changes. Do not copy the source Wrangler config or D1 database ID.
 - No game implementation files have been changed yet; no deployment or merge has occurred.
+
+
+## Mafia integration — implementation progress
+- Added isolated source modules under `src/mafia/` from `DictatorEG-coder/MAFIA-BETRAYAL`: Telegram router/API, room coordinator, role assignment, game engine, night/day actions, voting, win conditions, gambler missions, and event history.
+- Added `MafiaRoomCoordinator` as a separate SQLite Durable Object binding `MAFIA_ROOMS`; each Telegram group receives its own Durable Object identity.
+- The Mafia adapter maps Telegram calls to the host's existing `BOT_TOKEN` and `WEBHOOK_SECRET`. Mafia's optional D1 access is deliberately disabled inside its router/DO so its source tables cannot collide with the host's existing `games`, `groups`, and other D1 schema. Room/game state is held in Durable Object storage.
+- Added Mafia command/callback routing to the host Worker and added a Mafia entry to the existing group-games menu. Existing game handlers remain in place.
+- Added remote scene media for night/death/finale and retained text fallback when Telegram cannot send a scene photo; the source also links an external sound-effect resource.
+- Added automated tests for role assignment across 5–10 players, strict-majority Mafia attack resolution, voting outcomes, and game initialization.
+- Extended `npm run check` to syntax-check all Mafia modules.
+- CI run `49952811494` passed `npm run check` and `npm test` at commit `866811c0c3a0b99704fb57c8d6c26f530a46eef6`.
+- Later menu/finale-media commits are newer than that verified CI run and still need a fresh CI result.
+- Not deployed, not merged, and `main` remains untouched.
