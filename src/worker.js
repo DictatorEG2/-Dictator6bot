@@ -414,7 +414,8 @@ async function awardMatch(env,g,res){
  await ensureScoringSchema(env);
  const humans=state.players.filter(p=>p&&!p.isBot),againstComputer=state.players.some(p=>p?.isBot),week=isoWeekKey();
  for(const player of humans){
-  const outcome=res.result==="draw"?"draw":res.winner&&String(res.winner.id)===String(player.id)?"win":"loss";
+  const inferredWinner=res.winner||(res.result==="loss"&&res.loser?state.players.find(candidate=>String(candidate.id)!==String(res.loser.id)):null);
+  const outcome=res.result==="draw"?"draw":inferredWinner&&String(inferredWinner.id)===String(player.id)?"win":"loss";
   const points=outcome==="draw"?3:outcome==="win"?(againstComputer||state.players.length===1?5:10):0;
   const inserted=await env.DB.prepare("INSERT OR IGNORE INTO score_awards(game_id,chat_id,user_id,points,week_key) VALUES(?,?,?,?,?)").bind(g.id,g.chat_id,String(player.id),points,week).run();
   if(!inserted.meta?.changes)continue;
@@ -560,7 +561,7 @@ async function callback(env,q){
    if(key!=="hide"&&!GAME_TYPES[key])return answer(env,q.id,"لعبة غير معروفة.");
    await ensurePrivateChallengeSchema(env);
    await env.DB.prepare("INSERT INTO private_invite_drafts(user_id,game_type) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET game_type=excluded.game_type,created_at=CURRENT_TIMESTAMP").bind(String(q.from.id),key).run();
-   await answer(env,q.id,"اخترت "+GAME_TYPES[key].name);
+   await answer(env,q.id,"اخترت "+(GAME_TYPES[key]?.name||"الاختباء والبحث"));
    return send(env,q.message.chat.id,"اكتب اسم مستخدم صديقك الآن، مثل @username. يجب أن يكون قد بدأ البوت مسبقًا.",[]);
   }
   return answer(env,q.id,key==="ludo"?"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.":"لتحدي لاعب في "+(GAME_TYPES[key]?.name||"اللعبة")+", رد على رسالته واكتب اسم اللعبة.");
@@ -627,7 +628,8 @@ async function callback(env,q){
    if(!saved.meta?.changes)return answer(env,q.id,"تم تسجيل حركة أخرى قبل حركتك؛ حدّث اللوحة وحاول من جديد.");
    await answer(env,q.id,res.message||"تم.");
    const v=gameViewWithCancel(renderGame(res.state),g.id);if(done){
-    v.text+="\n"+(res.result==="draw"?"🤝 تعادل":res.result==="loss"?(res.message||"❌ انتهت الجولة بخسارتك"):"🏆 الفائز: "+(res.winner?.name||"الخصم"));
+    const inferredWinner=res.winner||(res.result==="loss"&&res.loser?res.state.players.find(candidate=>String(candidate.id)!==String(res.loser.id)):null);
+    v.text+="\n"+(res.result==="draw"?"🤝 تعادل":res.result==="loss"?(inferredWinner?"🏆 الفائز: "+inferredWinner.name:"❌ انتهت الجولة بخسارتك"):"🏆 الفائز: "+(inferredWinner?.name||"الخصم"));
     if(res.result==="draw"&&res.state.players.some(p=>p.isBot))v.text+="\n"+dictatorLine(dictatorDrawLines);
     else if(res.winner?.isBot)v.text+="\n"+dictatorLine(dictatorWinLines);
     else if(res.winner&&res.state.players.some(p=>p.isBot))v.text+="\n"+dictatorLine(dictatorLoseLines);
