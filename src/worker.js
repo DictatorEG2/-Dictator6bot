@@ -39,12 +39,15 @@ async function deleteGameMessage(env,chatId,messageId,fallbackText="انتهت �
  try{await edit(env,chatId,messageId,{text:fallbackText,keyboard:[]});}catch{}
  return false;
 }
+let privateChallengeSchemaReady=false;
 async function ensurePrivateChallengeSchema(env){
+ if(privateChallengeSchemaReady)return;
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS bot_users(user_id TEXT PRIMARY KEY,username TEXT,first_name TEXT,last_name TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_bot_users_username ON bot_users(username)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS private_invite_drafts(user_id TEXT PRIMARY KEY,game_type TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS game_views(game_id TEXT NOT NULL,user_id TEXT NOT NULL,chat_id TEXT NOT NULL,message_id INTEGER NOT NULL,PRIMARY KEY(game_id,user_id),UNIQUE(chat_id,message_id))").run();
  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_game_views_message ON game_views(chat_id,message_id)").run();
+ privateChallengeSchemaReady=true;
 }
 async function startPrivateGame(env,inv){
  await ensurePrivateChallengeSchema(env);
