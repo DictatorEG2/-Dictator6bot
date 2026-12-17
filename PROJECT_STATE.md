@@ -133,3 +133,13 @@
 - Setup prompts are tracked and deleted after confirmation where Telegram permits. Existing group reminder behavior and data remain unchanged.
 - Implementation commit: `8231fa2c26adb77249ee5c5a2987a5946cd4350d`; follow-up string/routing fix commit: `8231fa2c26adb77249ee5c5a2987a5946cd4350d`.
 - Automated CI verification and live Telegram testing are pending. No Cloudflare deployment is claimed.
+
+## Reminder destination and Google Calendar — implementation added
+- Starting a group reminder by replying to a member's message now first asks whether delivery should happen in the group or in the creator's private chat.
+- Group delivery continues through the existing `group_reminders` workflow. Choosing private transfers the quoted message text into the existing `private_reminder_drafts` flow and sends the user the timing choices in DM; the user must have started the bot and not blocked it.
+- Both group and private reminder confirmations now send a separate success message with an **Add to Google Calendar** URL button. The URL pre-fills the reminder text and Cairo-selected due timestamp; the event is 30 minutes long by default. No Google account connection, OAuth credentials, paid service, or extra permissions are required; the user saves the event in Google Calendar.
+- Pending reminder lists also include an Add to Google Calendar button alongside each reminder's cancel action.
+- Existing reminder delivery, D1 records, and one-minute scheduled processing remain independent and unchanged. No schema reset or deletion was introduced.
+- Implementation commits: `e0d984c9c8d30991b5cac3223979676e8ebea06e`, `4111fa69d23d2930e916c0cbbc7f2e4f31cd5b82`, `33de8436c9ea6c3a3ccfdf70dada6b273355ed84`.
+- CI verification and live Telegram testing are pending. No Cloudflare deployment is claimed.
+
