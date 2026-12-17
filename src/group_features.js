@@ -61,3 +61,48 @@ export function formatGroupMemory(memory, timeZone = "Africa/Cairo") {
     "🗓 تاريخ الحفظ: " + formatDate(memory.created_at)
   ].join("\n");
 }
+
+
+export function parseReminderAmount(value) {
+  const amount = Number(String(value || "").trim());
+  return Number.isSafeInteger(amount) && amount >= 1 && amount <= 100000 ? amount : null;
+}
+
+export function reminderDueAt(nowMs, amount, unit) {
+  const multipliers = { minute: 60_000, hour: 3_600_000, day: 86_400_000, week: 604_800_000, month: 2_592_000_000 };
+  if (!Number.isFinite(nowMs) || !Number.isSafeInteger(amount) || amount < 1 || !multipliers[unit]) return null;
+  const due = nowMs + amount * multipliers[unit];
+  return Number.isSafeInteger(due) ? due : null;
+}
+
+export function cairoPeriodRange(nowMs, period) {
+  const zone = "Africa/Cairo";
+  const partsAt = value => Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date(value)).filter(part => part.type !== "literal").map(part => [part.type, Number(part.value)]));
+  const offsetAt = value => {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+    }).formatToParts(new Date(value)).filter(part => part.type !== "literal").map(part => [part.type, Number(part.value)]));
+    return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - Math.floor(value / 1000) * 1000;
+  };
+  const local = partsAt(nowMs);
+  let day = Date.UTC(local.year, local.month - 1, local.day);
+  if (period === "week") {
+    const weekday = new Date(day).getUTCDay();
+    day -= ((weekday + 6) % 7) * 86_400_000;
+  } else if (period === "month") {
+    day = Date.UTC(local.year, local.month - 1, 1);
+  } else if (period !== "today") {
+    return null;
+  }
+  const next = period === "month"
+    ? Date.UTC(new Date(day).getUTCFullYear(), new Date(day).getUTCMonth() + 1, 1)
+    : day + (period === "week" ? 7 : 1) * 86_400_000;
+  const toUtc = localMidnight => {
+    const offset = offsetAt(localMidnight);
+    return localMidnight - offset;
+  };
+  return { start: toUtc(day), end: toUtc(next) };
+}
