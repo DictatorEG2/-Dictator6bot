@@ -27,6 +27,28 @@ async function activeGameForPlayer(env,chatId,userId,exceptGameId=null){
  }
  return null;
 }
+async function promptActiveGame(env,chatId,userId,active){
+ let state={};try{state=JSON.parse(active?.state_json||"{}");}catch{}
+ const name=GAME_TYPES[state.type]?.name||(state.type==="hide"?"الاختباء والبحث":"المباراة الحالية");
+ return send(env,chatId,"⚠️ أنت تلعب حاليًا: "+name+"\nتحب تعمل إيه؟",[
+  [{text:"🛑 إنهاء المباراة الحالية",callback_data:"busyend:"+active.id}],
+  [{text:"▶️ إكمال المباراة الحالية",callback_data:"busycontinue:"+active.id}]
+ ]);
+}
+async function finishActiveGameForPrompt(env,q,id){
+ const game=await env.DB.prepare("SELECT * FROM games WHERE id=? AND status='active'").bind(id).first();
+ if(!game)return answer(env,q.id,"المباراة انتهت بالفعل.");
+ let state={};try{state=JSON.parse(game.state_json||"{}");}catch{}
+ if(!(state.players||[]).some(player=>String(player?.id)===String(q.from.id)))return answer(env,q.id,"هذا الخيار متاح للاعب المشارك فقط.");
+ const changed=await env.DB.prepare("UPDATE games SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='active'").bind(id).run();
+ if(!changed.meta?.changes)return answer(env,q.id,"المباراة انتهت بالفعل.");
+ const views=(await env.DB.prepare("SELECT chat_id,message_id FROM game_views WHERE game_id=?").bind(id).all()).results||[];
+ const targets=views.length?views:[{chat_id:game.chat_id,message_id:game.message_id}];
+ for(const target of targets){await send(env,target.chat_id,"🚪 انتهت المباراة بناءً على اختيار اللاعب.",[]);await deleteGameMessage(env,target.chat_id,target.message_id,"🚪 انتهت المباراة.");}
+ await env.DB.prepare("DELETE FROM game_views WHERE game_id=?").bind(id).run();
+ await answer(env,q.id,"انتهت المباراة الحالية. ارجع واختر اللعبة الجديدة التي تريدها.");
+ return edit(env,q.message.chat.id,q.message.message_id,{text:"✅ انتهت المباراة الحالية. يمكنك الآن اختيار لعبة جديدة من القائمة.",keyboard:[]});
+}
 const gameViewWithCancel=(view,gameId)=>{
  const keyboard=(view.keyboard||[]).map(row=>[...row]);
  keyboard.push([{text:"❌ إلغاء المباراة",callback_data:"exit:"+gameId}]);
@@ -335,13 +357,16 @@ async function invite(env,m,type){
  if(type==="ludo")return send(env,m.chat.id,"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.",[],m.message_id);
  if(!target)return send(env,m.chat.id,"رد على رسالة اللاعب الذي تريد تحديه.",[]);
  if(target.is_bot||String(target.id)===String(from.id))return send(env,m.chat.id,"اختار لاعبًا آخر.",[]);
- if(await activeGameForPlayer(env,m.chat.id,from.id))return send(env,m.chat.id,"أنت بالفعل داخل مباراة نشطة في هذه المجموعة. أنهِها أو ألغِها أولًا.",[],m.message_id);
- if(await activeGameForPlayer(env,m.chat.id,target.id))return send(env,m.chat.id,"اللاعب الذي تحدّيته داخل مباراة نشطة في هذه المجموعة بالفعل.",[],m.message_id);
+ const fromActive=await activeGameForPlayer(env,m.chat.id,from.id);
+ if(fromActive)return promptActiveGame(env,m.chat.id,from.id,fromActive);
+ const targetActive=await activeGameForPlayer(env,m.chat.id,target.id);
+ if(targetActive)return promptActiveGame(env,m.chat.id,target.id,targetActive);
  const key=uid();await env.DB.prepare("INSERT INTO invitations(id,chat_id,game_type,challenger_id,challenger_name,opponent_id,opponent_name) VALUES(?,?,?,?,?,?,?)").bind(key,String(m.chat.id),type,String(from.id),uname(from),String(target.id),uname(target)).run();
  return send(env,m.chat.id,"🎯 تحدي "+GAME_TYPES[type].name+"\n"+uname(from)+" يتحدى "+uname(target)+".\n"+GAME_TYPES[type].help+"\nهل تقبل؟",[[{text:"✅ موافق",callback_data:"accept:"+key},{text:"❌ إلغاء",callback_data:"decline:"+key}]]);
 }
 async function startAgainstComputer(env,chat,user,type,difficulty="medium"){
- if(await activeGameForPlayer(env,chat,user.id))throw new Error("أنت بالفعل داخل مباراة نشطة هنا. أنهِها أو ألغِها أولًا.");
+ const active=await activeGameForPlayer(env,chat,user.id);
+ if(active){await promptActiveGame(env,chat,user.id,active);return false;}
  const human={id:String(user.id),name:uname(user)},computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
  const solo=["mines"].includes(type);
  if(solo)return startSoloGame(env,chat,user,type);
@@ -349,14 +374,17 @@ async function startAgainstComputer(env,chat,user,type,difficulty="medium"){
  const game=uid(),v=gameViewWithCancel(renderGame(s),game);let messageId;
  {const sent=await api(env,"sendMessage",{chat_id:chat,text:"🤖 أنت تلعب ضد الديكتاتور 🤖.\n"+v.text,reply_markup:{inline_keyboard:v.keyboard}});const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر بدء مباراة الديكتاتور");messageId=payload.result.message_id;}
  await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(game,String(chat),messageId,type,human.id,human.name,computer.id,computer.name,human.id,JSON.stringify(s)).run();
+ return true;
 }
 async function startSoloGame(env,chat,user,type){
- if(await activeGameForPlayer(env,chat,user.id))throw new Error("أنت بالفعل داخل لعبة نشطة هنا. أنهِها أو ألغِها أولًا.");
+ const active=await activeGameForPlayer(env,chat,user.id);
+ if(active){await promptActiveGame(env,chat,user.id,active);return false;}
  const human={id:String(user.id),name:uname(user)},s=activateGame(newGame(type,human));
  const game=uid(),v=gameViewWithCancel(renderGame(s),game);
  const sent=await api(env,"sendMessage",{chat_id:chat,text:"🎯 لعبة فردية — حاول تحقيق أفضل نتيجة.\n"+v.text,reply_markup:{inline_keyboard:v.keyboard}});
  const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)throw new Error("تعذر بدء اللعبة الفردية");
  await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(game,String(chat),payload.result.message_id,type,human.id,human.name,"solo","لعبة فردية",human.id,JSON.stringify(s)).run();
+ return true;
 }
 async function playComputerTurns(state){
  let s=state,result=null,steps=0;
@@ -457,7 +485,8 @@ async function showCategory(env,q,key){
 }
 async function startHideRound(env,q){
  if(q.message.chat.type==="private")return answer(env,q.id,"اللعبة متاحة داخل المجموعات فقط.");
- if(await activeGameForPlayer(env,q.message.chat.id,q.from.id))return answer(env,q.id,"أنت بالفعل داخل مباراة نشطة في هذه المجموعة. أنهِها أو ألغِها أولًا.");
+ const active=await activeGameForPlayer(env,q.message.chat.id,q.from.id);
+ if(active)return promptActiveGame(env,q.message.chat.id,q.from.id,active);
  const host={id:String(q.from.id),name:uname(q.from)},state=createHideSeek(host),id=uid();state.id=id;
  const view=gameViewWithCancel(renderHideSeek(state),id),sent=await api(env,"sendMessage",{chat_id:q.message.chat.id,text:view.text,reply_markup:{inline_keyboard:view.keyboard}});
  const payload=await sent.json();if(!payload.ok||!payload.result?.message_id)return answer(env,q.id,"تعذر بدء الجولة.");
@@ -523,7 +552,16 @@ async function callback(env,q){
  if(act==="hide")return startHideRound(env,q);
  if(["hidejoin","hidestart","hidebox","hidesearch"].includes(act))return hideCallback(env,q,act,parts);
  if(act==="replay")return replayGame(env,q,key);
- if(act==="difficulty"){const levels={easy:"easy",medium:"medium",hard:"hard"};const chosen=key==="random"?["easy","medium","hard"][Math.floor(Math.random()*3)]:levels[key];if(!chosen)return answer(env,q.id,"مستوى غير صالح.");try{await startAgainstComputer(env,q.message.chat.id,q.from,"chess",chosen);return answer(env,q.id,"بدأت المباراة — المستوى: "+({easy:"سهل",medium:"متوسط",hard:"صعب"}[chosen]));}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
+ if(act==="busyend")return finishActiveGameForPrompt(env,q,key);
+ if(act==="busycontinue"){
+  const game=await env.DB.prepare("SELECT state_json FROM games WHERE id=? AND status='active'").bind(key).first();
+  if(!game)return answer(env,q.id,"المباراة انتهت بالفعل.");
+  let state={};try{state=JSON.parse(game.state_json||"{}");}catch{}
+  if(!(state.players||[]).some(player=>String(player?.id)===String(q.from.id)))return answer(env,q.id,"هذا الخيار متاح للاعب المشارك فقط.");
+  await answer(env,q.id,"تمام، كمل مباراتك الحالية 🙂");
+  return edit(env,q.message.chat.id,q.message.message_id,{text:"▶️ اخترت إكمال المباراة الحالية. لوحة لعبك ما زالت موجودة بالأعلى.",keyboard:[]});
+ }
+ if(act==="difficulty"){const levels={easy:"easy",medium:"medium",hard:"hard"};const chosen=key==="random"?["easy","medium","hard"][Math.floor(Math.random()*3)]:levels[key];if(!chosen)return answer(env,q.id,"مستوى غير صالح.");try{const started=await startAgainstComputer(env,q.message.chat.id,q.from,"chess",chosen);return answer(env,q.id,started===false?"اخترت التعامل مع المباراة الحالية.":"بدأت المباراة — المستوى: "+({easy:"سهل",medium:"متوسط",hard:"صعب"}[chosen]));}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
  if(act==="flip"){
   const viewRow=await env.DB.prepare("SELECT game_id FROM game_views WHERE chat_id=? AND message_id=?").bind(String(q.message.chat.id),q.message.message_id).first();
   const g=viewRow?await env.DB.prepare("SELECT * FROM games WHERE id=? AND status='active'").bind(viewRow.game_id).first():await env.DB.prepare("SELECT * FROM games WHERE message_id=? AND chat_id=? AND status='active'").bind(q.message.message_id,String(q.message.chat.id)).first();
@@ -566,8 +604,8 @@ async function callback(env,q){
   }
   return answer(env,q.id,key==="ludo"?"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.":"لتحدي لاعب في "+(GAME_TYPES[key]?.name||"اللعبة")+", رد على رسالته واكتب اسم اللعبة.");
  }
- if(act==="ai"){if(key==="ludo")return answer(env,q.id,"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.");if(key==="chess"){await answer(env,q.id,"");return edit(env,q.message.chat.id,q.message.message_id,{text:"اختر مستوى الديكتاتور في الشطرنج:",keyboard:[[{text:"🟢 سهل",callback_data:"difficulty:easy"},{text:"🟡 متوسط",callback_data:"difficulty:medium"},{text:"🔴 صعب",callback_data:"difficulty:hard"}],[{text:"🎲 اختار لي عشوائيًا",callback_data:"difficulty:random"}]]});}try{await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,["mines"].includes(key)?"بدأت اللعبة الفردية 🎯":"بدأت مباراة ضد الديكتاتور 🤖");}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
- if(act==="solo"){try{await startSoloGame(env,q.message.chat.id,q.from,key);return answer(env,q.id,"بدأت اللعبة الفردية 🎯");}catch(e){return answer(env,q.id,e.message||"تعذر بدء اللعبة");}}
+ if(act==="ai"){if(key==="ludo")return answer(env,q.id,"لودو متوقفة مؤقتًا لحين تحسين تصميم اللوحة.");if(key==="chess"){await answer(env,q.id,"");return edit(env,q.message.chat.id,q.message.message_id,{text:"اختر مستوى الديكتاتور في الشطرنج:",keyboard:[[{text:"🟢 سهل",callback_data:"difficulty:easy"},{text:"🟡 متوسط",callback_data:"difficulty:medium"},{text:"🔴 صعب",callback_data:"difficulty:hard"}],[{text:"🎲 اختار لي عشوائيًا",callback_data:"difficulty:random"}]]});}try{const started=await startAgainstComputer(env,q.message.chat.id,q.from,key);return answer(env,q.id,started===false?"اخترت التعامل مع المباراة الحالية.":(["mines"].includes(key)?"بدأت اللعبة الفردية 🎯":"بدأت مباراة ضد الديكتاتور 🤖"));}catch(e){return answer(env,q.id,e.message||"تعذر بدء المباراة");}}
+ if(act==="solo"){try{const started=await startSoloGame(env,q.message.chat.id,q.from,key);return answer(env,q.id,started===false?"اخترت التعامل مع المباراة الحالية.":"بدأت اللعبة الفردية 🎯");}catch(e){return answer(env,q.id,e.message||"تعذر بدء اللعبة");}}
  if(act==="noop")return answer(env,q.id,"");
  if(act==="accept"||act==="decline"){
   const inv=await env.DB.prepare("SELECT * FROM invitations WHERE id=? AND status='pending' AND created_at>=datetime('now','-15 minutes')").bind(key).first();if(!inv){await env.DB.prepare("UPDATE invitations SET status='expired' WHERE id=? AND status='pending'").bind(key).run();return answer(env,q.id,"الدعوة انتهت صلاحيتها أو تم التعامل معها.");}
