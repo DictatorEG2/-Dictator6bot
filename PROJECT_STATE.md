@@ -65,3 +65,14 @@
 - On each completed penalty, the bot randomly sends a video from the matching outcome/direction category, waits 9 seconds, removes the clip, and restores the board. Empty categories simply produce no extra video.
 - The owner can view category counts, test a random clip, list the latest clips, delete individual clips, and stop the upload session with `إنهاء`.
 - Video tables are created lazily in the existing D1 database; no migration reset or static assets are required.
+
+
+## Mafia integration — active work
+- Work branch: `feature/mafia-dark-city`, created from `feature/group-games-v1`.
+- Source repository: `DictatorEG-coder/MAFIA-BETRAYAL` (source branch `main`).
+- The source game currently uses a Durable Object `RoomCoordinator` and per-room alarms, plus D1 persistence. The host Worker currently uses `BOT_TOKEN`, `WEBHOOK_SECRET`, and its existing D1 binding `DB`; it does not yet declare the Mafia Durable Object binding.
+- Source Telegram config names differ (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`); integration must map to the host's existing secrets without adding duplicate secrets.
+- Source README advertises 5–10 players, private role delivery, coordinated Mafia attacks, protection, investigation, spy monitoring, nominations, secret voting, avenger, gambler missions, event history, profile/stats, replay, and phase alarms.
+- Source router already contains three Unsplash scene image URLs and a Pixabay sound-effects page; media handling must be optional and have text-only fallback.
+- Next: finish mapping host webhook routing and all source module dependencies, then port the game under an isolated namespace with additive schema changes. Do not copy the source Wrangler config or D1 database ID.
+- No game implementation files have been changed yet; no deployment or merge has occurred.
