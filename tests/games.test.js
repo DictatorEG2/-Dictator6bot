@@ -132,6 +132,17 @@ test("every game can render a Telegram keyboard",()=>{
   assert.equal(typeof view.text,"string");assert.ok(Array.isArray(view.keyboard));
  }
 });
+test("all listed games can initialize for two human players",()=>{
+ for(const type of Object.keys(GAME_TYPES)){
+  const state=activateGame(newGame(type,a,b));
+  assert.equal(state.players.length,2,type+" should support two players");
+  assert.equal(typeof renderGame(state).text,"string");
+ }
+});
+test("Connect Four uses a neutral empty-cell symbol instead of blue circles",()=>{
+ const view=renderGame(newGame("connect4",a,b));
+ assert.equal(view.keyboard[0][0].text,"▫️");
+});
 
 
 test("computer chooses an immediate XO win",()=>{
