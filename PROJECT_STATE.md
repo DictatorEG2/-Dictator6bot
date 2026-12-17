@@ -89,3 +89,8 @@
 - CI run `49952811494` passed `npm run check` and `npm test` at commit `866811c0c3a0b99704fb57c8d6c26f530a46eef6`.
 - Later menu/finale-media commits are newer than that verified CI run and still need a fresh CI result.
 - Not deployed, not merged, and `main` remains untouched.
+
+- Follow-up hardening: reject /mafia and /join in private chats; historical per-player results are retained in each room's Durable Object storage (last 100 matches per player), so /profile works without adding or colliding with D1 tables. In private chats, /profile <group_id> targets the relevant group room.
+- The finale now uses the optional closing scene image as well as the text role reveal.
+- Added README usage instructions and documented that no additional bot token or webhook secret is required.
+- Draft PR #11: https://github.com/DictatorEG2/-Dictator6bot/pull/11 — targets feature/group-games-v1; it is not merged.
