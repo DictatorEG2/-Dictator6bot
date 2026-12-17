@@ -91,3 +91,4 @@
 - /memory_today filters entries saved on the current date; /memory_month lists entries saved since the start of the current month.
 - Existing D1 tables are upgraded lazily by adding only the two missing columns; no reset or deletion. Legacy rows use their existing save timestamp as the best available message-date fallback and show an unknown saver name when the historical display name was not stored.
 - Automated formatter coverage added. Live Telegram verification and Cloudflare deployment are not claimed.
+- Memory retrieval aliases expanded: `/memories`, `/memories@Dictator6bot`, `المحفوظات`, `اعرض المحفوظات`, `ذكريات اليوم`, and `ذكريات الشهر` are parsed as retrieval commands; automated parser tests cover these forms.
