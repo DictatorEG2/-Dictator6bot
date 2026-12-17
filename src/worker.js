@@ -1438,9 +1438,9 @@ async function message(env,m){
   const raw=String(m.text||"").trim();
   await ensurePrivateChallengeSchema(env);
   await env.DB.prepare("INSERT INTO bot_users(user_id,username,first_name,last_name) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name,last_name=excluded.last_name,updated_at=CURRENT_TIMESTAMP").bind(String(m.from.id),String(m.from.username||"").replace(/^@/,"").toLowerCase()||null,m.from.first_name||"",m.from.last_name||"").run();
-  if(await handleFakePrivateMessage(env,m))return;
    const handoffMatch=raw.match(/^\/start(?:@\S+)?\s+remind_([a-f0-9]{16})$/i);
    if(handoffMatch){await resumeReminderHandoff(env,m,handoffMatch[1]);return;}
+  if(await handleFakePrivateMessage(env,m))return;
    const normalizedPrivate=normalizeArabic(raw);
    if(/^\/(?:remind|تذكير)(?:@\S+)?$/iu.test(raw)||normalizedPrivate==="تذكير"){await startPrivateReminder(env,m);return;}
    if(/^\/reminders(?:@\S+)?$/iu.test(raw)||normalizedPrivate==="التذكيرات"){await showPrivateReminders(env,m);return;}
