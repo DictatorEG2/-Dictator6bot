@@ -638,9 +638,15 @@ async function callback(env,q){
     try{await awardMatch(env,g,res);}catch(error){console.error("Score update failed:",error);v.text+="\n⚠️ انتهت المباراة، لكن تعذر تحديث النقاط مؤقتًا."; }
    }
    const penaltyShotChanged=res.state.type==="penalties"&&res.state.lastShot&&JSON.stringify(res.state.lastShot)!==JSON.stringify(currentState.lastShot);
-   const targets=privateView?(await env.DB.prepare("SELECT chat_id,message_id FROM game_views WHERE game_id=?").bind(g.id).all()).results:[{chat_id:q.message.chat.id,message_id:q.message.message_id}];
-   if(penaltyShotChanged&&!privateView){const shown=await sendRandomPenaltyVideo(env,q.message.chat.id,res.state,g.id,v,q.message.message_id);if(!shown)await editGame(env,q.message.chat.id,q.message.message_id,res.state,v);}
-   else for(const target of targets)await editGame(env,target.chat_id,target.message_id,res.state,v);
+   let targets=privateView?(await env.DB.prepare("SELECT chat_id,message_id FROM game_views WHERE game_id=?").bind(g.id).all()).results:[{chat_id:q.message.chat.id,message_id:q.message.message_id}];
+   if(penaltyShotChanged&&!privateView){
+    const shown=await sendRandomPenaltyVideo(env,q.message.chat.id,res.state,g.id,v,q.message.message_id);
+    if(!shown)await editGame(env,q.message.chat.id,q.message.message_id,res.state,v);
+    else{
+     const restored=await env.DB.prepare("SELECT message_id FROM games WHERE id=?").bind(g.id).first();
+     if(restored?.message_id)targets=[{chat_id:q.message.chat.id,message_id:restored.message_id}];
+    }
+   }else for(const target of targets)await editGame(env,target.chat_id,target.message_id,res.state,v);
    if(res.state.type==="memory"&&res.state.animationLockAt&&res.state.revealed.length===2){
     await new Promise(resolve=>setTimeout(resolve,1200));
     const latest=await env.DB.prepare("SELECT state_json FROM games WHERE id=? AND status='active'").bind(g.id).first();
