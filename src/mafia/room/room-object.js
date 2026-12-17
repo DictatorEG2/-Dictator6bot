@@ -45,15 +45,26 @@ export class MafiaRoomCoordinator {
 
 
   async persistGameResults(state) {
-    if (!this.env.DB || !state?.game?.winner || state.game.winner.winner === "cancelled") return;
+    if (!state?.game?.winner || state.game.winner.winner === "cancelled") return;
     const game=state.game;
     const playedAt=new Date(game.endedAt ?? Date.now()).toISOString();
-    const winner=game.winner.winner;
+    const winner=String(game.winner.winner);
     const winnerPlayerId=game.winner.playerId ? String(game.winner.playerId) : null;
-    const statements=game.players.map(player=>this.env.DB.prepare(
-      "INSERT OR REPLACE INTO player_game_results (game_id,telegram_id,display_name,role,faction,alive,winner,winner_player_id,played_at) VALUES (?,?,?,?,?,?,?,?,?)"
-    ).bind(String(game.id),String(player.id),String(state.players[player.id]?.name??player.id),String(player.role),String(player.faction),player.alive?1:0,String(winner),winnerPlayerId,playedAt));
-    if(statements.length) await this.env.DB.batch(statements);
+    state.profileResults ??= {};
+    for (const player of game.players) {
+      const id=String(player.id);
+      const history=state.profileResults[id] ?? [];
+      history.push({
+        display_name:String(state.players[id]?.name??id),
+        role:String(player.role),
+        faction:String(player.faction),
+        alive:player.alive?1:0,
+        winner,
+        winner_player_id:winnerPlayerId,
+        played_at:playedAt
+      });
+      state.profileResults[id]=history.slice(-100);
+    }
   }
 
   async fetch(request) {
@@ -182,9 +193,9 @@ export class MafiaRoomCoordinator {
     }
     if (url.pathname === "/profile" && request.method === "POST") {
       const {actorId}=await request.json();
-      if(!this.env.DB) return Response.json({error:"stats_unavailable"},{status:503});
-      const rows=await this.env.DB.prepare("SELECT display_name,role,faction,alive,winner,winner_player_id,played_at FROM player_game_results WHERE telegram_id=? ORDER BY played_at DESC LIMIT 500").bind(String(actorId)).all();
-      const games=rows.results??[];
+      const state=await this.ctx.storage.get("room");
+      if(!state) return Response.json({error:"room_not_found"},{status:404});
+      const games=[...(state.profileResults?.[String(actorId)]??[])].reverse();
       const wins=games.filter(row=>row.winner===row.faction||(row.winner==="survivor"&&row.role==="survivor")||(row.winner==="gambler"&&row.winner_player_id===String(actorId))).length;
       const mafiaWins=games.filter(row=>row.faction==="mafia"&&row.winner==="mafia").length;
       const cityWins=games.filter(row=>row.faction==="city"&&row.winner==="city").length;
