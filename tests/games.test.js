@@ -389,6 +389,13 @@ test("hide-and-seek uses unique numbered boxes without showing hiding assignment
  const view=renderHideSeek(s);assert.ok(!view.text.includes("صندوق 2"));assert.ok(!view.text.includes("صندوق 5"));
  const found=searchHideBox(s,"2",2);assert.equal(found.foundPlayer.id,"1");assert.equal(found.state.found.length,1);
 });
+test("private hide-and-seek pre-joins both invited players before the host starts",()=>{
+ let s=createHideSeek(a);
+ s=joinHideSeek(s,b);
+ assert.equal(s.players.length,2);
+ s=startHideSeek(s,a.id);
+ assert.equal(s.phase,"hide");
+});
 test("hide-and-seek ends after every participant is found",()=>{
  let s=startHideSeek(joinHideSeek(createHideSeek(a),b),"1");s=chooseHideBox(s,"1",1);s=chooseHideBox(s,"2",2);
  s=searchHideBox(s,"1",1).state;s=searchHideBox(s,"2",2).state;assert.equal(s.phase,"finished");
