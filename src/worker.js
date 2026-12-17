@@ -319,9 +319,9 @@ async function showMemoryPage(env,chatId,category="all",page=0,messageId=null){
  args.push(page*6);
  const result=await env.DB.prepare(query).bind(...args).all();
  const rows=result.results||[],items=rows.slice(0,6);
- let body=labels[category]+"\\n";
- if(!items.length)body+="\\nمفيش ذكريات محفوظة في الفترة دي.";
- else body+="\\n"+items.map(item=>formatGroupMemory(item)).join("\\n\\n");
+ let body=labels[category]+"\n";
+ if(!items.length)body+="\nمفيش ذكريات محفوظة في الفترة دي.";
+ else body+="\n"+items.map(item=>formatGroupMemory(item)).join("\n\n");
  const keyboard=[];
  const nav=[];
  if(page>0)nav.push({text:"⬅️ السابق",callback_data:"mem:"+category+":"+(page-1)});
@@ -342,14 +342,14 @@ async function showMemoryPage(env,chatId,category="all",page=0,messageId=null){
  return response;
 }
 async function showMemoryMenu(env,chatId,messageId=null){
- const text="📚 أرشيف ذكريات المجموعة\\nاختار الفترة اللي تحب تشوف محفوظاتها:";
+ const text="📚 أرشيف ذكريات المجموعة\nاختار الفترة اللي تحب تشوف محفوظاتها:";
  if(messageId)return edit(env,chatId,messageId,{text,keyboard:memoryMenuKeyboard()});
  return groupSend(env,chatId,text,memoryMenuKeyboard());
 }
 async function handleMemoryCallback(env,q,parts){
  const chatId=String(q.message.chat.id),action=parts[1];
  if(action==="home"){await answer(env,q.id,"");return showMemoryMenu(env,chatId,q.message.message_id);}
- if(action==="search"){await answer(env,q.id,"استخدم أمر البحث مع كلمة أو عبارة.");return edit(env,chatId,q.message.message_id,{text:"🔎 للبحث اكتب في المجموعة:\\n/memory_search كلمة البحث",keyboard:[[ {text:"↩️ رجوع",callback_data:"mem:home"} ]]});}
+ if(action==="search"){await answer(env,q.id,"استخدم أمر البحث مع كلمة أو عبارة.");return edit(env,chatId,q.message.message_id,{text:"🔎 للبحث اكتب في المجموعة:\n/memory_search كلمة البحث",keyboard:[[ {text:"↩️ رجوع",callback_data:"mem:home"} ]]});}
  const page=Number(parts[2]||0);
  if(!["all","today","week","month"].includes(action)||!Number.isInteger(page)||page<0)return answer(env,q.id,"اختيار غير صالح.");
  await answer(env,q.id,"");
@@ -381,7 +381,7 @@ async function startReminder(env,m){
  const text=String(source.text||source.caption||"").trim().slice(0,2500);
  if(!text)return groupSend(env,m.chat.id,"لازم الرسالة اللي بترد عليها تحتوي على نص عشان أقدر أذكّر المجموعة بيه.");
  await env.DB.prepare("INSERT INTO reminder_drafts(chat_id,user_id,source_message_id,source_author_name,text_content,stage) VALUES(?,?,?,?,?,'choice') ON CONFLICT(chat_id,user_id) DO UPDATE SET source_message_id=excluded.source_message_id,source_author_name=excluded.source_author_name,text_content=excluded.text_content,amount=NULL,due_at=NULL,stage='choice',created_at=CURRENT_TIMESTAMP").bind(String(m.chat.id),String(m.from.id),String(source.message_id),uname(source.from||{}),text).run();
- return groupSend(env,m.chat.id,"⏰ إمتى تحب أذكّر المجموعة بالرسالة دي؟",[
+ return sendReminderStep(env,m.chat.id,m.from.id,"⏰ إمتى تحب أذكّر المجموعة بالرسالة دي؟",[
   [{text:"بعد دقيقة",callback_data:"rquick:60"},{text:"بعد 10 دقائق",callback_data:"rquick:600"}],
   [{text:"بعد ساعة",callback_data:"rquick:3600"},{text:"بعد يوم",callback_data:"rquick:86400"}],
   [{text:"بعد أسبوع",callback_data:"rquick:604800"},{text:"بعد شهر",callback_data:"rquick:2592000"}],
@@ -394,7 +394,7 @@ async function prepareReminderConfirmation(env,q,dueAt,label){
  if(!result.meta?.changes)return answer(env,q.id,"انتهت جلسة إعداد التذكير. ابدأ من جديد بالرد على الرسالة.");
  await answer(env,q.id,"تم اختيار الموعد");
  const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"medium",timeStyle:"short"}).format(new Date(dueAt));
- return edit(env,chatId,q.message.message_id,{text:"⏰ تأكيد التذكير\\nالموعد: "+label+"\\nالتاريخ: "+when+" بتوقيت القاهرة\\n\\nهل أحفظ التذكير؟",keyboard:[[{text:"✅ تأكيد وحفظ",callback_data:"rconfirm"},{text:"❌ إلغاء",callback_data:"rcancel"}]]});
+ return edit(env,chatId,q.message.message_id,{text:"⏰ تأكيد التذكير\nالموعد: "+label+"\nالتاريخ: "+when+" بتوقيت القاهرة\n\nهل أحفظ التذكير؟",keyboard:[[{text:"✅ تأكيد وحفظ",callback_data:"rconfirm"},{text:"❌ إلغاء",callback_data:"rcancel"}]]});
 }
 async function handleReminderCallback(env,q,act,key){
  await ensureReminderSchema(env);
@@ -431,10 +431,11 @@ async function handleReminderCallback(env,q,act,key){
   const draft=await env.DB.prepare("SELECT * FROM reminder_drafts WHERE chat_id=? AND user_id=? AND stage='confirm' AND due_at>? AND created_at>=datetime('now','-30 minutes')").bind(chatId,userId,Date.now()).first();
   if(!draft)return answer(env,q.id,"انتهت جلسة التذكير أو الموعد غير صالح. ابدأ من جديد.");
   const saved=await env.DB.prepare("INSERT INTO group_reminders(chat_id,source_message_id,source_author_name,created_by_id,created_by_name,text_content,due_at) VALUES(?,?,?,?,?,?,?)").bind(chatId,draft.source_message_id,draft.source_author_name,userId,uname(q.from),draft.text_content,draft.due_at).run();
+  let setupMessageIds=[];try{setupMessageIds=JSON.parse(draft.bot_message_ids||"[]");}catch{}
   await env.DB.prepare("DELETE FROM reminder_drafts WHERE chat_id=? AND user_id=?").bind(chatId,userId).run();
   await answer(env,q.id,"تم حفظ التذكير.");
-  const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"medium",timeStyle:"short"}).format(new Date(draft.due_at));
-  return edit(env,chatId,q.message.message_id,{text:"✅ تم ضبط التذكير #"+saved.meta.last_row_id+"\\nهيظهر في المجموعة يوم "+when+" بتوقيت القاهرة.",keyboard:[]});
+  for(const messageId of setupMessageIds){try{await api(env,"deleteMessage",{chat_id:chatId,message_id:Number(messageId)});}catch(error){console.error("Reminder setup message cleanup failed:",error);}}
+  return;
  }
  if(act==="rcancelid"){
   const id=Number(key);
@@ -449,8 +450,8 @@ async function showPendingReminders(env,m){
  const rows=await env.DB.prepare("SELECT id,created_by_name,text_content,due_at FROM group_reminders WHERE chat_id=? AND status='pending' ORDER BY due_at ASC LIMIT 10").bind(String(m.chat.id)).all();
  if(!rows.results?.length)return groupSend(env,m.chat.id,"مفيش تذكيرات معلقة في المجموعة.");
  const keyboard=rows.results.map(row=>[{text:"❌ إلغاء التذكير #"+row.id,callback_data:"rcancelid:"+row.id}]);
- const body=rows.results.map(row=>{const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"short",timeStyle:"short"}).format(new Date(row.due_at));return "#"+row.id+" — "+row.created_by_name+" — "+when+"\\n"+row.text_content.slice(0,100);}).join("\\n\\n");
- return groupSend(env,m.chat.id,"⏰ التذكيرات القادمة\\n\\n"+body,keyboard);
+ const body=rows.results.map(row=>{const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"short",timeStyle:"short"}).format(new Date(row.due_at));return "#"+row.id+" — "+row.created_by_name+" — "+when+"\n"+row.text_content.slice(0,100);}).join("\n\n");
+ return groupSend(env,m.chat.id,"⏰ التذكيرات القادمة\n\n"+body,keyboard);
 }
 async function handleReminderDraftMessage(env,m){
  await ensureReminderSchema(env);
@@ -461,7 +462,7 @@ async function handleReminderDraftMessage(env,m){
   const amount=parseReminderAmount(raw);
   if(!amount){await groupSend(env,m.chat.id,"اكتب رقمًا صحيحًا أكبر من صفر، مثل 1 أو 12.");return true;}
   await env.DB.prepare("UPDATE reminder_drafts SET amount=?,stage='unit' WHERE chat_id=? AND user_id=?").bind(amount,String(m.chat.id),String(m.from.id)).run();
-  await sendReminderStep(env,m.chat.id,m.from.id,"اختار الوحدة:",[[{text:"دقيقة",callback_data:"runit:minute"},{text:"ساعة",callback_data:"runit:hour"}],[{text:"يوم",callback_data:"runit:day"},{text:"أسبوع",callback_data:"runit:week"},{text:"شهر",callback_data:"runit:month"}],[{text:"إلغاء",callback_data:"rcancel"}]]));
+  await sendReminderStep(env,m.chat.id,m.from.id,"اختار الوحدة:",[[{text:"دقيقة",callback_data:"runit:minute"},{text:"ساعة",callback_data:"runit:hour"}],[{text:"يوم",callback_data:"runit:day"},{text:"أسبوع",callback_data:"runit:week"},{text:"شهر",callback_data:"runit:month"}],[{text:"إلغاء",callback_data:"rcancel"}]]);
   return true;
  }
  if(draft.stage==="unit"){await groupSend(env,m.chat.id,"اختار الوحدة من الأزرار اللي ظهرت فوق.");return true;}
@@ -475,7 +476,7 @@ async function deliverDueReminders(env){
  for(const reminder of due.results||[]){
   const claimed=await env.DB.prepare("UPDATE group_reminders SET status='sending' WHERE id=? AND status='pending' AND due_at<=?").bind(reminder.id,now).run();
   if(!claimed.meta?.changes)continue;
-  const text="⏰ تذكير جديد\\n👤 "+reminder.created_by_name+" يذكّركم بـ:\\n\\n«"+String(reminder.text_content||"").slice(0,2800)+"»";
+  const text="⏰ تذكير جديد\n👤 "+reminder.created_by_name+" يذكّركم بـ:\n\n«"+String(reminder.text_content||"").slice(0,2800)+"»;
   try{
    const response=await api(env,"sendMessage",{chat_id:reminder.chat_id,text,...(reminder.source_message_id?{reply_parameters:{message_id:Number(reminder.source_message_id),allow_sending_without_reply:true}}:{})});
    const payload=await response.json();
