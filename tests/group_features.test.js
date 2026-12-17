@@ -53,3 +53,36 @@ test("group memory display includes original author, saver, and both dates", asy
   assert.match(output, /تاريخ إرسالها/);
   assert.match(output, /تاريخ الحفظ/);
 });
+
+
+test("reminder amounts reject invalid values and accept positive integers", async () => {
+  const { parseReminderAmount } = await import("../src/group_features.js");
+  assert.equal(parseReminderAmount("1"), 1);
+  assert.equal(parseReminderAmount("12"), 12);
+  for (const value of ["0", "-1", "1.5", "abc", "", "100001"]) assert.equal(parseReminderAmount(value), null);
+});
+
+test("reminder due times support all configured units", async () => {
+  const { reminderDueAt } = await import("../src/group_features.js");
+  const now = 1_000_000;
+  assert.equal(reminderDueAt(now, 1, "minute"), now + 60_000);
+  assert.equal(reminderDueAt(now, 2, "hour"), now + 7_200_000);
+  assert.equal(reminderDueAt(now, 1, "day"), now + 86_400_000);
+  assert.equal(reminderDueAt(now, 1, "week"), now + 604_800_000);
+  assert.equal(reminderDueAt(now, 1, "month"), now + 2_592_000_000);
+  assert.equal(reminderDueAt(now, 1, "year"), null);
+});
+
+test("Cairo memory periods start at local midnight and week starts Monday", async () => {
+  const { cairoPeriodRange } = await import("../src/group_features.js");
+  const now = Date.parse("2026-12-17T12:00:00.000Z");
+  const today = cairoPeriodRange(now, "today");
+  assert.equal(new Date(today.start).toISOString(), "2026-12-16T22:00:00.000Z");
+  assert.equal(new Date(today.end).toISOString(), "2026-12-17T22:00:00.000Z");
+  const week = cairoPeriodRange(now, "week");
+  assert.equal(new Date(week.start).toISOString(), "2026-12-13T22:00:00.000Z");
+  assert.equal(new Date(week.end).toISOString(), "2026-12-20T22:00:00.000Z");
+  const month = cairoPeriodRange(now, "month");
+  assert.equal(new Date(month.start).toISOString(), "2026-11-30T22:00:00.000Z");
+  assert.equal(new Date(month.end).toISOString(), "2026-12-31T22:00:00.000Z");
+});
