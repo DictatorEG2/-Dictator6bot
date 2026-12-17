@@ -31,3 +31,20 @@ test("fake options retain exactly one real answer after shuffling", () => {
     assert.deepEqual(options.map(x => x.index), [0, 1, 2]);
   }
 });
+
+test("group memory display includes original author, saver, and both dates", async () => {
+  const { formatGroupMemory } = await import("../src/group_features.js");
+  const output = formatGroupMemory({
+    id: 12,
+    text_content: "ذكرى تجريبية",
+    author_name: "صاحب الرسالة",
+    saved_by_name: "الشخص الحافظ",
+    message_date: "2026-12-16T12:00:00.000Z",
+    created_at: "2026-12-17 15:30:00"
+  });
+  assert.match(output, /ذكرى تجريبية/);
+  assert.match(output, /صاحب الرسالة/);
+  assert.match(output, /الشخص الحافظ/);
+  assert.match(output, /تاريخ إرسالها/);
+  assert.match(output, /تاريخ الحفظ/);
+});
