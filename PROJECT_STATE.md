@@ -65,3 +65,11 @@
 - On each completed penalty, the bot randomly sends a video from the matching outcome/direction category, waits 9 seconds, removes the clip, and restores the board. Empty categories simply produce no extra video.
 - The owner can view category counts, test a random clip, list the latest clips, delete individual clips, and stop the upload session with `إنهاء`.
 - Video tables are created lazily in the existing D1 database; no migration reset or static assets are required.
+
+
+## Ludo interactive board refresh
+- Replaced the old four-row numeric track display with a 10×10 tappable board rendered as Telegram inline-keyboard cells, staying within Telegram's 100-button inline-keyboard limit.
+- The board visually groups four colored home yards, the 52-cell shared track, four colored home lanes, finish cells, and an in-board dice control.
+- A player's legal token cells become tappable after rolling; existing Ludo movement, capture, safe-square, turn, and win rules remain in the existing game engine.
+- This is a board-rendering change only; existing Ludo availability remains unchanged (private friend matches and existing lobby flow). No Mini App, external page, or image reload is introduced.
+- Automated tests cover board dimensions/button count, dice placement, and legal current-player token controls.
