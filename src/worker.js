@@ -58,7 +58,7 @@ async function startPrivateGame(env,inv){
  if(inv.game_type==="hide"){
   state=createHideSeek(p1);state.id=gameId;state=joinHideSeek(state,p2);
   view=gameViewWithCancel(renderHideSeek(state),gameId);
-  view.keyboard=view.keyboard.filter(row=>row.every(button=>button.callback_data!=="hidejoin"));
+  view.keyboard=view.keyboard.map(row=>row.filter(button=>button.callback_data!=="hidejoin")).filter(row=>row.length);
  }else{
   state=activateGame(newGame(inv.game_type,p1,p2));
   view=gameViewWithCancel(renderGame(state),gameId);
@@ -91,14 +91,14 @@ async function sendPrivateInvite(env,m,username,gameType){
  if(!target)return send(env,m.chat.id,"لم أجد هذا الحساب ضمن من بدأوا البوت. اطلب من صديقك فتح البوت والضغط على Start مرة واحدة، ثم أعد إرسال الدعوة.",[]);
  const pairKey="private:"+[String(m.from.id),String(target.user_id)].sort().join(":");
  if(await activeGameForPlayer(env,pairKey,m.from.id)||await activeGameForPlayer(env,pairKey,target.user_id))return send(env,m.chat.id,"لديكما مباراة خاصة نشطة بالفعل. أنهياها أو ألغياها أولًا.",[]);
- const inviteId=uid(),targetName=[target.first_name,target.last_name].filter(Boolean).join(" ")||target.username;
+ const inviteId=uid(),targetName=[target.first_name,target.last_name].filter(Boolean).join(" ")||target.username,gameLabel=GAME_TYPES[gameType]?.name||(gameType==="hide"?"الاختباء والبحث":gameType);
  await env.DB.prepare("INSERT INTO invitations(id,chat_id,game_type,challenger_id,challenger_name,opponent_id,opponent_name) VALUES(?,?,?,?,?,?,?)").bind(inviteId,pairKey,gameType,String(m.from.id),uname(m.from),String(target.user_id),targetName).run();
- const response=await api(env,"sendMessage",{chat_id:target.user_id,text:"🎮 وصلك تحدٍّ خاص من "+uname(m.from)+"\nاللعبة: "+(GAME_TYPES[gameType]?.name||gameType)+"\n"+(GAME_TYPES[gameType]?.help||"") +"\nهل تقبل اللعب؟",reply_markup:{inline_keyboard:[[{text:"✅ قبول التحدي",callback_data:"accept:"+inviteId},{text:"❌ رفض",callback_data:"decline:"+inviteId}]]}});
+ const response=await api(env,"sendMessage",{chat_id:target.user_id,text:"🎮 وصلك تحدٍّ خاص من "+uname(m.from)+"\nاللعبة: "+gameLabel+"\n"+(GAME_TYPES[gameType]?.help||"") +"\nهل تقبل اللعب؟",reply_markup:{inline_keyboard:[[{text:"✅ قبول التحدي",callback_data:"accept:"+inviteId},{text:"❌ رفض",callback_data:"decline:"+inviteId}]]}});
  const payload=await response.json();
  if(!payload.ok){await env.DB.prepare("UPDATE invitations SET status='expired' WHERE id=?").bind(inviteId).run();return send(env,m.chat.id,"تعذر إرسال الدعوة. تأكد أن صديقك فتح البوت ولم يحظرك.",[]);}
  await env.DB.prepare("UPDATE invitations SET message_id=? WHERE id=?").bind(payload.result.message_id,inviteId).run();
  await env.DB.prepare("DELETE FROM private_invite_drafts WHERE user_id=?").bind(String(m.from.id)).run();
- return send(env,m.chat.id,"📨 أرسلت دعوة "+(GAME_TYPES[gameType]?.name||gameType)+" إلى @"+clean+". سأخبرك عند قبولها.",[]);
+ return send(env,m.chat.id,"📨 أرسلت دعوة "+gameLabel+" إلى @"+clean+". سأخبرك عند قبولها.",[]);
 }
 async function ensureAiSchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_training(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,answer TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
