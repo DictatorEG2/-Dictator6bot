@@ -185,7 +185,7 @@ async function handleMemoryCommand(env,m,cmd){
   const columns="id,author_name,saved_by_name,text_content,media_type,media_file_id,created_at,message_date";
   if(cmd.type==="search")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND (text_content LIKE ? OR author_name LIKE ? OR saved_by_name LIKE ?) ORDER BY id DESC LIMIT 6").bind(String(m.chat.id),"%"+cmd.query+"%","%"+cmd.query+"%","%"+cmd.query+"%").all();
   else if(cmd.type==="month")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND date(created_at)>=date('now','start of month') ORDER BY created_at DESC,id DESC LIMIT 6").bind(String(m.chat.id)).all();
-  else if(cmd.type==="today")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND date(created_at)=date('now') ORDER BY created_at DESC,id DESC LIMIT 20").bind(String(m.chat.id)).all();
+  else if(cmd.type==="today")rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? AND date(created_at)=date('now') ORDER BY created_at DESC,id DESC LIMIT 6").bind(String(m.chat.id)).all();
   else rows=await env.DB.prepare("SELECT "+columns+" FROM group_memories WHERE chat_id=? ORDER BY id DESC LIMIT 6").bind(String(m.chat.id)).all();
   const items=rows.results||[];
   const heading=cmd.type==="search"?"🔎 نتائج البحث":cmd.type==="month"?"🗓 ذكريات الشهر":cmd.type==="today"?"📅 ذكريات اليوم":"📚 محفوظات المجموعة";
