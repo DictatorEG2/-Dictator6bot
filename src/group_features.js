@@ -27,12 +27,13 @@ export function shuffleFakeOptions(realAnswer, fakeAnswers, random = Math.random
 
 export function parseGroupMemoryCommand(value) {
   const raw = String(value || "").trim()
-    .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
     .replace(/[٠-٩۰-۹]/g, digit => String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(digit) % 10));
   // Telegram may append the bot username to group commands, e.g. /memories@Dictator6bot.
-  const text = raw.replace(/^(\\/[^\\s@]+)@[^\\s]+/, "$1").replace(/\\s+/g, " ").trim();  if (/^\/?(?:save|حفظ)(?:\s|$)/iu.test(text)) return { type: "save" };
+  const text = raw.replace(/^(\/[^\s@]+)@[^\s]+/, "$1").replace(/\s+/g, " ").trim();
+  if (/^\/?(?:save|حفظ)(?:\s|$)/iu.test(text)) return { type: "save" };
   if (/^\/?(?:memories|ذكريات|المحفوظات|محفوظات|عرض_المحفوظات|عرض المحفوظات|اعرض_المحفوظات|اعرض المحفوظات)$/iu.test(text)) return { type: "list" };
-  const recall = text.match(/^\\/?(?:ذكره|ذكرى)\\s*#?\\s*(\\d+)$/iu);
+  const recall = text.match(/^\/?(?:ذكره|ذكرى)\s*#?\s*(\d+)$/iu);
   if (recall) return { type: "recall", id: Number(recall[1]) };
   const search = text.match(/^\/?(?:memory_search|بحث_الذكريات|ابحث_في_الذكريات|بحث الذكريات)\s+([\s\S]{1,120})$/iu);
   if (search) return { type: "search", query: search[1].trim() };
