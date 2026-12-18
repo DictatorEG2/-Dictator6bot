@@ -7,7 +7,7 @@ import {parseGroupMemoryCommand,formatGroupMemory,parseReminderAmount,reminderDu
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{}),...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
 
-const DICTATOR_WELCOME="🤖 بوت الديكتاتور | DICTATOR BOT\\n\\nمنظومة متكاملة لإدارة المجموعات وحمايتها، تجمع بين قوة التحكم ومتعة التفاعل.\\n\\n⚔️ حماية وإدارة متقدمة.\\n🎮 ألعاب تفاعلية الأولى من نوعها، مدمجة مع أوامر البوت في تجربة فريدة داخل تيليجرام.\\n\\nلسنا مجرد بوت أوامر... نحن تجربة مختلفة.\\n\\nللتحكم اكتب: \"الأوامر\"\\nللذكاء الاصطناعي اكتب ديك + سؤال\\nلاكتشاف عالم الألعاب اكتب: \"الألعاب\"";
+const DICTATOR_WELCOME="<b>🤖 بوت الديكتاتور | DICTATOR BOT</b>\\n━━━━━━━━━━━━━━━━━━\\n\\nمنظومة متكاملة لإدارة المجموعات وحمايتها، تجمع بين قوة التحكم ومتعة التفاعل.\\n\\n⚔️ <b>حماية وإدارة متقدمة</b>\\n🎮 ألعاب تفاعلية الأولى من نوعها، مدمجة مع أوامر البوت في تجربة فريدة داخل تيليجرام.\\n\\n<i>لسنا مجرد بوت أوامر... نحن تجربة مختلفة.</i>\\n━━━━━━━━━━━━━━━━━━\\n<b>للتحكم:</b> اكتب «الأوامر»\\n<b>للذكاء الاصطناعي:</b> اكتب ديك + سؤال\\n<b>لاكتشاف عالم الألعاب:</b> اكتب «الألعاب»";
 const COMMAND_SECTIONS={
  protection:"🛡️ أوامر الحماية\\n\\nقفل ، فتح ← الأمر\\nتستطيع قفل حماية كما يلي:\\nالإنجليزية • الدردشة • الإشعارات • التثبيت • الكل • التكرار • الروابط • التاك • الألعاب • البوتات",
  group:"⚙️ أوامر إعدادات المجموعة\\n\\nإعدادات المضاد • إعدادات الميوزك • إعدادات التسليه • إعدادات الألعاب • إعدادات الايدي • إعدادات الترحيب • إعدادات الرتب • إعدادات المالك • إعدادات المسح • الإعدادات أو الحماية • إعدادات السبام • إعدادات التحكم • إعدادات السوبر • إعدادات الهمسة • ترند • لقبي • يوت • رتبتي • التفاعل • رسائلي • سحكاتي • انذار • تحكم • طرد • كتم • حظر • الغاء حظر • الغاء كتم • تقييد • الغاء تقييد • تنزيل الكل • كشف القيود • رفع القيود • تثبيت • المجموعه • انشاء رابط • ترتيب الأوامر • الغاء تثبيت الكل • كشف البوتات • ايدي المجموعه • اضف لقب + بالرد • منع / الغاء منع + الكلمه",
@@ -24,12 +24,43 @@ const commandHomeKeyboard=[
  [{text:"📌 أوامر أساسية",callback_data:"cmdmenu:basic"}]
 ];
 async function currentBotPhoto(env){
- try{const a=await api(env,"getMe",{}),me=await a.json();if(!me.ok)return null;const b=await api(env,"getUserProfilePhotos",{user_id:me.result.id,limit:1}),d=await b.json();const p=d.result?.photos?.[0];return d.ok&&p?.length?p[p.length-1].file_id:null;}catch(e){console.error(e);return null;}
+ try{
+  const username=String(env.BOT_USERNAME||"Dictator6bot").replace(/^@/,"");
+  const chatResponse=await api(env,"getChat",{chat_id:"@"+username});
+  const chatData=await chatResponse.json().catch(()=>({ok:false}));
+  const chatPhoto=chatData.result?.photo?.big_file_id||chatData.result?.photo?.small_file_id;
+  if(chatData.ok&&chatPhoto)return chatPhoto;
+  const meResponse=await api(env,"getMe",{});
+  const me=await meResponse.json().catch(()=>({ok:false}));
+  if(!me.ok)return null;
+  const photosResponse=await api(env,"getUserProfilePhotos",{user_id:me.result.id,limit:1});
+  const photos=await photosResponse.json().catch(()=>({ok:false}));
+  const first=photos.result?.photos?.[0];
+  return photos.ok&&first?.length?first[first.length-1].file_id:null;
+ }catch(e){console.error("currentBotPhoto failed",e);return null;}
 }
 async function sendCommandsCard(env,chatId){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS bot_command_cards(chat_id TEXT PRIMARY KEY,message_id INTEGER NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ const previous=await env.DB.prepare("SELECT message_id FROM bot_command_cards WHERE chat_id=?").bind(String(chatId)).first();
+ if(previous?.message_id){
+  const removed=await api(env,"deleteMessage",{chat_id:chatId,message_id:Number(previous.message_id)});
+  const result=await removed.json().catch(()=>({ok:false}));
+  if(!result.ok)console.error("Previous command card could not be deleted:",result.description||result.error_code);
+ }
  const photo=await currentBotPhoto(env);
- if(photo){const r=await api(env,"sendPhoto",{chat_id:chatId,photo,caption:"بوت الديكتاتور | DICTATOR BOT",reply_markup:{inline_keyboard:[[{text:"📋 قائمة الأوامر الرئيسية",callback_data:"cmdmenu:home"}]]}});const d=await r.json().catch(()=>({ok:false}));if(d.ok)return r;console.error("sendPhoto failed",d.description);}
- return send(env,chatId,"بوت الديكتاتور | DICTATOR BOT\\nاضغط لعرض قائمة الأوامر:",[[{text:"📋 قائمة الأوامر الرئيسية",callback_data:"cmdmenu:home"}]]);
+ let result=null;
+ if(photo){
+  const r=await api(env,"sendPhoto",{chat_id:chatId,photo,caption:"<b>🤖 بوت الديكتاتور | DICTATOR BOT</b>\\n<i>لوحة التحكم والأوامر</i>",parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:"📋 قائمة الأوامر الرئيسية",callback_data:"cmdmenu:home"}]]}});
+  const d=await r.json().catch(()=>({ok:false}));
+  if(d.ok)result=d.result;else console.error("sendPhoto failed:",d.description||d.error_code);
+ }
+ if(!result){
+  const r=await api(env,"sendMessage",{chat_id:chatId,text:"<b>🤖 بوت الديكتاتور | DICTATOR BOT</b>\\nاضغط لعرض قائمة الأوامر:",parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:"📋 قائمة الأوامر الرئيسية",callback_data:"cmdmenu:home"}]]}});
+  const d=await r.json().catch(()=>({ok:false}));
+  if(d.ok)result=d.result;else console.error("sendMessage command fallback failed:",d.description||d.error_code);
+ }
+ if(result?.message_id)await env.DB.prepare("INSERT INTO bot_command_cards(chat_id,message_id,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(chat_id) DO UPDATE SET message_id=excluded.message_id,updated_at=CURRENT_TIMESTAMP").bind(String(chatId),Number(result.message_id)).run();
+ return result;
 }
 async function showCommandMenu(env,q,section){
  const chat=q.message.chat.id,id=q.message.message_id;
@@ -1551,7 +1582,8 @@ async function message(env,m){
  }
  await env.DB.prepare("INSERT INTO groups(chat_id,title) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title").bind(String(m.chat.id),m.chat.title||"").run();
  const groupCommand=String(m.text||"").trim();
- if(["الأوامر","اوامر","/commands"].includes(groupCommand))return sendCommandsCard(env,m.chat.id);
+ const normalizedGroupCommand=normalizeArabic(groupCommand.replace(/^\\/commands(?:@[^\\s]+)?$/i,"/commands"));
+ if(["الأوامر","اوامر","/commands"].includes(normalizedGroupCommand))return sendCommandsCard(env,m.chat.id);
  if(await handleGroupFeatures(env,m))return;
  let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=normalizeArabic(t);
  if(["العب","يلا نلعب","تعال نلعب","ابدأ اللعب","العاب","الالعاب","games","play"].includes(t))return menu(env,m.chat.id);
