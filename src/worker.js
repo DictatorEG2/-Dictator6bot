@@ -9,12 +9,24 @@ const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{
 
 const DICTATOR_WELCOME="<b>🤖 بوت الديكتاتور | DICTATOR BOT</b>\n━━━━━━━━━━━━━━━━━━\n\nمنظومة متكاملة لإدارة المجموعات وحمايتها، تجمع بين قوة التحكم ومتعة التفاعل.\n\n⚔️ <b>حماية وإدارة متقدمة</b>\n🎮 ألعاب تفاعلية الأولى من نوعها، مدمجة مع أوامر البوت في تجربة فريدة داخل تيليجرام.\n\n<i>لسنا مجرد بوت أوامر... نحن تجربة مختلفة.</i>\n━━━━━━━━━━━━━━━━━━\n<b>للتحكم:</b> اكتب «الأوامر»\n<b>للذكاء الاصطناعي:</b> اكتب ديك + سؤال\n<b>لاكتشاف عالم الألعاب:</b> اكتب «الألعاب»";
 const COMMAND_SECTIONS={
- protection:"🛡️ أوامر الحماية\n\nقفل ، فتح ← الأمر\nتستطيع قفل حماية كما يلي:\nالإنجليزية • الدردشة • الإشعارات • التثبيت • الكل • التكرار • الروابط • التاك • الألعاب • البوتات",
- group:"⚙️ أوامر إعدادات المجموعة\n\nإعدادات المضاد • إعدادات الميوزك • إعدادات التسليه • إعدادات الألعاب • إعدادات الايدي • إعدادات الترحيب • إعدادات الرتب • إعدادات المالك • إعدادات المسح • الإعدادات أو الحماية • إعدادات السبام • إعدادات التحكم • إعدادات السوبر • إعدادات الهمسة • ترند • لقبي • يوت • رتبتي • التفاعل • رسائلي • سحكاتي • انذار • تحكم • طرد • كتم • حظر • الغاء حظر • الغاء كتم • تقييد • الغاء تقييد • تنزيل الكل • كشف القيود • رفع القيود • تثبيت • المجموعه • انشاء رابط • ترتيب الأوامر • الغاء تثبيت الكل • كشف البوتات • ايدي المجموعه • اضف لقب + بالرد • منع / الغاء منع + الكلمه",
- activation:"🔛 أوامر التفعيل والتعطيل\n\nاستخدم «تفعيل» أو «تعطيل» مع:\nالتاك • الاهداء • الرفع • الحظر • الاذكار • الايدي • التفاعل • الالعاب • اطردني • نزلني • الرابط • كول • التحذير • الترحيب • الترحيب الثانوي • قبول الطلبات • تحديد الجنس • وضع حسابي • الثنائي • اليوتيوب • ردود البوت • ردود المدير • الوضع الليلي",
- deletion:"🧹 أوامر المسح\n\nمسح امر • مسح الرابط • مسح الايدي • مسح + رقم • مسح الوصف • مسح القوانين • مسح الترحيب • مسح قائمه المنع • مسح ردود المدير • مسح الردود المتعدده • مسح الاوامر المضافه • مسح التاكات • مسح رد متعدد",
- basic:"📌 أوامر أساسية\n\nاوامر التنظيف • نقل ملكيه • تصفير الترند • كتم عام • الغاء كتم عام • المكتومين عام • حظر عام • الغاء حظر عام • المحضورين عام • تغيير رمز السورس • الاوامر المضافه • التاكات • القوانين • قائمه المنع • المنشئين الاساسيين • المنشئين • المدراء • الادمنيه • المميزين • المقيدين • المكتومين • المحظورين • المالكين • المطورين • المحظورين عام • المكتومين عام • المطورين الثانويين • المميزين عام • المطورين الاساسيين"
+ protection:"🛡️ أوامر الحماية\n\nقفل ، فتح ← الأمر\nتستطيع قفل حماية كما يلي:\n\nالإنجليزية\nالدردشة\nالإشعارات\nالتثبيت\nالكل\nالتكرار\nالروابط\nالتاك\nالألعاب\nالبوتات",
+ group:"⚙️ أوامر إعدادات المجموعة\n\nإعدادات المضاد\nإعدادات الميوزك\nإعدادات التسليه\nإعدادات الألعاب\nإعدادات الايدي\nإعدادات الترحيب\nإعدادات الرتب\nإعدادات المالك\nإعدادات المسح\nالإعدادات أو الحماية\nإعدادات السبام\nإعدادات التحكم\nإعدادات السوبر\nإعدادات الهمسة\nترند\nلقبي\nيوت\nرتبتي\nالتفاعل\nرسائلي\nسحكاتي\nانذار\nتحكم\nطرد\nكتم\nحظر\nالغاء حظر\nالغاء كتم\nتقييد\nالغاء تقييد\nتنزيل الكل\nكشف القيود\nرفع القيود\nتثبيت\nالمجموعه\nانشاء رابط\nترتيب الأوامر\nالغاء تثبيت الكل\nكشف البوتات\nايدي المجموعه\nاضف لقب + بالرد\nمنع / الغاء منع + الكلمه",
+ activation:"🔛 أوامر التفعيل والتعطيل\n\nاستخدم «تفعيل» أو «تعطيل» مع كل أمر مما يلي:\n\nالتاك\nالاهداء\nالرفع\nالحظر\nالاذكار\nالايدي\nالتفاعل\nالالعاب\nاطردني\nنزلني\nالرابط\nكول\nالتحذير\nالترحيب\nالترحيب الثانوي\nقبول الطلبات\nتحديد الجنس\nوضع حسابي\nالثنائي\nاليوتيوب\nردود البوت\nردود المدير\nالوضع الليلي",
+ deletion:"🧹 أوامر المسح\n\nمسح امر\nمسح الرابط\nمسح الايدي\nمسح + رقم\nمسح الوصف\nمسح القوانين\nمسح الترحيب\nمسح قائمه المنع\nمسح ردود المدير\nمسح الردود المتعدده\nمسح الاوامر المضافه\nمسح التاكات\nمسح رد متعدد",
+ basic:"📌 أوامر أساسية\n\nاوامر التنظيف\nنقل ملكيه\nتصفير الترند\nكتم عام\nالغاء كتم عام\nالمكتومين عام\nحظر عام\nالغاء حظر عام\nالمحضورين عام\nتغيير رمز السورس\nالاوامر المضافه\nالتاكات\nالقوانين\nقائمه المنع\nالمنشئين الاساسيين\nالمنشئين\nالمدراء\nالادمنيه\nالمميزين\nالمقيدين\nالمكتومين\nالمحظورين\nالمالكين\nالمطورين\nالمحظورين عام\nالمكتومين عام\nالمطورين الثانويين\nالمميزين عام\nالمطورين الاساسيين"
 };
+async function sendDictatorWelcome(env,chatId){
+ const keyboard=[[{text:"➕ أضفني للمجموعة",url:"https://t.me/Dictator6bot?startgroup=true"},{text:"👨‍💻 المطور",url:"https://t.me/Dictator_EG"}],[{text:"📢 قناة التحديث",url:"https://t.me/Dictator_channel2"},{text:"🎮 الألعاب",callback_data:"welcomegames:open"}]];
+ let photo=null;
+ try{const row=await env.DB.prepare("SELECT value FROM bot_assets WHERE key='command_photo'").first();photo=row?.value||null;}catch(e){console.error("Welcome photo lookup failed:",e);}
+ if(photo){
+  const response=await api(env,"sendPhoto",{chat_id:chatId,photo,caption:DICTATOR_WELCOME,parse_mode:"HTML",reply_markup:{inline_keyboard:keyboard}});
+  const data=await response.json().catch(()=>({ok:false}));
+  if(data.ok)return response;
+  console.error("Welcome sendPhoto failed:",data.description||data.error_code);
+ }
+ return api(env,"sendMessage",{chat_id:chatId,text:DICTATOR_WELCOME,parse_mode:"HTML",reply_markup:{inline_keyboard:keyboard}});
+}
 const commandHomeText="أهلاً بك عزيزي في لوحة أوامر السورس. اضغط على أي قسم لعرض أوامره بالتفصيل:";
 const commandHomeKeyboard=[
  [{text:"🛡️ أوامر الحماية",callback_data:"cmdmenu:protection"}],
@@ -1573,11 +1585,11 @@ async function message(env,m){
   const playTriggers=["start","play","العب","يلا نلعب","تعال نلعب","ابدأ اللعب","العاب","الالعاب","games"];
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
   if(command==="start"||/^\/start(?:@\\S+)?(?:\\s|$)/i.test(raw)){
-   return api(env,"sendMessage",{chat_id:m.chat.id,text:DICTATOR_WELCOME,parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:"➕ أضفني للمجموعة",url:"https://t.me/Dictator6bot?startgroup=true"},{text:"👨‍💻 المطور",url:"https://t.me/Dictator_EG"}],[{text:"📢 قناة التحديث",url:"https://t.me/Dictator_channel2"},{text:"🎮 الألعاب",callback_data:"welcomegames:open"}]]}});
+   return sendDictatorWelcome(env,m.chat.id);
   }
   if(playTriggers.includes(command)||playTriggers.includes(fullText)){
    if(creator)return menu(env,m.chat.id);
-   return api(env,"sendMessage",{chat_id:m.chat.id,text:DICTATOR_WELCOME,parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:"➕ أضفني للمجموعة",url:"https://t.me/Dictator6bot?startgroup=true"},{text:"👨‍💻 المطور",url:"https://t.me/Dictator_EG"}],[{text:"📢 قناة التحديث",url:"https://t.me/Dictator_channel2"},{text:"🎮 الألعاب",callback_data:"welcomegames:open"}]]}});
+   return sendDictatorWelcome(env,m.chat.id);
   }
   if(!creator)return;
   const adminText=normalizeArabic(raw);
