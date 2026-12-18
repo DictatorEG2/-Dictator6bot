@@ -167,4 +167,4 @@
 - The lookup is scoped to the current group, so an ID from another group cannot expose that group's archive.
 - For text memories, the bot sends the exact stored text only, without a title, ID, author, saver, or extra formatting. Media-only memories are resent without a caption.
 - Missing IDs receive a short not-found response. Existing save, browse, search, delete, and reminder flows are unchanged.
-- Worker and parser changes are on feature/group-games-v1; automated parser tests were added. CI and live Telegram verification are pending; no Cloudflare deployment is claimed.
+- Worker and parser changes are on feature/group-games-v1; automated parser tests were added. Initial CI runs exposed malformed literal newline escapes in the parser and routing code; those were corrected in commits 4245648 and 129e374. CI rerun and live Telegram verification are pending; no Cloudflare deployment is claimed.
