@@ -11,6 +11,9 @@ test("memory commands parse and retain search phrase", () => {
   assert.deepEqual(parseGroupMemoryCommand("ذكريات اليوم"), { type: "today" });
   assert.deepEqual(parseGroupMemoryCommand("ذكريات الشهر"), { type: "month" });
   assert.deepEqual(parseGroupMemoryCommand("/memory_search رحلة جميلة"), { type: "search", query: "رحلة جميلة" });
+  assert.deepEqual(parseGroupMemoryCommand("ذكره 6"), { type: "recall", id: 6 });
+  assert.deepEqual(parseGroupMemoryCommand("ذكرى 12"), { type: "recall", id: 12 });
+  assert.deepEqual(parseGroupMemoryCommand("/ذكره #7"), { type: "recall", id: 7 });
   assert.deepEqual(parseGroupMemoryCommand("/memory_delete 17"), { type: "delete", id: 17 });
   assert.deepEqual(parseGroupMemoryCommand("/memory_month"), { type: "month" });
   assert.deepEqual(parseGroupMemoryCommand("/memory_today"), { type: "today" });
