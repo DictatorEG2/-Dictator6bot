@@ -31,7 +31,7 @@ export function parseGroupMemoryCommand(value) {
   const text = raw.replace(/^(\/[^\s@]+)@[^\s]+/, "$1").trim();
   if (/^\/?(?:save|حفظ)(?:\s|$)/iu.test(text)) return { type: "save" };
   if (/^\/?(?:memories|ذكريات|المحفوظات|محفوظات|عرض_المحفوظات|عرض المحفوظات|اعرض_المحفوظات|اعرض المحفوظات)$/iu.test(text)) return { type: "list" };
-  const search = text.match(/^\/?(?:memory_search|بحث_الذكريات|ابحث_في_الذكريات|بحث الذكريات)\s+([\s\S]{1,120})$/iu);
+  const recall = text.match(/^\/?(?:ذكره|ذكرى)\s+#?(\d+)$/iu);\n  if (recall) return { type: "recall", id: Number(recall[1]) };\n  const search = text.match(/^\/?(?:memory_search|بحث_الذكريات|ابحث_في_الذكريات|بحث الذكريات)\s+([\s\S]{1,120})$/iu);
   if (search) return { type: "search", query: search[1].trim() };
   const remove = text.match(/^\/?(?:memory_delete|حذف_ذكرى|حذف ذكرى)\s+#?(\d+)$/iu);
   if (remove) return { type: "delete", id: Number(remove[1]) };
