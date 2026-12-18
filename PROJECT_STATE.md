@@ -168,3 +168,9 @@
 - For text memories, the bot sends the exact stored text only, without a title, ID, author, saver, or extra formatting. Media-only memories are resent without a caption.
 - Missing IDs receive a short not-found response. Existing save, browse, search, delete, and reminder flows are unchanged.
 - Worker and parser changes are on feature/group-games-v1; automated parser tests were added. Initial CI runs exposed malformed literal newline escapes in the parser and routing code; those were corrected in commits 4245648 and 129e374. CI rerun and live Telegram verification are pending; no Cloudflare deployment is claimed.
+
+
+## Group memory direct recall and save-message cleanup — reliability follow-up
+- Numbered recall parsing strips invisible Unicode characters, normalizes Arabic/Persian digits, collapses whitespace, and accepts the bot-mention command form. «ذكره 12», «ذكرى 12», Arabic/Persian numerals, and «/ذكره@Dictator6bot 12» resolve to the same group-scoped memory lookup.
+- After a memory is successfully inserted, the bot attempts to delete only the member's «حفظ» command message. The success confirmation remains visible for 3 seconds, then the bot attempts to delete it. The original replied-to message and saved archive row are never deleted.
+- Duplicate-save and failed-save paths do not trigger this cleanup. Telegram deletion failures are logged and do not affect saved memory data.
