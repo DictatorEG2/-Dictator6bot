@@ -160,3 +160,11 @@
 - The original replied-to source message is never targeted for deletion. Reminder delivery, private reminders, handoff, anonymous mode, and Google Calendar support remain unchanged.
 - The new `trigger_message_id` draft column is added lazily with a guarded `PRAGMA table_info` check, preserving existing D1 data. Telegram deletion failures are logged and do not undo the saved reminder.
 - Worker change commit: `6f59040808534ceb7ce59a69e0e0def98a17a979`. CI and live Telegram behavior must be verified separately; no Cloudflare deployment is claimed.
+
+
+## Direct numbered group memory recall — added
+- Members can type «ذكره 6» or «ذكرى 6» (also with an optional leading slash and optional # before the number) to retrieve one saved memory by its archive ID.
+- The lookup is scoped to the current group, so an ID from another group cannot expose that group's archive.
+- For text memories, the bot sends the exact stored text only, without a title, ID, author, saver, or extra formatting. Media-only memories are resent without a caption.
+- Missing IDs receive a short not-found response. Existing save, browse, search, delete, and reminder flows are unchanged.
+- Worker and parser changes are on feature/group-games-v1; automated parser tests were added. CI and live Telegram verification are pending; no Cloudflare deployment is claimed.
