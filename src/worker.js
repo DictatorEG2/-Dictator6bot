@@ -1606,7 +1606,7 @@ async function message(env,m){
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS bot_assets(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
     await env.DB.prepare("INSERT INTO bot_assets(key,value) VALUES('command_photo',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP").bind(fileId).run();
     await env.DB.prepare("DELETE FROM bot_photo_uploads WHERE user_id=?").bind(String(m.from.id)).run();
-    return api(env,"sendMessage",{chat_id:m.chat.id,text:"✅ تم حفظ الصورة. ستظهر الآن أعلى قائمة الأوامر في المجموعات."});
+    return api(env,"sendMessage",{chat_id:m.chat.id,text:"✅ تم حفظ الصورة. ستظهر في بطاقة الأوامر بالمجموعات، وفي رسالة الترحيب عند استخدام /start في الخاص."});
    }
   }
   if(await handlePenaltyMediaAdmin(env,m))return;
