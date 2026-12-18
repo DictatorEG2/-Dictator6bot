@@ -191,7 +191,7 @@ async function handleMemoryCommand(env,m,cmd){
     const removedPayload=await removed.json().catch(()=>({ok:false}));
     if(!removedPayload.ok)console.error("Memory save trigger cleanup failed:",removedPayload.description||removedPayload.error_code);
    }catch(error){console.error("Memory save trigger cleanup exception:",error);}
-   const confirmation=await send(env,m.chat.id,"📌 اتحفظت الذكرى #"+result.meta.last_row_id+" — بواسطة "+uname(m.from)+".\\nللعرض: /memories",[]);
+   const confirmation=await send(env,m.chat.id,"📌 اتحفظت الذكرى #"+result.meta.last_row_id+" — بواسطة "+uname(m.from)+".\nللعرض: /memories",[]);
    const confirmationPayload=await confirmation.json().catch(()=>({ok:false}));
    if(!confirmationPayload.ok){console.error("Memory save confirmation failed:",confirmationPayload.description||confirmationPayload.error_code);return;}
    const confirmationId=Number(confirmationPayload.result?.message_id);
