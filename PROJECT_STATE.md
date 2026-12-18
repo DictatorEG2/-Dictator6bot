@@ -152,3 +152,11 @@
 - Group reminders now offer visible or anonymous delivery. Anonymous reminders omit the creator's display name in group delivery and in the pending-reminders list; the creator ID remains stored privately for ownership and cancellation checks.
 - Existing D1 tables are upgraded lazily by adding the anonymous flags and creating a handoff table/index; no database reset or existing reminder deletion is performed.
 - Implementation commit: b33f44f3744b906296797653c190b38b2aceb4a3. CI run 792 passed npm run check and npm test. No Cloudflare deployment or live Telegram verification is claimed.
+
+
+## Group reminder message cleanup
+- When a member starts a group reminder by replying to a source message with «تذكير», the draft records the ID of that command message separately from the replied-to source message.
+- After the reminder is successfully inserted into `group_reminders`, the Worker attempts to delete only the member's «تذكير» command message and the bot's «🙃✅ تم حفظ التذكير في المجموعة.» confirmation message.
+- The original replied-to source message is never targeted for deletion. Reminder delivery, private reminders, handoff, anonymous mode, and Google Calendar support remain unchanged.
+- The new `trigger_message_id` draft column is added lazily with a guarded `PRAGMA table_info` check, preserving existing D1 data. Telegram deletion failures are logged and do not undo the saved reminder.
+- Worker change commit: `6f59040808534ceb7ce59a69e0e0def98a17a979`. CI and live Telegram behavior must be verified separately; no Cloudflare deployment is claimed.
