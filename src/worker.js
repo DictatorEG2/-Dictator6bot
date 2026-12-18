@@ -25,6 +25,10 @@ const commandHomeKeyboard=[
 ];
 async function currentBotPhoto(env){
  try{
+  const saved=await env.DB.prepare("SELECT value FROM bot_assets WHERE key='command_photo'").first().catch(()=>null);
+  if(saved?.value)return saved.value;
+ }catch{}
+ try{
   const username=String(env.BOT_USERNAME||"Dictator6bot").replace(/^@/,"");
   const chatResponse=await api(env,"getChat",{chat_id:"@"+username});
   const chatData=await chatResponse.json().catch(()=>({ok:false}));
@@ -50,18 +54,19 @@ async function sendCommandsCard(env,chatId){
  const photo=await currentBotPhoto(env);
  let result=null;
  if(photo){
-  const r=await api(env,"sendPhoto",{chat_id:chatId,photo,caption:"<b>🤖 بوت الديكتاتور | DICTATOR BOT</b>\n<i>لوحة التحكم والأوامر</i>",parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:"📋 قائمة الأوامر الرئيسية",callback_data:"cmdmenu:home"}]]}});
+  const r=await api(env,"sendPhoto",{chat_id:chatId,photo,caption:commandHomeText,parse_mode:"HTML",reply_markup:{inline_keyboard:commandHomeKeyboard}});
   const d=await r.json().catch(()=>({ok:false}));
   if(d.ok)result=d.result;else console.error("sendPhoto failed:",d.description||d.error_code);
  }
  if(!result){
-  const r=await api(env,"sendMessage",{chat_id:chatId,text:"<b>🤖 بوت الديكتاتور | DICTATOR BOT</b>\nاضغط لعرض قائمة الأوامر:",parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:"📋 قائمة الأوامر الرئيسية",callback_data:"cmdmenu:home"}]]}});
+  const r=await api(env,"sendMessage",{chat_id:chatId,text:commandHomeText,reply_markup:{inline_keyboard:commandHomeKeyboard}});
   const d=await r.json().catch(()=>({ok:false}));
   if(d.ok)result=d.result;else console.error("sendMessage command fallback failed:",d.description||d.error_code);
  }
  if(result?.message_id)await env.DB.prepare("INSERT INTO bot_command_cards(chat_id,message_id,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(chat_id) DO UPDATE SET message_id=excluded.message_id,updated_at=CURRENT_TIMESTAMP").bind(String(chatId),Number(result.message_id)).run();
  return result;
 }
+
 async function showCommandMenu(env,q,section){
  const chat=q.message.chat.id,id=q.message.message_id;
  if(section==="home"){if(q.message.photo)return api(env,"editMessageCaption",{chat_id:chat,message_id:id,caption:commandHomeText,reply_markup:{inline_keyboard:commandHomeKeyboard}});return edit(env,chat,id,{text:commandHomeText,keyboard:commandHomeKeyboard});}
@@ -1567,13 +1572,31 @@ async function message(env,m){
   command=normalizeArabic(command);
   const playTriggers=["start","play","العب","يلا نلعب","تعال نلعب","ابدأ اللعب","العاب","الالعاب","games"];
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
+  if(command==="start"||/^\/start(?:@\\S+)?(?:\\s|$)/i.test(raw)){
+   return api(env,"sendMessage",{chat_id:m.chat.id,text:DICTATOR_WELCOME,parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:"➕ أضفني للمجموعة",url:"https://t.me/Dictator6bot?startgroup=true"},{text:"👨‍💻 المطور",url:"https://t.me/Dictator_EG"}],[{text:"📢 قناة التحديث",url:"https://t.me/Dictator_channel2"},{text:"🎮 الألعاب",callback_data:"welcomegames:open"}]]}});
+  }
   if(playTriggers.includes(command)||playTriggers.includes(fullText)){
    if(creator)return menu(env,m.chat.id);
-   const temp=await menu(env,m.chat.id),data=await temp.json().catch(()=>({ok:false}));
-   if(data.ok&&data.result?.message_id){await pause(650);await api(env,"deleteMessage",{chat_id:m.chat.id,message_id:data.result.message_id}).catch(()=>{});}
-   return api(env,"sendMessage",{chat_id:m.chat.id,text:DICTATOR_WELCOME,parse_mode:"HTML",reply_markup:{inline_keyboard:[[ {text:"➕ أضفني للمجموعة",url:"https://t.me/Dictator6bot?startgroup=true"},{text:"👨‍💻 المطور",url:"https://t.me/Dictator_EG"}],[{text:"📢 قناة التحديث",url:"https://t.me/Dictator_channel2"},{text:"🎮 الألعاب",callback_data:"welcomegames:open"}]]}});
+   return api(env,"sendMessage",{chat_id:m.chat.id,text:DICTATOR_WELCOME,parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:"➕ أضفني للمجموعة",url:"https://t.me/Dictator6bot?startgroup=true"},{text:"👨‍💻 المطور",url:"https://t.me/Dictator_EG"}],[{text:"📢 قناة التحديث",url:"https://t.me/Dictator_channel2"},{text:"🎮 الألعاب",callback_data:"welcomegames:open"}]]}});
   }
   if(!creator)return;
+  const adminText=normalizeArabic(raw);
+  if(raw==="/setphoto"||adminText==="تغيير صورة البوت"){
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS bot_assets(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS bot_photo_uploads(user_id TEXT PRIMARY KEY,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   await env.DB.prepare("INSERT INTO bot_photo_uploads(user_id) VALUES(?) ON CONFLICT(user_id) DO UPDATE SET created_at=CURRENT_TIMESTAMP").bind(String(m.from.id)).run();
+   return api(env,"sendMessage",{chat_id:m.chat.id,text:"📷 أرسل صورة البوت الآن كصورة عادية (وليس كملف). سأحفظها لاستخدامها في بطاقة الأوامر."});
+  }
+  if(m.photo?.length){
+   const pending=await env.DB.prepare("SELECT user_id FROM bot_photo_uploads WHERE user_id=?").bind(String(m.from.id)).first();
+   if(pending){
+    const fileId=m.photo[m.photo.length-1].file_id;
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS bot_assets(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    await env.DB.prepare("INSERT INTO bot_assets(key,value) VALUES('command_photo',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP").bind(fileId).run();
+    await env.DB.prepare("DELETE FROM bot_photo_uploads WHERE user_id=?").bind(String(m.from.id)).run();
+    return api(env,"sendMessage",{chat_id:m.chat.id,text:"✅ تم حفظ الصورة. ستظهر الآن أعلى قائمة الأوامر في المجموعات."});
+   }
+  }
   if(await handlePenaltyMediaAdmin(env,m))return;
   if(await handleStickerAdmin(env,m))return;
   const handled=await handleAiTraining(env,m);
