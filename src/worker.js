@@ -1581,7 +1581,7 @@ async function message(env,m){
   }
   if(!creator)return;
   const adminText=normalizeArabic(raw);
-  if(raw==="/setphoto"||adminText==="تغيير صورة البوت"){
+  if(command==="setphoto"||adminText==="تغيير صورة البوت"){
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS bot_assets(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS bot_photo_uploads(user_id TEXT PRIMARY KEY,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
    await env.DB.prepare("INSERT INTO bot_photo_uploads(user_id) VALUES(?) ON CONFLICT(user_id) DO UPDATE SET created_at=CURRENT_TIMESTAMP").bind(String(m.from.id)).run();
