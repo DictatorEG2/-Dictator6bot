@@ -780,7 +780,8 @@ async function handleGroupFeatures(env,m){
  if(await handleReminderDraftMessage(env,m))return true;
  const cmd=parseGroupMemoryCommand(raw);
  if(!cmd)return false;
- if(cmd.type==="recall"){await showMemoryById(env,m,cmd.id);return true;}\n if(cmd.type==="list"){await showMemoryMenu(env,m.chat.id);return true;}
+ if(cmd.type==="recall"){await showMemoryById(env,m,cmd.id);return true;}
+ if(cmd.type==="list"){await showMemoryMenu(env,m.chat.id);return true;}
  if(cmd.type==="today"){await showMemoryPage(env,m.chat.id,"today",0);return true;}
  if(cmd.type==="month"){await showMemoryPage(env,m.chat.id,"month",0);return true;}
  if(cmd.type==="fake_start"){await startFakeRound(env,m);return true;}
