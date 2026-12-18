@@ -363,6 +363,7 @@ async function ensureReminderSchema(env){
  if(!(reminderColumns.results||[]).some(column=>column.name==="anonymous"))await env.DB.prepare("ALTER TABLE group_reminders ADD COLUMN anonymous INTEGER NOT NULL DEFAULT 0").run();
  const draftColumns=await env.DB.prepare("PRAGMA table_info(reminder_drafts)").all();
  if(!(draftColumns.results||[]).some(column=>column.name==="bot_message_ids"))await env.DB.prepare("ALTER TABLE reminder_drafts ADD COLUMN bot_message_ids TEXT NOT NULL DEFAULT '[]'").run();
+ if(!(draftColumns.results||[]).some(column=>column.name==="trigger_message_id"))await env.DB.prepare("ALTER TABLE reminder_drafts ADD COLUMN trigger_message_id INTEGER").run();
  if(!(draftColumns.results||[]).some(column=>column.name==="anonymous"))await env.DB.prepare("ALTER TABLE reminder_drafts ADD COLUMN anonymous INTEGER NOT NULL DEFAULT 0").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS reminder_handoffs(token TEXT PRIMARY KEY,user_id TEXT NOT NULL,chat_id TEXT NOT NULL,message_id INTEGER NOT NULL,expires_at INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_reminder_handoffs_expiry ON reminder_handoffs(expires_at)").run();
@@ -385,7 +386,7 @@ async function startReminder(env,m){
  if(!source)return groupSend(env,m.chat.id,"ردّ على الرسالة اللي عايز تفتكروا بيها واكتب «تذكير».");
  const text=String(source.text||source.caption||"").trim().slice(0,2500);
  if(!text)return groupSend(env,m.chat.id,"لازم الرسالة اللي بترد عليها تحتوي على نص عشان أقدر أذكّر المجموعة بيه.");
- await env.DB.prepare("INSERT INTO reminder_drafts(chat_id,user_id,source_message_id,source_author_name,text_content,stage) VALUES(?,?,?,?,?,'destination') ON CONFLICT(chat_id,user_id) DO UPDATE SET source_message_id=excluded.source_message_id,source_author_name=excluded.source_author_name,text_content=excluded.text_content,amount=NULL,due_at=NULL,stage='destination',bot_message_ids='[]',created_at=CURRENT_TIMESTAMP").bind(String(m.chat.id),String(m.from.id),String(source.message_id),uname(source.from||{}),text).run();
+ await env.DB.prepare("INSERT INTO reminder_drafts(chat_id,user_id,source_message_id,source_author_name,text_content,stage,trigger_message_id) VALUES(?,?,?,?,?,'destination',?) ON CONFLICT(chat_id,user_id) DO UPDATE SET source_message_id=excluded.source_message_id,source_author_name=excluded.source_author_name,text_content=excluded.text_content,amount=NULL,due_at=NULL,stage='destination',bot_message_ids='[]',trigger_message_id=excluded.trigger_message_id,created_at=CURRENT_TIMESTAMP").bind(String(m.chat.id),String(m.from.id),String(source.message_id),uname(source.from||{}),text,Number(m.message_id)).run();
  return sendReminderStep(env,m.chat.id,m.from.id,"⏰ تحب التذكير يوصلك فين؟",[
   [{text:"👥 في المجموعة",callback_data:"rdest:group"},{text:"✉️ في الخاص",callback_data:"rdest:private"}],
   [{text:"❌ إلغاء",callback_data:"rcancel"}]
@@ -504,8 +505,25 @@ async function handleReminderCallback(env,q,act,key){
     if(deleted?.ok===false)console.error("Reminder setup message was not deleted:",deleted.description||deleted.error_code);
    }catch(error){console.error("Reminder setup message cleanup failed:",error);}
   }
+  // Delete only the member's «تذكير» trigger, never the replied-to source message.
+  if(Number(draft.trigger_message_id)>0){
+   try{
+    const removed=await api(env,"deleteMessage",{chat_id:chatId,message_id:Number(draft.trigger_message_id)});
+    const result=await removed.json().catch(()=>({ok:false}));
+    if(!result.ok)console.error("Reminder trigger message cleanup failed:",result.description||result.error_code);
+   }catch(error){console.error("Reminder trigger message cleanup exception:",error);}
+  }
   const calendarButton=reminderCalendarButton(draft.text_content,draft.due_at);
-  await send(env,chatId,"✅ تم حفظ التذكير في المجموعة.",calendarButton?[[calendarButton]]:[]);
+  try{
+   const confirmation=await send(env,chatId,"🙃✅ تم حفظ التذكير في المجموعة.",calendarButton?[[calendarButton]]:[]);
+   const payload=await confirmation.json().catch(()=>({ok:false}));
+   const confirmationId=Number(payload.result?.message_id);
+   if(payload.ok&&confirmationId){
+    const removed=await api(env,"deleteMessage",{chat_id:chatId,message_id:confirmationId});
+    const result=await removed.json().catch(()=>({ok:false}));
+    if(!result.ok)console.error("Reminder save confirmation cleanup failed:",result.description||result.error_code);
+   }else console.error("Reminder save confirmation was not sent:",payload.description||payload.error_code);
+  }catch(error){console.error("Reminder save confirmation cleanup exception:",error);}
   return;
  }
  if(act==="rcancelid"){
