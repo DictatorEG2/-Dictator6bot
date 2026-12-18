@@ -1606,7 +1606,7 @@ async function message(env,m){
  await env.DB.prepare("INSERT INTO groups(chat_id,title) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title").bind(String(m.chat.id),m.chat.title||"").run();
  const groupCommand=String(m.text||"").trim();
  const normalizedGroupCommand=normalizeArabic(groupCommand.replace(/^\/commands(?:@\S+)?$/i,"/commands"));
- if(["الأوامر","اوامر","/commands"].includes(normalizedGroupCommand))return sendCommandsCard(env,m.chat.id);
+ if(["الأوامر","الاوامر","اوامر","أوامر","/commands"].includes(normalizedGroupCommand))return sendCommandsCard(env,m.chat.id);
  if(await handleGroupFeatures(env,m))return;
  let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=normalizeArabic(t);
  if(["العب","يلا نلعب","تعال نلعب","ابدأ اللعب","العاب","الالعاب","games","play"].includes(t))return menu(env,m.chat.id);
