@@ -762,6 +762,16 @@ async function showPrivateReminders(env,m){
  return send(env,userId,"⏰ تذكيراتك الخاصة القادمة\n\n"+body,keyboard);
 }
 
+async function showMemoryById(env,m,id){
+ await ensureGroupFeaturesSchema(env);
+ const memory=await env.DB.prepare("SELECT text_content,media_type,media_file_id FROM group_memories WHERE id=? AND chat_id=?").bind(id,String(m.chat.id)).first();
+ if(!memory)return groupSend(env,m.chat.id,"مش لاقي الذكرى رقم "+id+" في أرشيف المجموعة.");
+ const text=String(memory.text_content||"").trim();
+ if(text)return groupSend(env,m.chat.id,text);
+ const method={photo:"sendPhoto",video:"sendVideo",document:"sendDocument",animation:"sendAnimation"}[memory.media_type];
+ if(method&&memory.media_file_id)return api(env,method,{chat_id:m.chat.id,[memory.media_type]:memory.media_file_id});
+ return groupSend(env,m.chat.id,"الذكرى دي مفيهاش نص محفوظ.");
+}
 async function handleGroupFeatures(env,m){
  const raw=String(m.text||"").trim();
  const normalized=normalizeArabic(raw.replace(/^\/(?:remind|تذكير)(?:@\S+)?$/iu,"تذكير"));
@@ -770,7 +780,7 @@ async function handleGroupFeatures(env,m){
  if(await handleReminderDraftMessage(env,m))return true;
  const cmd=parseGroupMemoryCommand(raw);
  if(!cmd)return false;
- if(cmd.type==="list"){await showMemoryMenu(env,m.chat.id);return true;}
+ if(cmd.type==="recall"){await showMemoryById(env,m,cmd.id);return true;}\n if(cmd.type==="list"){await showMemoryMenu(env,m.chat.id);return true;}
  if(cmd.type==="today"){await showMemoryPage(env,m.chat.id,"today",0);return true;}
  if(cmd.type==="month"){await showMemoryPage(env,m.chat.id,"month",0);return true;}
  if(cmd.type==="fake_start"){await startFakeRound(env,m);return true;}
