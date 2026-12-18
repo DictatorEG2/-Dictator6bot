@@ -185,7 +185,25 @@ async function handleMemoryCommand(env,m,cmd){
   try{
    const messageDate=source.date?new Date(Number(source.date)*1000).toISOString():new Date().toISOString();
    const result=await env.DB.prepare("INSERT INTO group_memories(chat_id,message_id,author_id,author_name,saved_by,saved_by_name,text_content,media_type,media_file_id,message_date) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(String(m.chat.id),String(source.message_id),String(source.from?.id||"unknown"),uname(source.from||{}),String(m.from.id),uname(m.from),text,mediaType,mediaFileId,messageDate).run();
-   return groupSend(env,m.chat.id,"📌 اتحفظت الذكرى #"+result.meta.last_row_id+" — بواسطة "+uname(m.from)+".\nللعرض: /memories");
+   // Delete the member's «حفظ» command only after the memory is safely stored.
+   try{
+    const removed=await api(env,"deleteMessage",{chat_id:m.chat.id,message_id:m.message_id});
+    const removedPayload=await removed.json().catch(()=>({ok:false}));
+    if(!removedPayload.ok)console.error("Memory save trigger cleanup failed:",removedPayload.description||removedPayload.error_code);
+   }catch(error){console.error("Memory save trigger cleanup exception:",error);}
+   const confirmation=await send(env,m.chat.id,"📌 اتحفظت الذكرى #"+result.meta.last_row_id+" — بواسطة "+uname(m.from)+".\\nللعرض: /memories",[]);
+   const confirmationPayload=await confirmation.json().catch(()=>({ok:false}));
+   if(!confirmationPayload.ok){console.error("Memory save confirmation failed:",confirmationPayload.description||confirmationPayload.error_code);return;}
+   const confirmationId=Number(confirmationPayload.result?.message_id);
+   if(confirmationId){
+    await pause(3000);
+    try{
+     const removed=await api(env,"deleteMessage",{chat_id:m.chat.id,message_id:confirmationId});
+     const removedPayload=await removed.json().catch(()=>({ok:false}));
+     if(!removedPayload.ok)console.error("Memory save confirmation cleanup failed:",removedPayload.description||removedPayload.error_code);
+    }catch(error){console.error("Memory save confirmation cleanup exception:",error);}
+   }
+   return;
   }catch(error){
    if(/unique/i.test(String(error)))return groupSend(env,m.chat.id,"الرسالة دي محفوظة بالفعل في أرشيف المجموعة.");
    throw error;
