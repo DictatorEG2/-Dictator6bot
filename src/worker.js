@@ -4,7 +4,24 @@ import {Chess} from "chess.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
 import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,getKnownReply} from "./ai.js";
 import {parseGroupMemoryCommand,formatGroupMemory,parseReminderAmount,reminderDueAt,cairoPeriodRange} from "./group_features.js";
-const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+const api=async(env,method,body)=>{
+ const response=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+ if(method.startsWith("send")){
+  const outgoingText=String(body?.text??body?.caption??"").trimStart();
+  if(outgoingText.startsWith("- قائمة الأوامر الرئيسية")){
+   const payload=await response.clone().json().catch(()=>({ok:false}));
+   const messageId=Number(payload.result?.message_id);
+   if(payload.ok&&messageId&&body?.chat_id){
+    try{
+     const removed=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/deleteMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:body.chat_id,message_id:messageId})});
+     const result=await removed.json().catch(()=>({ok:false}));
+     if(!result.ok)console.error("Outgoing unwanted message deletion failed:",result.description||result.error_code);
+    }catch(error){console.error("Outgoing unwanted message deletion error:",error);}
+   }
+  }
+ }
+ return response;
+};
 const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{}),...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
 
 const DICTATOR_WELCOME="<b>🤖 بوت الديكتاتور | DICTATOR BOT</b>\n━━━━━━━━━━━━━━━━━━\n\nمنظومة متكاملة لإدارة المجموعات وحمايتها، تجمع بين قوة التحكم ومتعة التفاعل.\n\n⚔️ <b>حماية وإدارة متقدمة</b>\n🎮 ألعاب تفاعلية الأولى من نوعها، مدمجة مع أوامر البوت في تجربة فريدة داخل تيليجرام.\n\n<i>لسنا مجرد بوت أوامر... نحن تجربة مختلفة.</i>\n━━━━━━━━━━━━━━━━━━\n<b>للتحكم:</b> اكتب «الأوامر»\n<b>للذكاء الاصطناعي:</b> اكتب ديك + سؤال\n<b>لاكتشاف عالم الألعاب:</b> اكتب «الألعاب»";
