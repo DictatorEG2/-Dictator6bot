@@ -678,7 +678,7 @@ async function handleReminderDraftMessage(env,m){
 
 async function deliverDuePrivateReminders(env){
  await ensurePrivateReminderSchema(env);
- const now=Date.now(),cleanupTasks=[];
+ const now=Date.now();
  const due=await env.DB.prepare("SELECT id,user_id,created_by_name,text_content FROM private_reminders WHERE status='pending' AND due_at<=? ORDER BY due_at ASC LIMIT 40").bind(now).all();
  for(const reminder of due.results||[]){
   const claimed=await env.DB.prepare("UPDATE private_reminders SET status='sending' WHERE id=? AND status='pending' AND due_at<=?").bind(reminder.id,now).run();
@@ -688,12 +688,9 @@ async function deliverDuePrivateReminders(env){
    const payload=await response.json();
    if(payload.ok){
     await env.DB.prepare("UPDATE private_reminders SET status='sent',sent_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'").bind(reminder.id).run();
-    const messageId=Number(payload.result?.message_id);
-    if(messageId)cleanupTasks.push((async()=>{await pause(5000);const removed=await api(env,"deleteMessage",{chat_id:reminder.user_id,message_id:messageId});const result=await removed.json().catch(()=>({ok:false}));if(!result.ok)console.error("Private reminder auto-delete failed:",result.description||result.error_code);})());
    }else{console.error("Private reminder delivery failed:",payload.description||payload.error_code);await env.DB.prepare("UPDATE private_reminders SET status='pending' WHERE id=? AND status='sending'").bind(reminder.id).run();}
   }catch(error){console.error("Private reminder delivery exception:",error);await env.DB.prepare("UPDATE private_reminders SET status='pending' WHERE id=? AND status='sending'").bind(reminder.id).run();}
  }
- await Promise.allSettled(cleanupTasks);
 }
 async function cleanupExpiredReminderHandoffs(env){
  await ensureReminderSchema(env);
