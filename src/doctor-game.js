@@ -17,7 +17,7 @@ export function doctorResults(q){
 export async function doctorCallback(env,q){
  if(!q.inline_message_id)return answer(env,q,"استخدم اللعبة من قائمة الإنلاين.");
  const [,act,id,host]=String(q.data).split(":");
- if(!id||!/^([a-f0-9]{12})_([a-z0-9]+)$/.test(id)||!/^\d+$/.test(host||""))return answer(env,q,"دعوة غير صالحة.");
+ if(!id||!/^([a-f0-9]{12})_([a-z0-9]+)$/.test(id)||(["j","c"].includes(act)&&!/^\d+$/.test(host||"")))return answer(env,q,"دعوة غير صالحة.");
  const type=id.split("_")[1];if(!types.includes(type))return answer(env,q,"اللعبة غير متاحة.");
  await schema(env);
  const user=String(q.from.id);
