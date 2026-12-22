@@ -12,8 +12,8 @@ export function parseInline(raw){
 }
 async function schema(env){await env.DB.prepare("CREATE TABLE IF NOT EXISTS inline_media (id TEXT PRIMARY KEY, kind TEXT NOT NULL, file_id TEXT NOT NULL, keywords TEXT NOT NULL)").run();}
 export async function indexMedia(env,m){
- if(m.chat?.type!=="private"||String(m.from?.id)!==String(env.CREATOR_ID||""))return false;
- const media=m.sticker||m.audio||m.voice||m.animation;if(!media)return false;
+ if(m.chat?.type!=="private")return false;
+ const media=m.sticker||m.audio||m.animation;if(!media)return false;
  const kind=m.sticker?"sticker":m.animation?"gif":"sound";
  const keywords=String(m.caption||media.emoji||media.file_name||kind).slice(0,300);
  await schema(env);await env.DB.prepare("INSERT OR REPLACE INTO inline_media(id,kind,file_id,keywords) VALUES(?,?,?,?)").bind(media.file_unique_id,kind,media.file_id,keywords).run();
@@ -41,7 +41,7 @@ export async function inlineResults(env,q){
  if(data.continue)next=String(data.continue.gsroffset);
  }else{
  await schema(env);const rows=await env.DB.prepare("SELECT id,file_id,keywords FROM inline_media WHERE kind=? AND keywords LIKE ? ORDER BY id LIMIT 20 OFFSET ?").bind(kind,"%"+term+"%",offset).all();
- results=(rows.results||[]).map(r=>({type:kind==="sound"?"voice":"sticker",id:id(r.id),[kind==="sound"?"voice_file_id":"sticker_file_id"]:r.file_id}));
+ results=(rows.results||[]).map(r=>({type:kind==="sound"?"audio":"sticker",id:id(r.id),[kind==="sound"?"audio_file_id":"sticker_file_id"]:r.file_id}));
  if(results.length===20)next=String(offset+20);
  }
  return {results,cache_time:30,is_personal:true,next_offset:next};
