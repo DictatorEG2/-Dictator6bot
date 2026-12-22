@@ -78,7 +78,8 @@ async function menu(env,chat){
   [{text:"👥 اللعب مع الأعضاء",callback_data:"menu:group"}],
   [{text:"🧠 الألعاب الفردية",callback_data:"menu:solo"}],
   [{text:"🏆 الترتيب والإنجازات",callback_data:"menu:rank"}],
-  [{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}]
+  [{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}],
+  [{text:"🔎 البحث",switch_inline_query_current_chat:"help"}]
  ];
  return send(env,chat,"🎮 الديكتاتور 6 — اختر ساحة اللعب:",rows);
 }
@@ -330,6 +331,7 @@ async function message(env,m){
  if(!m.chat||!m.from||m.from.is_bot)return;
  if(m.chat.type==="private"){
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
+  if(/^\/start(?:\s|$)/.test(String(m.text||"")))return send(env,m.chat.id,"🎮 Doctor Game — افتح محادثة صديقك واكتب @Dictator6bot game لاختيار لعبة، أو استخدم القائمة هنا.",[[{text:"🎮 Doctor Game",switch_inline_query:"game"}],[{text:"🔎 البحث",switch_inline_query:"help"}]]);
   if(!creator)return;
   if(await indexMedia(env,m))return;
   const handled=await handleAiTraining(env,m);
