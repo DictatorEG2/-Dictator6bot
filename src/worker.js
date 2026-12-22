@@ -1,3 +1,4 @@
+import {doctorCallback} from "./doctor-game.js";
 import {handleInline,indexMedia} from "./inline.js";
 import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "./games.js";
 import {chooseComputerActions} from "./computer.js";
@@ -77,7 +78,8 @@ async function menu(env,chat){
   [{text:"👥 اللعب مع الأعضاء",callback_data:"menu:group"}],
   [{text:"🧠 الألعاب الفردية",callback_data:"menu:solo"}],
   [{text:"🏆 الترتيب والإنجازات",callback_data:"menu:rank"}],
-  [{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}]
+  [{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}],
+  [{text:"🔎 البحث",switch_inline_query_current_chat:"help"}]
  ];
  return send(env,chat,"🎮 الديكتاتور 6 — اختر ساحة اللعب:",rows);
 }
@@ -329,6 +331,7 @@ async function message(env,m){
  if(!m.chat||!m.from||m.from.is_bot)return;
  if(m.chat.type==="private"){
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
+  if(/^\/start(?:\s|$)/.test(String(m.text||"")))return send(env,m.chat.id,"🎮 Doctor Game — افتح محادثة صديقك واكتب @Dictator6bot game لاختيار لعبة، أو استخدم القائمة هنا.",[[{text:"🎮 Doctor Game",switch_inline_query:"game"}],[{text:"🔎 البحث",switch_inline_query:"help"}]]);
   if(!creator)return;
   if(await indexMedia(env,m))return;
   const handled=await handleAiTraining(env,m);
@@ -352,6 +355,6 @@ export default {async fetch(req,env){
  if(!env.BOT_TOKEN||!env.DB||!env.WEBHOOK_SECRET)return new Response("Missing required Worker configuration",{status:500});
  if(req.headers.get("X-Telegram-Bot-Api-Secret-Token")!==env.WEBHOOK_SECRET)return new Response("Unauthorized",{status:401});
  let u;try{u=await req.json();}catch{return new Response("Bad JSON",{status:400});}
- try{if(u.inline_query)await handleInline(env,u.inline_query);else if(u.callback_query)await callback(env,u.callback_query);else if(u.message)await message(env,u.message);}catch(e){console.error(e);if(u.callback_query?.id){try{await answer(env,u.callback_query.id,"حدث خطأ أثناء تنفيذ الأمر. حاول مرة أخرى.");}catch{}}}
+ try{if(u.inline_query)await handleInline(env,u.inline_query);else if(u.callback_query?.data?.startsWith("dg:"))await doctorCallback(env,u.callback_query);else if(u.callback_query)await callback(env,u.callback_query);else if(u.message)await message(env,u.message);}catch(e){console.error(e);if(u.callback_query?.id){try{await answer(env,u.callback_query.id,"حدث خطأ أثناء تنفيذ الأمر. حاول مرة أخرى.");}catch{}}}
  return new Response("ok");
 }};
