@@ -1,3 +1,4 @@
+import {handleInline,indexMedia} from "./inline.js";
 import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "./games.js";
 import {chooseComputerActions} from "./computer.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
@@ -329,6 +330,7 @@ async function message(env,m){
  if(m.chat.type==="private"){
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
   if(!creator)return;
+  if(await indexMedia(env,m))return;
   const handled=await handleAiTraining(env,m);
   if(!handled&&m.text)await answerWithAi(env,m,String(m.text).trim());
   return;
@@ -350,6 +352,6 @@ export default {async fetch(req,env){
  if(!env.BOT_TOKEN||!env.DB||!env.WEBHOOK_SECRET)return new Response("Missing required Worker configuration",{status:500});
  if(req.headers.get("X-Telegram-Bot-Api-Secret-Token")!==env.WEBHOOK_SECRET)return new Response("Unauthorized",{status:401});
  let u;try{u=await req.json();}catch{return new Response("Bad JSON",{status:400});}
- try{if(u.callback_query)await callback(env,u.callback_query);else if(u.message)await message(env,u.message);}catch(e){console.error(e);if(u.callback_query?.id){try{await answer(env,u.callback_query.id,"حدث خطأ أثناء تنفيذ الأمر. حاول مرة أخرى.");}catch{}}}
+ try{if(u.inline_query)await handleInline(env,u.inline_query);else if(u.callback_query)await callback(env,u.callback_query);else if(u.message)await message(env,u.message);}catch(e){console.error(e);if(u.callback_query?.id){try{await answer(env,u.callback_query.id,"حدث خطأ أثناء تنفيذ الأمر. حاول مرة أخرى.");}catch{}}}
  return new Response("ok");
 }};
