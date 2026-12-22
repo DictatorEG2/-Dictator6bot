@@ -25,7 +25,10 @@ export async function inlineResults(env,q){
  const {kind,term}=parseInline(q.query);let results=[],next="";
  const offset=Math.min(200,Math.max(0,Number(q.offset)||0));
  if(kind==="help"||kind==="game"||!term){
- results=[{type:"article",id:"help",title:kind==="game"?"الألعاب":"دليل البحث",input_message_content:{message_text:kind==="game"?"اكتب ألعاب في المجموعة لعرض الألعاب.":help},description:"اختصارات البحث"}];
+ results=kind==="game"?doctorResults({...q,query:"game"}):[
+ ...[["p","🖼 الصور"],["s","🎭 الملصقات"],["g","🎞 GIF"],["w","📚 ويكيبيديا"],["a","🔊 المؤثرات الصوتية"],["game","🎮 Doctor Game"]].map(([prefix,title])=>({type:"article",id:"menu_"+prefix,title,description:"اضغط لإرسال طريقة البحث",input_message_content:{message_text:prefix==="game"?"اكتب @Dictator6bot game لاختيار لعبة.":"للبحث اكتب @Dictator6bot "+prefix+" ثم كلمة البحث."}})),
+ {type:"article",id:"help",title:"دليل البحث",input_message_content:{message_text:help}}
+ ];
  }else if(kind==="wiki"){
  const lang=/[\u0600-\u06ff]/.test(term)?"ar":"en";
  const data=await json(endpoint("https://"+lang+".wikipedia.org/w/api.php",{action:"query",generator:"search",gsrsearch:term,gsrlimit:"20",gsroffset:String(offset),prop:"extracts|info",exintro:"1",explaintext:"1",exsentences:"3",inprop:"url",format:"json",origin:"*"}));
