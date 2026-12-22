@@ -1,5 +1,5 @@
 import {GAME_TYPES,newGame,activateGame,applyMove,renderGame} from "./games.js";
-const types=["xo","chess","connect4","checkers","dots","snakes","memory"];
+const types=["xo","chess","connect4","checkers","dots","memory"];
 const api=async(env,method,body)=>{const r=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});return r.json();};
 const answer=(env,q,text)=>api(env,"answerCallbackQuery",{callback_query_id:q.id,text});
 const schema=env=>env.DB.prepare("CREATE TABLE IF NOT EXISTS doctor_games (id TEXT NOT NULL, host_id TEXT NOT NULL, type TEXT NOT NULL, inline_id TEXT PRIMARY KEY, state TEXT NOT NULL, status TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
@@ -39,9 +39,17 @@ export async function doctorCallback(env,q){
   if(!r.meta?.changes)return answer(env,q,"تم قبول الدعوة بالفعل.");
   await answer(env,q,"بدأت المباراة");return edit(env,q.inline_message_id,viewGame(state,id));
  }
- if(!row||row.status!=="active")return answer(env,q,"المباراة غير متاحة.");
+ if(!row)return answer(env,q,"المباراة غير متاحة.");
  const state=JSON.parse(row.state);
  if(!state.players.some(p=>String(p.id)===user))return answer(env,q,"هذه المباراة للاعبين فقط.");
+ if(act==="r"){
+  if(row.status!=="finished")return answer(env,q,"المباراة لم تنتهِ.");
+  const fresh=activateGame(newGame(type,state.players[0],state.players[1]));
+  const r=await env.DB.prepare("UPDATE doctor_games SET state=?,status='active',version=version+1 WHERE id=? AND inline_id=? AND version=? AND status='finished'").bind(JSON.stringify(fresh),id,q.inline_message_id,row.version).run();
+  if(!r.meta?.changes)return answer(env,q,"تغيرت المباراة، حاول مجددًا.");
+  await answer(env,q,"بدأت جولة جديدة");return edit(env,q.inline_message_id,viewGame(fresh,id));
+ }
+ if(row.status!=="active")return answer(env,q,"المباراة غير متاحة.");
  if(act==="x"){
   const r=await env.DB.prepare("UPDATE doctor_games SET status='cancelled',version=version+1 WHERE id=? AND inline_id=? AND version=? AND status='active'").bind(id,q.inline_message_id,row.version).run();
   if(!r.meta?.changes)return answer(env,q,"تغيرت المباراة، حاول مجددًا.");
@@ -54,7 +62,7 @@ export async function doctorCallback(env,q){
  if(!r.meta?.changes)return answer(env,q,"تغيرت المباراة، حاول مجددًا.");
  await answer(env,q,result.message||"تم");
  const view=viewGame(result.state,id);
- if(result.result){view.text+="\n🏁 "+(result.result==="draw"?"تعادل":"الفائز: "+(result.winner?.name||""));view.keyboard=[];}
+ if(result.result){view.text+="\n🏁 "+(result.result==="draw"?"تعادل":"الفائز: "+(result.winner?.name||""));view.keyboard=[[button("🔄 إعادة اللعب","dg:r:"+id+":0")]];}
  return edit(env,q.inline_message_id,view);
 }
 function viewGame(state,id){
