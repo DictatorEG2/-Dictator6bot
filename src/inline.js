@@ -1,3 +1,4 @@
+import {doctorResults} from "./doctor-game.js";
 // Inline search: public Wikimedia sources and owner-curated Telegram media.
 const json=async url=>{const r=await fetch(url,{headers:{"User-Agent":"Dictator6bot/1.0 (Telegram inline search)"}});if(!r.ok)throw Error("Search unavailable");return r.json();};
 const escapeHtml=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
@@ -20,6 +21,7 @@ export async function indexMedia(env,m){
  await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:m.chat.id,text:"تم فهرسة الملف للبحث: "+keywords})});return true;
 }
 export async function inlineResults(env,q){
+ if(/^(doctor\s*game|دكتور\s*جيم|game)(\s|$)/i.test(String(q.query||"").trim()))return {results:doctorResults(q),cache_time:5,is_personal:true};
  const {kind,term}=parseInline(q.query);let results=[],next="";
  const offset=Math.min(200,Math.max(0,Number(q.offset)||0));
  if(kind==="help"||kind==="game"||!term){
