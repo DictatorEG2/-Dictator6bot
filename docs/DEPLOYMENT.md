@@ -25,6 +25,14 @@
 
 لا تضع هذه القيم في GitHub أو داخل `wrangler.toml`.
 
+## ربط MONSTER WORLD بنفس البوت
+- بعد نشر واجهة MONSTER WORLD على HTTPS، أضف متغير Worker غير سري باسم `MONSTER_WORLD_URL` وضع فيه رابط اللعبة الكامل.
+- لا تغيّر `BOT_TOKEN` أو `WEBHOOK_SECRET` الحاليين في Worker البوت.
+- افتح محادثة البوت الخاصة وأرسل `/monster`، أو اضغط زر MONSTER WORLD من قائمة `العاب` في المجموعة.
+- زر Web App يظهر في الخاص فقط؛ زر المجموعة يفتح محادثة البوت عبر deep link.
+- MONSTER WORLD تستخدم توكن البوت للتحقق من Telegram initData فقط، ولا تستدعي `setWebhook` ولا تستبدل Webhook البوت.
+- احتفظ بقاعدة بيانات MONSTER WORLD منفصلة عن `dictator-group-games`.
+
 ## Webhook تيليجرام
 بعد النشر، اضبط Webhook على عنوان Worker باستخدام Telegram Bot API `setWebhook`، مع تمرير `secret_token` مساويًا لقيمة `WEBHOOK_SECRET`.
 لا ترسل التوكن في محادثة عامة ولا تضعه في ملفات المستودع.
