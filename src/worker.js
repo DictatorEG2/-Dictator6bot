@@ -76,7 +76,8 @@ async function menu(env,chat){
   [{text:"👥 اللعب مع الأعضاء",callback_data:"menu:group"}],
   [{text:"🧠 الألعاب الفردية",callback_data:"menu:solo"}],
   [{text:"🏆 الترتيب والإنجازات",callback_data:"menu:rank"}],
-  [{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}]
+  [{text:"📅 المسابقات الأسبوعية",callback_data:"menu:weekly"}],
+  [{text:"🐉 MONSTER WORLD",url:"https://t.me/"+String(env.BOT_USERNAME||"Dictator6bot").replace(/^@/,"")+"?start=monster"}]
  ];
  return send(env,chat,"🎮 الديكتاتور 6 — اختر ساحة اللعب:",rows);
 }
@@ -324,9 +325,24 @@ const botReplies=["نعم؟ ارفع تقريرك، القائد الأعلى ي
 const warReplies=["أخيرًا! حالة التأهب القصوى. أيها الجنود، استعدوا… لن نعود إلا وقد حُسمت المعركة 😤","حرب؟ جهّزوا القوات وأعيدوا ترتيب الصفوف. القيادة العليا ستتولى الأمر 😏","إعلان التعبئة! لا تراجع قبل تحقيق الهدف 🙂"];
 const boastReplies=["نصف العالم؟ يبدو أنك تتحدث عن إنجازات القيادة العليا… لا عن إنجازاتك 😏","لا أعرفك؟ سجّل اسمك أولًا في سجلات التاريخ، ثم اطلب مقابلة القائد 🙂","احتلال نصف العالم؟ أرقام متواضعة… أعد حساباتك قبل التفاخر 😤"];
 const challengeReplies=["تتحدّى الديكتاتور؟ طلبك وصل إلى القيادة العليا… انتظر الرد إن كنت مستعدًا 😏","التحدي مقبول من حيث المبدأ؛ لكن لا تلُم القيادة إذا تحولت المواجهة إلى درس 🙂","ارفع مستوى استعدادك أولًا، فأنت تطلب مواجهة القائد الأعلى 😤"];
+export function monsterWorldButton(env){
+ try{
+  const url=new URL(String(env.MONSTER_WORLD_URL||"").trim());
+  if(url.protocol!=="https:"||url.username||url.password)return null;
+  return {text:"🐉 افتح MONSTER WORLD",web_app:{url:url.href}};
+ }catch{return null;}
+}
+
 async function message(env,m){
  if(!m.chat||!m.from||m.from.is_bot)return;
  if(m.chat.type==="private"){
+  const raw=String(m.text||"").trim(),parts=raw.split(/\\s+/),command=(parts[0]||"").split("@")[0].toLowerCase();
+  const launchMonster=command==="/monster"||(command==="/start"&&String(parts[1]||"").toLowerCase()==="monster")||["وحوش","عالم الوحوش"].includes(normalizeArabic(raw));
+  if(launchMonster){
+   const button=monsterWorldButton(env);
+   if(!button)return send(env,m.chat.id,"🐉 MONSTER WORLD\nرابط اللعبة لم يُضبط بعد على البوت. ارجع لاحقًا.",[]);
+   return send(env,m.chat.id,"🐉 أهلًا بك في MONSTER WORLD!\nافتح جزيرتك وابدأ مغامرتك.",[[button]]);
+  }
   const creator=String(m.from.username||"").replace(/^@/,"").toLowerCase()===String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase();
   if(!creator)return;
   const handled=await handleAiTraining(env,m);
