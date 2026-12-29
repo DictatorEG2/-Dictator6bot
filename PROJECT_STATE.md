@@ -78,3 +78,12 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 
 ## Workflow
 SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
+
+
+## Approved MONSTER WORLD integration (2026-12-29)
+- User approved adding MONSTER WORLD as a Telegram Mini App entry point inside the existing `@Dictator6bot`; no separate bot is required.
+- Group `العاب` menu includes a deep link to the same bot's private chat. `/monster` and `/start monster` return a Telegram Web App button.
+- The launcher reads the HTTPS URL from the non-secret `MONSTER_WORLD_URL` Worker variable and rejects non-HTTPS URLs or embedded credentials.
+- The Mini App uses the existing bot token only for Telegram initData verification. It does not set or replace the Telegram webhook. MONSTER WORLD keeps its own Worker and D1 database.
+- Existing group game handlers, D1 tables, webhook secret, and AI behavior are unchanged.
+- This is code integration only. The MONSTER WORLD Worker has not yet been deployed, `MONSTER_WORLD_URL` is not configured, and the production bot has not been updated. Keep changes on the feature branch until CI/review and the game URL are ready.
