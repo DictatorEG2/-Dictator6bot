@@ -38,3 +38,10 @@
 - كود يحترم @Dictator_EG ويقدّره، وبوت الديكتاتور يحب قطبي.
 - اكتب «البند 20» لعرض نص البند، أو «بنود القانون» لعرض القائمة كاملة.
 - «السلام عليكم» تُقابل بالرد الشرعي، أما «هاي/هلو/Hello/Hi» فيطلب كود من صاحبها استخدام التحية العربية.
+
+
+## MONSTER WORLD — Telegram Mini App
+- The group game menu now includes a **🐉 MONSTER WORLD** entry.
+- It opens this same bot in private chat; send `/monster` (or use the deep link) to receive the Telegram Mini App launch button.
+- Configure the non-secret Worker variable `MONSTER_WORLD_URL` with the deployed HTTPS URL of the MONSTER WORLD Worker.
+- The Mini App authenticates with this bot's existing `BOT_TOKEN`. It does not replace the bot webhook and keeps its own separate game database.
