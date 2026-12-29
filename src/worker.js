@@ -336,7 +336,7 @@ export function monsterWorldButton(env){
 async function message(env,m){
  if(!m.chat||!m.from||m.from.is_bot)return;
  if(m.chat.type==="private"){
-  const raw=String(m.text||"").trim(),parts=raw.split(/\\s+/),command=(parts[0]||"").split("@")[0].toLowerCase();
+  const raw=String(m.text||"").trim(),parts=raw.split(/\s+/),command=(parts[0]||"").split("@")[0].toLowerCase();
   const launchMonster=command==="/monster"||(command==="/start"&&String(parts[1]||"").toLowerCase()==="monster")||["وحوش","عالم الوحوش"].includes(normalizeArabic(raw));
   if(launchMonster){
    const button=monsterWorldButton(env);
