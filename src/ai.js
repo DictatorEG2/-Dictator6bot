@@ -78,7 +78,17 @@ export function parseMemoryCommand(value) {
  return null;
 }
 
-export function parseTrainingCommand(value) {
+
+export function parseKnowledgeCommand(value) {
+ const text=String(value||"").trim();
+ let m=text.match(/^معلومة\\s*[:：]\\s*([^|｜]{1,120})\\s*[|｜]\\s*([\\s\\S]{1,1800})$/);
+ if(m)return {type:"add",title:m[1].trim(),content:m[2].trim()};
+ m=text.match(/^حذف\\s+معلومة\\s+#?(\\d+)$/);if(m)return {type:"delete",id:Number(m[1])};
+ if(/^(?:قاعدة المعرفة|معلومات البوت)$/i.test(text))return {type:"list"};
+ if(/^(?:مساعدة المعرفة|أوامر المعرفة)$/i.test(text))return {type:"help"};
+ return null;
+}
+\nexport function parseTrainingCommand(value) {
   const text = String(value || "").trim();
   let match = text.match(/^(?:\/?تعليم|\/?teach)\s*[:：]\s*([\s\S]{1,1200}?)\s*(?:=>|->|→)\s*([\s\S]{1,1800})$/i);
   if (match) return { type: "teach", question: match[1].trim(), answer: match[2].trim() };
