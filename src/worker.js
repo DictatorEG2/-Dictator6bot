@@ -1,23 +1,136 @@
 import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "./games.js";
 import {chooseComputerActions} from "./computer.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
-import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply} from "./ai.js";
+import {AI_MODEL,parseTrainingCommand,parseKnowledgeCommand,parseSavedMessageCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,parseMemoryCommand} from "./ai.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{}),...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
 const dominoFace=tile=>{const a=Math.min(tile[0],tile[1]),b=Math.max(tile[0],tile[1]),index=6*a-(a*(a-1))/2+b;return String.fromCodePoint(0x1F032+index*2);};
 const edit=(env,chat_id,message_id,v)=>api(env,"editMessageText",{chat_id,message_id,text:v.text,reply_markup:{inline_keyboard:v.keyboard}});
 const uid=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
+let aiSchemaReady=false,aiSchemaPromise=null;
+let memorySchemaReady=false,memorySchemaPromise=null;
 async function ensureAiSchema(env){
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_training(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,answer TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_history(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL,user_id TEXT NOT NULL,role TEXT NOT NULL,content TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
- await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_ai_history_context ON ai_history(chat_id,user_id,id DESC)").run();
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ if(aiSchemaReady)return;
+ if(aiSchemaPromise)return aiSchemaPromise;
+ aiSchemaPromise=(async()=>{
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_training(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,answer TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_history(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL,user_id TEXT NOT NULL,role TEXT NOT NULL,content TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_ai_history_context ON ai_history(chat_id,user_id,id DESC)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_knowledge(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,content TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ })();
+ try{await aiSchemaPromise;aiSchemaReady=true;}catch(error){aiSchemaPromise=null;throw error;}
+}
+async function ensureMemorySchema(env){
+ if(memorySchemaReady)return;
+ if(memorySchemaPromise)return memorySchemaPromise;
+ memorySchemaPromise=(async()=>{
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_counters(chat_id TEXT PRIMARY KEY,next_number INTEGER NOT NULL DEFAULT 1)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memories(chat_id TEXT NOT NULL,memory_no INTEGER NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(chat_id,memory_no))").run();
+   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_group_memories_search ON group_memories(chat_id,title)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_saved_message_counters(chat_id TEXT PRIMARY KEY,next_number INTEGER NOT NULL DEFAULT 1)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_saved_messages(chat_id TEXT NOT NULL,message_no INTEGER NOT NULL,content TEXT NOT NULL,source_user TEXT,source_name TEXT,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(chat_id,message_no))").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_migration(id INTEGER PRIMARY KEY CHECK(id=1),completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   const migrated=await env.DB.prepare("SELECT id FROM group_memory_migration WHERE id=1").first();
+   if(!migrated){
+    // Legacy memory tables are intentionally left untouched until their exact
+    // schema and ownership are verified. Never delete guessed table names here.
+    await env.DB.prepare("INSERT OR IGNORE INTO group_memory_migration(id) VALUES(1)").run();
+   }
+ })();
+ try{await memorySchemaPromise;memorySchemaReady=true;}catch(error){memorySchemaPromise=null;throw error;}
+}
+async function handleSavedMessage(env,m){
+ const parsed=parseSavedMessageCommand(String(m.text||"").trim());if(!parsed)return false;
+ if(m.chat.type==="private"){await send(env,m.chat.id,"حفظ الرسائل متاح داخل المجموعات فقط.");return true;}
+ await ensureMemorySchema(env);const chat=String(m.chat.id);
+ if(parsed.type==="save"||parsed.type==="save_reply"){
+  const source=parsed.type==="save_reply"?m.reply_to_message:null;
+  const content=parsed.type==="save"?parsed.content:String(source?.text||source?.caption||"").trim();
+  if(!content){await send(env,m.chat.id,"رد على الرسالة التي تريد حفظها واكتب «حفظ رسالة»، أو اكتب «حفظ رسالة: النص».",[],m.message_id);return true;}
+  const counter=await env.DB.prepare("INSERT INTO group_saved_message_counters(chat_id,next_number) VALUES(?,2) ON CONFLICT(chat_id) DO UPDATE SET next_number=next_number+1 RETURNING next_number-1 AS message_no").bind(chat).first();
+  const no=Number(counter?.message_no||1),author=source?.from;
+  await env.DB.prepare("INSERT INTO group_saved_messages(chat_id,message_no,content,source_user,source_name,created_by) VALUES(?,?,?,?,?,?)").bind(chat,no,content,author?String(author.id):null,author?uname(author):null,String(m.from.id)).run();
+  await send(env,m.chat.id,"تم حفظ الرسالة #"+no+" في أرشيف هذه المجموعة 🙂",[],m.message_id);return true;
+ }
+ if(parsed.type==="list"){
+  const rows=await env.DB.prepare("SELECT message_no,content,source_name FROM group_saved_messages WHERE chat_id=? ORDER BY message_no DESC LIMIT 25").bind(chat).all();
+  const body=(rows.results||[]).map(x=>"#"+x.message_no+" — "+String(x.content).replace(/\s+/g," ").slice(0,100)+(x.source_name?" (من "+x.source_name+")":"")).join("\n")||"لا توجد رسائل محفوظة.";
+  await send(env,m.chat.id,"📨 أرشيف الرسائل:\n"+body,[],m.message_id);return true;
+ }
+ if(parsed.type==="show"){
+  const row=await env.DB.prepare("SELECT content,source_name FROM group_saved_messages WHERE chat_id=? AND message_no=?").bind(chat,parsed.id).first();
+  await send(env,m.chat.id,row?"📨 رسالة محفوظة #"+parsed.id+(row.source_name?" — "+row.source_name:"")+"\n"+row.content:"الرسالة غير موجودة في أرشيف هذه المجموعة.",[],m.message_id);return true;
+ }
+ if(parsed.type==="delete"){
+  const result=await env.DB.prepare("DELETE FROM group_saved_messages WHERE chat_id=? AND message_no=?").bind(chat,parsed.id).run();
+  await send(env,m.chat.id,result.meta?.changes?"تم حذف الرسالة المحفوظة #"+parsed.id+".":"الرسالة غير موجودة.",[],m.message_id);return true;
+ }
+ return true;
+}
+
+async function handleGroupMemory(env,m){
+ const parsed=parseMemoryCommand(String(m.text||"").trim());if(!parsed)return false;
+ if(m.chat.type==="private"){await send(env,m.chat.id,"نظام الذكريات متاح داخل المجموعات فقط.");return true;}
+ await ensureMemorySchema(env);const chat=String(m.chat.id);
+ if(parsed.type==="help_save"){await send(env,m.chat.id,"📝 حفظ ذكرى\nاكتب: حفظ ذكرى: ذكرت البطاطس\nأو بعنوان ومحتوى: حفظ ذكرى: ذكرى البطاطس | أول مرة جرّبناها معًا.",[],m.message_id);return true;}
+ if(parsed.type==="save"){
+  const counter=await env.DB.prepare("INSERT INTO group_memory_counters(chat_id,next_number) VALUES(?,2) ON CONFLICT(chat_id) DO UPDATE SET next_number=next_number+1 RETURNING next_number-1 AS memory_no").bind(chat).first();
+  const no=Number(counter?.memory_no||1);
+  await env.DB.prepare("INSERT INTO group_memories(chat_id,memory_no,title,content,created_by) VALUES(?,?,?,?,?)").bind(chat,no,parsed.title,parsed.content,String(m.from.id)).run();
+  await send(env,m.chat.id,"تم حفظ الذكرى #"+no+" بعنوان «"+parsed.title+"» 🙂",[],m.message_id);return true;
+ }
+ if(parsed.type==="list"){
+  const rows=await env.DB.prepare("SELECT memory_no,title FROM group_memories WHERE chat_id=? ORDER BY memory_no DESC LIMIT 30").bind(chat).all();
+  const body=(rows.results||[]).map(x=>"#"+x.memory_no+" — "+x.title).join("\n")||"لا توجد ذكريات محفوظة في هذه المجموعة بعد.";
+  await send(env,m.chat.id,"📚 ذكريات هذه المجموعة:\n"+body,[],m.message_id);return true;
+ }
+ if(parsed.type==="show"){
+  const row=await env.DB.prepare("SELECT title,content FROM group_memories WHERE chat_id=? AND memory_no=?").bind(chat,parsed.id).first();
+  await send(env,m.chat.id,row?"📝 ذكرى #"+parsed.id+" — "+row.title+"\n"+row.content:"لم أجد هذه الذكرى في هذه المجموعة.",[],m.message_id);return true;
+ }
+ if(parsed.type==="delete"){
+  const result=await env.DB.prepare("DELETE FROM group_memories WHERE chat_id=? AND memory_no=?").bind(chat,parsed.id).run();
+  await send(env,m.chat.id,result.meta?.changes?"تم حذف الذكرى #"+parsed.id+".":"الذكرى غير موجودة في هذه المجموعة.",[],m.message_id);return true;
+ }
+ if(parsed.type==="search"){
+  const term="%"+parsed.query+"%";
+  const rows=await env.DB.prepare("SELECT memory_no,title FROM group_memories WHERE chat_id=? AND (title LIKE ? OR content LIKE ?) ORDER BY memory_no DESC LIMIT 15").bind(chat,term,term).all();
+  const body=(rows.results||[]).map(x=>"#"+x.memory_no+" — "+x.title).join("\n")||"لا توجد نتائج مطابقة.";
+  await send(env,m.chat.id,"🔎 نتائج البحث:\n"+body,[],m.message_id);return true;
+ }
+ if(parsed.type==="rename"){
+  const result=await env.DB.prepare("UPDATE group_memories SET title=?,updated_at=CURRENT_TIMESTAMP WHERE chat_id=? AND memory_no=?").bind(parsed.title,chat,parsed.id).run();
+  await send(env,m.chat.id,result.meta?.changes?"تم تغيير عنوان الذكرى #"+parsed.id+".":"الذكرى غير موجودة.",[],m.message_id);return true;
+ }
+ if(parsed.type==="edit"){
+  const result=await env.DB.prepare("UPDATE group_memories SET content=?,updated_at=CURRENT_TIMESTAMP WHERE chat_id=? AND memory_no=?").bind(parsed.content,chat,parsed.id).run();
+  await send(env,m.chat.id,result.meta?.changes?"تم تعديل الذكرى #"+parsed.id+".":"الذكرى غير موجودة.",[],m.message_id);return true;
+ }
+ return true;
 }
 async function handleAiTraining(env,m){
  const raw=String(m.text||"").trim(),creator=String(m.from.username||"").replace(/^@/,"").toLowerCase();
  if(creator!==String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase())return false;
  const parsed=parseTrainingCommand(raw);
+ const knowledge=parseKnowledgeCommand(raw);
+ if(knowledge?.type==="add"){
+  await ensureAiSchema(env);const r=await env.DB.prepare("INSERT INTO ai_knowledge(title,content,created_by) VALUES(?,?,?)").bind(knowledge.title,knowledge.content,String(m.from.id)).run();
+  await send(env,m.chat.id,"أُضيفت المعلومة إلى قاعدة المعرفة برقم #"+r.meta.last_row_id+" 🙂",[],m.message_id);return true;
+ }
+ if(knowledge?.type==="delete"){
+  await ensureAiSchema(env);const r=await env.DB.prepare("DELETE FROM ai_knowledge WHERE id=?").bind(knowledge.id).run();
+  await send(env,m.chat.id,r.meta?.changes?"حُذفت المعلومة #"+knowledge.id+".":"لم أجد هذه المعلومة.",[],m.message_id);return true;
+ }
+ if(knowledge?.type==="list"){
+  await ensureAiSchema(env);const rows=await env.DB.prepare("SELECT id,title FROM ai_knowledge ORDER BY id DESC LIMIT 30").all();
+  await send(env,m.chat.id,"📚 قاعدة المعرفة:\n"+((rows.results||[]).map(x=>"#"+x.id+" — "+x.title).join("\n")||"لا توجد معلومات محفوظة."),[],m.message_id);return true;
+ }
+ if(knowledge?.type==="help"){
+  await send(env,m.chat.id,"📚 قاعدة المعرفة\nمعلومة: العنوان | المحتوى\nقاعدة المعرفة\nحذف معلومة 3",[],m.message_id);return true;
+ }
+
  if(parsed?.type==="teach"){
   await ensureAiSchema(env);
   const result=await env.DB.prepare("INSERT INTO ai_training(question,answer,created_by) VALUES(?,?,?)").bind(parsed.question.slice(0,1200),parsed.answer.slice(0,1800),String(m.from.id)).run();
@@ -49,15 +162,24 @@ async function answerWithAi(env,m,prompt){
  if(!env.AI)return send(env,m.chat.id,"خدمة الذكاء الاصطناعي غير مفعّلة بعد. اربط AI Binding في إعدادات Worker.");
  await ensureAiSchema(env);
  const chatId=String(m.chat.id),userId=String(m.from.id);
- const [training,history,setting]=await Promise.all([
+ const words=normalizeArabic(prompt).split(" ").filter(x=>x.length>2);
+ const [training,history,setting,knowledge,memories]=await Promise.all([
   env.DB.prepare("SELECT question,answer FROM ai_training ORDER BY id DESC LIMIT 10").all(),
   env.DB.prepare("SELECT role,content FROM ai_history WHERE chat_id=? AND user_id=? ORDER BY id DESC LIMIT 8").bind(chatId,userId).all(),
-  env.DB.prepare("SELECT value FROM ai_settings WHERE key='persona_extra'").first()
+  env.DB.prepare("SELECT value FROM ai_settings WHERE key='persona_extra'").first(),
+  (async()=>{const terms=words.slice(0,8);if(!terms.length)return {results:[]};const where=terms.map(()=>"(title LIKE ? OR content LIKE ?)").join(" OR ");const bindings=terms.flatMap(word=>{const term="%"+word+"%";return [term,term];});return env.DB.prepare("SELECT title,content FROM ai_knowledge WHERE "+where+" ORDER BY id DESC LIMIT 60").bind(...bindings).all();})(),
+  (m.chat.type==="private"?Promise.resolve({results:[]}):(async()=>{await ensureMemorySchema(env);const terms=words.slice(0,8);if(!terms.length)return {results:[]};const where=terms.map(()=>"(title LIKE ? OR content LIKE ?)").join(" OR ");const bindings=terms.flatMap(word=>{const term="%"+word+"%";return [term,term];});return env.DB.prepare("SELECT memory_no,title,content FROM group_memories WHERE chat_id=? AND ("+where+") ORDER BY memory_no DESC LIMIT 60").bind(chatId,...bindings).all();})())
  ]);
- const messages=buildAiMessages({prompt,history:(history.results||[]).reverse(),examples:training.results||[],extraPersona:setting?.value||""});
+ const scoreText=value=>{const haystack=normalizeArabic(value);return words.reduce((score,word)=>score+(haystack.includes(word)?1:0),0);};
+ const ranked=(knowledge.results||[]).map(item=>({item,score:scoreText(item.title+" "+item.content)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5);
+ const rankedMemories=(memories.results||[]).map(item=>({item,score:scoreText(item.title+" "+item.content)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.item.memory_no-a.item.memory_no).slice(0,5);
+ const knowledgeText=ranked.map(x=>x.item.title+": "+x.item.content).join("\n");
+ const memoryText=rankedMemories.map(x=>"#"+x.item.memory_no+" "+x.item.title+": "+x.item.content).join("\n");
+ const extra=[setting?.value||"",knowledgeText?"معلومات أضافها المطوّر إلى قاعدة المعرفة:\n"+knowledgeText:"",memoryText?"ذكريات هذه المجموعة (استخدمها فقط إذا كانت ذات صلة):\n"+memoryText:""].filter(Boolean).join("\n\n");
+ const messages=buildAiMessages({prompt,history:(history.results||[]).reverse(),examples:training.results||[],extraPersona:extra});
  await env.DB.prepare("INSERT INTO ai_history(chat_id,user_id,role,content) VALUES(?,?,?,?)").bind(chatId,userId,"user",prompt.slice(0,1800)).run();
  try{
-  const result=await env.AI.run(AI_MODEL,{messages,max_tokens:260,temperature:0.78});
+  const result=await env.AI.run(AI_MODEL,{messages,max_tokens:520,temperature:0.72});
   const reply=String(result?.response||result?.output_text||"").trim().slice(0,3500)||"لم أجد ردًا مناسبًا هذه المرة. أعد صياغة سؤالك.";
   await env.DB.prepare("INSERT INTO ai_history(chat_id,user_id,role,content) VALUES(?,?,?,?)").bind(chatId,userId,"assistant",reply).run();
   await env.DB.prepare("DELETE FROM ai_history WHERE chat_id=? AND user_id=? AND id NOT IN (SELECT id FROM ai_history WHERE chat_id=? AND user_id=? ORDER BY id DESC LIMIT 12)").bind(chatId,userId,chatId,userId).run();
@@ -305,25 +427,6 @@ async function callback(env,q){
   }catch(e){await answer(env,q.id,e.message||"حركة غير صالحة");}
  }
 }
-const dictatorReplies=[
- "الديكتاتور وكل قواته هنا للمساعدة.",
- "نعم سيدي، ما الأمر؟",
- "ناديتني؟ ممتاز، يبدو أنك اتخذت قرارًا ذكيًا أخيرًا.",
- "حتى محركات البحث لا تناديني بهذا الإصرار.",
- "ما توجعش إيدك من كتر ما تكتب ديكتاتور، أنا هنا."
-];
-const creatorReplies=[
- "المطوّر؟ تقصد @Dictator_EG؟ العقل المدبّر وراء هذا النظام… والبقية هنا لاختبار صبره 😏",
- "الصانع الحقيقي هو @Dictator_EG؛ صاحب الفكرة، والباقي جمهور يشاهد العبقرية من بعيد 😏",
- "تحية إجلال للمطوّر @Dictator_EG… لولاه ما كانش عندكم بوت تتخانقوا معاه أصلًا 🙂",
- "@Dictator_EG هو من صنع النظام… وأنتم دوركم تندهشوا وتلتزموا بالانضباط 😤",
- "الصانع @Dictator_EG حاضر بالاسم… أما إنجازاتكم فمطلوب تقديمها قبل توجيه الانتقادات 🙂"
-];
-
-const botReplies=["نعم؟ ارفع تقريرك، القائد الأعلى يسمعك 😏","بوت؟ اسمي الديكتاتور. احفظ الاسم جيدًا 😤","نصف العالم يعرف اسم الديكتاتور… ويبدو أنك متأخر عن الأخبار 🙂","تحدث، لكن اختصر. القيادة العليا لديها ما هو أهم 🤕"];
-const warReplies=["أخيرًا! حالة التأهب القصوى. أيها الجنود، استعدوا… لن نعود إلا وقد حُسمت المعركة 😤","حرب؟ جهّزوا القوات وأعيدوا ترتيب الصفوف. القيادة العليا ستتولى الأمر 😏","إعلان التعبئة! لا تراجع قبل تحقيق الهدف 🙂"];
-const boastReplies=["نصف العالم؟ يبدو أنك تتحدث عن إنجازات القيادة العليا… لا عن إنجازاتك 😏","لا أعرفك؟ سجّل اسمك أولًا في سجلات التاريخ، ثم اطلب مقابلة القائد 🙂","احتلال نصف العالم؟ أرقام متواضعة… أعد حساباتك قبل التفاخر 😤"];
-const challengeReplies=["تتحدّى الديكتاتور؟ طلبك وصل إلى القيادة العليا… انتظر الرد إن كنت مستعدًا 😏","التحدي مقبول من حيث المبدأ؛ لكن لا تلُم القيادة إذا تحولت المواجهة إلى درس 🙂","ارفع مستوى استعدادك أولًا، فأنت تطلب مواجهة القائد الأعلى 😤"];
 async function message(env,m){
  if(!m.chat||!m.from||m.from.is_bot)return;
  if(m.chat.type==="private"){
@@ -334,9 +437,14 @@ async function message(env,m){
   return;
  }
  await env.DB.prepare("INSERT INTO groups(chat_id,title) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title").bind(String(m.chat.id),m.chat.title||"").run();
- let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=normalizeArabic(t);const law=getUnitedNationsLaw(t);if(law)return send(env,m.chat.id,law,[],m.message_id);const greeting=getGreetingReply(t);if(greeting)return send(env,m.chat.id,greeting,[],m.message_id);if(["الحاكم","من الحاكم","مين الحاكم","حاكم عالم البوتات"].includes(t))return send(env,m.chat.id,"كود ملك البوتات، الحاكم الأعلى لعالم البوتات. احفظ اللقب جيدًا 😏",[],m.message_id);if(isDictatorTrigger(t))return send(env,m.chat.id,dictatorReplies[Math.floor(Math.random()*dictatorReplies.length)],[],m.message_id);if(isCreatorTrigger(t))return send(env,m.chat.id,creatorReplies[Math.floor(Math.random()*creatorReplies.length)],[],m.message_id);if(isBotTrigger(t))return send(env,m.chat.id,dictatorLine(botReplies),[],m.message_id);if(isWarTrigger(t))return send(env,m.chat.id,dictatorLine(warReplies),[],m.message_id);if(isBragTrigger(t))return send(env,m.chat.id,dictatorLine(boastReplies),[],m.message_id);if(isChallengeTrigger(t))return send(env,m.chat.id,dictatorLine(challengeReplies),[],m.message_id);
+ let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=normalizeArabic(t);const law=getUnitedNationsLaw(t);if(law)return send(env,m.chat.id,law,[],m.message_id);
+  if(await handleSavedMessage(env,m))return;
+  if(await handleGroupMemory(env,m))return;
+  const greeting=getGreetingReply(t);if(greeting)return send(env,m.chat.id,greeting,[],m.message_id);
   const aiPrompt=extractAiPrompt(m,env.BOT_USERNAME||"");
+  const conversationalTrigger=isDictatorTrigger(t)||isCreatorTrigger(t)||isBotTrigger(t)||isWarTrigger(t)||isBragTrigger(t)||isChallengeTrigger(t);
   if(aiPrompt)return answerWithAi(env,m,aiPrompt);
+  if(conversationalTrigger)return answerWithAi(env,m,String(m.text||"").trim());
   if(["العاب","الالعاب","games"].includes(t))return menu(env,m.chat.id);
  if(["اختباء","الاختباء","لعبة الاختباء"].includes(t)){const host={id:String(m.from.id),name:uname(m.from)},state=createHideSeek(host),id=uid();state.id=id;const view=renderHideSeek(state),sent=await api(env,"sendMessage",{chat_id:m.chat.id,text:view.text,reply_markup:{inline_keyboard:view.keyboard}});const payload=await sent.json();if(payload.ok&&payload.result?.message_id)await env.DB.prepare("INSERT INTO games(id,chat_id,message_id,game_type,player1_id,player1_name,player2_id,player2_name,turn_id,state_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,String(m.chat.id),payload.result.message_id,"hide",host.id,host.name,"group","المجموعة",host.id,JSON.stringify(state)).run();return;}
  if(["ترتيب","الترتيب","leaderboard"].includes(t)){await ensureScoringSchema(env);const rows=await env.DB.prepare("SELECT user_name,wins,losses,draws,points FROM scores WHERE chat_id=? ORDER BY points DESC,wins DESC LIMIT 10").bind(String(m.chat.id)).all();const list=rows.results||[];const body=list.length?list.map((r,i)=>(i+1)+". "+r.user_name+" — "+r.points+" نقطة | 🏆 "+r.wins+" | خسائر "+r.losses+" | تعادل "+r.draws).join("\n"):"لا توجد نتائج مسجلة بعد.";return send(env,m.chat.id,"🏅 ترتيب اللاعبين\n"+body,[]);}

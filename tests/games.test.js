@@ -454,3 +454,34 @@ test("Snakes and Ladders keeps pawns visible while players make repeated moves",
   }
  }finally{Math.random=original;}
 });
+
+test("Connect Four computer takes a win and blocks an immediate loss",()=>{
+ const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
+ const win=newGame("connect4",a,computer);win.turn=1;
+ win.board[35]="🟡";win.board[28]="🟡";win.board[21]="🟡";
+ assert.deepEqual(chooseComputerActions(win),["0"]);
+ const block=newGame("connect4",a,computer);block.turn=1;
+ block.board[41]="🔴";block.board[34]="🔴";block.board[27]="🔴";
+ assert.deepEqual(chooseComputerActions(block),["6"]);
+});
+
+test("computer wins immediately in Connect Four when a winning column is open",()=>{
+ const board=Array(42).fill("");
+ board[35]="🟡";board[36]="🟡";board[37]="🟡";
+ assert.deepEqual(chooseComputerActions({type:"connect4",turn:1,board}),["3"]);
+});
+test("computer blocks an immediate Connect Four loss",()=>{
+ const board=Array(42).fill("");
+ board[35]="🔴";board[36]="🔴";board[37]="🔴";
+ assert.deepEqual(chooseComputerActions({type:"connect4",turn:1,board}),["3"]);
+});
+test("computer takes an immediate XO win before blocking",()=>{
+ const board=["O","O","","X","","","","",""];
+ assert.deepEqual(chooseComputerActions({type:"xo",turn:1,board}),["2"]);
+});
+test("computer returns a legal chess move from the initial position",()=>{
+ const move=chooseComputerActions({type:"chess",turn:1,fen:"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"});
+ assert.equal(move.length,2);
+ assert.match(move[0],/^[a-h][1-8]$/);
+ assert.match(move[1],/^[a-h][1-8]$/);
+});
