@@ -464,3 +464,24 @@ test("Connect Four computer takes a win and blocks an immediate loss",()=>{
  block.board[41]="🔴";block.board[34]="🔴";block.board[27]="🔴";
  assert.deepEqual(chooseComputerActions(block),["6"]);
 });
+
+test("computer wins immediately in Connect Four when a winning column is open",()=>{
+ const board=Array(42).fill("");
+ board[35]="🟡";board[36]="🟡";board[37]="🟡";
+ assert.deepEqual(chooseComputerActions({type:"connect4",turn:1,board}),["3"]);
+});
+test("computer blocks an immediate Connect Four loss",()=>{
+ const board=Array(42).fill("");
+ board[35]="🔴";board[36]="🔴";board[37]="🔴";
+ assert.deepEqual(chooseComputerActions({type:"connect4",turn:1,board}),["3"]);
+});
+test("computer takes an immediate XO win before blocking",()=>{
+ const board=["O","O","","X","","","","",""];
+ assert.deepEqual(chooseComputerActions({type:"xo",turn:1,board}),["2"]);
+});
+test("computer returns a legal chess move from the initial position",()=>{
+ const move=chooseComputerActions({type:"chess",turn:1,fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"});
+ assert.equal(move.length,2);
+ assert.match(move[0],/^[a-h][1-8]$/);
+ assert.match(move[1],/^[a-h][1-8]$/);
+});
