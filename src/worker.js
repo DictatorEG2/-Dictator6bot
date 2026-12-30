@@ -157,8 +157,8 @@ async function answerWithAi(env,m,prompt){
   env.DB.prepare("SELECT title,content FROM ai_knowledge ORDER BY id DESC LIMIT 150").all(),
   (m.chat.type==="private"?Promise.resolve({results:[]}):(async()=>{await ensureMemorySchema(env);return env.DB.prepare("SELECT memory_no,title,content FROM group_memories WHERE chat_id=? ORDER BY memory_no DESC LIMIT 60").bind(chatId).all();})())
  ]);
- const words=String(prompt||"").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2);
- const scoreText=value=>{const haystack=String(value||"").toLowerCase();return words.reduce((score,word)=>score+(haystack.includes(word)?1:0),0);};
+ const words=normalizeArabic(prompt).split(" ").filter(x=>x.length>2);
+ const scoreText=value=>{const haystack=normalizeArabic(value);return words.reduce((score,word)=>score+(haystack.includes(word)?1:0),0);};
  const ranked=(knowledge.results||[]).map(item=>({item,score:scoreText(item.title+" "+item.content)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5);
  const rankedMemories=(memories.results||[]).map(item=>({item,score:scoreText(item.title+" "+item.content)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.item.memory_no-a.item.memory_no).slice(0,5);
  const knowledgeText=ranked.map(x=>x.item.title+": "+x.item.content).join("\n");
