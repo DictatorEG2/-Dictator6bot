@@ -1,7 +1,7 @@
 import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "./games.js";
 import {chooseComputerActions} from "./computer.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
-import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,parseMemoryCommand} from "./ai.js";
+import {AI_MODEL,parseTrainingCommand,parseKnowledgeCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,parseMemoryCommand} from "./ai.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{}),...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
@@ -13,6 +13,7 @@ async function ensureAiSchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_history(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL,user_id TEXT NOT NULL,role TEXT NOT NULL,content TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_ai_history_context ON ai_history(chat_id,user_id,id DESC)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_knowledge(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,content TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
 }
 async function ensureMemorySchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_counters(chat_id TEXT PRIMARY KEY,next_number INTEGER NOT NULL DEFAULT 1)").run();
@@ -63,6 +64,23 @@ async function handleGroupMemory(env,m){
  const raw=String(m.text||"").trim(),creator=String(m.from.username||"").replace(/^@/,"").toLowerCase();
  if(creator!==String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase())return false;
  const parsed=parseTrainingCommand(raw);
+ const knowledge=parseKnowledgeCommand(raw);
+ if(knowledge?.type==="add"){
+  await ensureAiSchema(env);const r=await env.DB.prepare("INSERT INTO ai_knowledge(title,content,created_by) VALUES(?,?,?)").bind(knowledge.title,knowledge.content,String(m.from.id)).run();
+  await send(env,m.chat.id,"أُضيفت المعلومة إلى قاعدة المعرفة برقم #"+r.meta.last_row_id+" 🙂",[],m.message_id);return true;
+ }
+ if(knowledge?.type==="delete"){
+  await ensureAiSchema(env);const r=await env.DB.prepare("DELETE FROM ai_knowledge WHERE id=?").bind(knowledge.id).run();
+  await send(env,m.chat.id,r.meta?.changes?"حُذفت المعلومة #"+knowledge.id+".":"لم أجد هذه المعلومة.",[],m.message_id);return true;
+ }
+ if(knowledge?.type==="list"){
+  await ensureAiSchema(env);const rows=await env.DB.prepare("SELECT id,title FROM ai_knowledge ORDER BY id DESC LIMIT 30").all();
+  await send(env,m.chat.id,"📚 قاعدة المعرفة:\n"+((rows.results||[]).map(x=>"#"+x.id+" — "+x.title).join("\n")||"لا توجد معلومات محفوظة."),[],m.message_id);return true;
+ }
+ if(knowledge?.type==="help"){
+  await send(env,m.chat.id,"📚 قاعدة المعرفة\nمعلومة: العنوان | المحتوى\nقاعدة المعرفة\nحذف معلومة 3",[],m.message_id);return true;
+ }
+
  if(parsed?.type==="teach"){
   await ensureAiSchema(env);
   const result=await env.DB.prepare("INSERT INTO ai_training(question,answer,created_by) VALUES(?,?,?)").bind(parsed.question.slice(0,1200),parsed.answer.slice(0,1800),String(m.from.id)).run();
