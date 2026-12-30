@@ -98,7 +98,7 @@ export function parseSavedMessageCommand(value) {
  m=text.match(/^(?:حذف|امسح)\s+رسالة محفوظة\s+#?(\d+)$/i);if(m)return {type:"delete",id:Number(m[1])};
  return null;
 }
-\nexport function parseTrainingCommand(value) {
+export function parseTrainingCommand(value) {
   const text = String(value || "").trim();
   let match = text.match(/^(?:\/?تعليم|\/?teach)\s*[:：]\s*([\s\S]{1,1200}?)\s*(?:=>|->|→)\s*([\s\S]{1,1800})$/i);
   if (match) return { type: "teach", question: match[1].trim(), answer: match[2].trim() };
