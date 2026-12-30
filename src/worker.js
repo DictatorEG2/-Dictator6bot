@@ -23,7 +23,7 @@ async function handleGroupMemory(env,m){
  const parsed=parseMemoryCommand(String(m.text||"").trim());if(!parsed)return false;
  if(m.chat.type==="private"){await send(env,m.chat.id,"نظام الذكريات متاح داخل المجموعات فقط.");return true;}
  await ensureMemorySchema(env);const chat=String(m.chat.id);
- if(parsed.type==="help_save"){await send(env,m.chat.id,"📝 حفظ ذكرى\\nاكتب: حفظ ذكرى: ذكرت البطاطس\\nأو بعنوان ومحتوى: حفظ ذكرى: ذكرى البطاطس | أول مرة جرّبناها معًا.",[],m.message_id);return true;}
+ if(parsed.type==="help_save"){await send(env,m.chat.id,"📝 حفظ ذكرى\nاكتب: حفظ ذكرى: ذكرت البطاطس\nأو بعنوان ومحتوى: حفظ ذكرى: ذكرى البطاطس | أول مرة جرّبناها معًا.",[],m.message_id);return true;}
  if(parsed.type==="save"){
   const counter=await env.DB.prepare("INSERT INTO group_memory_counters(chat_id,next_number) VALUES(?,2) ON CONFLICT(chat_id) DO UPDATE SET next_number=next_number+1 RETURNING next_number-1 AS memory_no").bind(chat).first();
   const no=Number(counter?.memory_no||1);
@@ -32,12 +32,12 @@ async function handleGroupMemory(env,m){
  }
  if(parsed.type==="list"){
   const rows=await env.DB.prepare("SELECT memory_no,title FROM group_memories WHERE chat_id=? ORDER BY memory_no DESC LIMIT 30").bind(chat).all();
-  const body=(rows.results||[]).map(x=>"#"+x.memory_no+" — "+x.title).join("\\n")||"لا توجد ذكريات محفوظة في هذه المجموعة بعد.";
-  await send(env,m.chat.id,"📚 ذكريات هذه المجموعة:\\n"+body,[],m.message_id);return true;
+  const body=(rows.results||[]).map(x=>"#"+x.memory_no+" — "+x.title).join("\n")||"لا توجد ذكريات محفوظة في هذه المجموعة بعد.";
+  await send(env,m.chat.id,"📚 ذكريات هذه المجموعة:\n"+body,[],m.message_id);return true;
  }
  if(parsed.type==="show"){
   const row=await env.DB.prepare("SELECT title,content FROM group_memories WHERE chat_id=? AND memory_no=?").bind(chat,parsed.id).first();
-  await send(env,m.chat.id,row?"📝 ذكرى #"+parsed.id+" — "+row.title+"\\n"+row.content:"لم أجد هذه الذكرى في هذه المجموعة.",[],m.message_id);return true;
+  await send(env,m.chat.id,row?"📝 ذكرى #"+parsed.id+" — "+row.title+"\n"+row.content:"لم أجد هذه الذكرى في هذه المجموعة.",[],m.message_id);return true;
  }
  if(parsed.type==="delete"){
   const result=await env.DB.prepare("DELETE FROM group_memories WHERE chat_id=? AND memory_no=?").bind(chat,parsed.id).run();
@@ -46,8 +46,8 @@ async function handleGroupMemory(env,m){
  if(parsed.type==="search"){
   const term="%"+parsed.query+"%";
   const rows=await env.DB.prepare("SELECT memory_no,title FROM group_memories WHERE chat_id=? AND (title LIKE ? OR content LIKE ?) ORDER BY memory_no DESC LIMIT 15").bind(chat,term,term).all();
-  const body=(rows.results||[]).map(x=>"#"+x.memory_no+" — "+x.title).join("\\n")||"لا توجد نتائج مطابقة.";
-  await send(env,m.chat.id,"🔎 نتائج البحث:\\n"+body,[],m.message_id);return true;
+  const body=(rows.results||[]).map(x=>"#"+x.memory_no+" — "+x.title).join("\n")||"لا توجد نتائج مطابقة.";
+  await send(env,m.chat.id,"🔎 نتائج البحث:\n"+body,[],m.message_id);return true;
  }
  if(parsed.type==="rename"){
   const result=await env.DB.prepare("UPDATE group_memories SET title=?,updated_at=CURRENT_TIMESTAMP WHERE chat_id=? AND memory_no=?").bind(parsed.title,chat,parsed.id).run();
