@@ -98,7 +98,7 @@ async function handleGroupMemory(env,m){
  }
  return true;
 }
-\nasync function handleAiTraining(env,m){
+async function handleAiTraining(env,m){
  const raw=String(m.text||"").trim(),creator=String(m.from.username||"").replace(/^@/,"").toLowerCase();
  if(creator!==String(env.CREATOR_USERNAME||"Dictator_EG").replace(/^@/,"").toLowerCase())return false;
  const parsed=parseTrainingCommand(raw);
