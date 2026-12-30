@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply} from "../src/ai.js";
+import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,parseMemoryCommand,parseKnowledgeCommand} from "../src/ai.js";
 
 test("Workers AI model is the active fast Llama 3.1 model",()=>{
  assert.equal(AI_MODEL,"@cf/meta/llama-3.1-8b-instruct-fast");
@@ -69,4 +69,22 @@ test("greeting replies welcome السلام عليكم and correct casual hi/hel
  assert.match(getGreetingReply("هاي"),/قول|السلام عليكم|تحية/);
  assert.match(getGreetingReply("hello"),/السلام عليكم/);
  assert.equal(getGreetingReply("صباح الخير"),null);
+});
+
+test("greeting no longer appends the bot-world slogan",()=>{
+ assert.equal(getGreetingReply("السلام عليكم"),"وعليكم السلام ورحمة الله وبركاته 🙂");
+ assert.equal(getGreetingReply("hello"),null);
+});
+test("group memory commands support titled content and independent local numbering",()=>{
+ assert.deepEqual(parseMemoryCommand("حفظ ذكرى: ذكرى البطاطس | أول مرة أكلناها"),{type:"save",title:"ذكرى البطاطس",content:"أول مرة أكلناها"});
+ assert.deepEqual(parseMemoryCommand("حفظ ذكرى ذكرت البطاطس"),{type:"save",title:"ذكرت البطاطس",content:"ذكرت البطاطس"});
+ assert.deepEqual(parseMemoryCommand("ذكرى 16"),{type:"show",id:16});
+ assert.deepEqual(parseMemoryCommand("حذف ذكرى 2"),{type:"delete",id:2});
+ assert.deepEqual(parseMemoryCommand("بحث الذكريات البطاطس"),{type:"search",query:"البطاطس"});
+ assert.deepEqual(parseMemoryCommand("تعديل عنوان ذكرى 1: ذكرى جديدة"),{type:"rename",id:1,title:"ذكرى جديدة"});
+});
+test("creator knowledge base commands parse add, list and delete",()=>{
+ assert.deepEqual(parseKnowledgeCommand("معلومة: عاصمة مصر | القاهرة"),{type:"add",title:"عاصمة مصر",content:"القاهرة"});
+ assert.deepEqual(parseKnowledgeCommand("قاعدة المعرفة"),{type:"list"});
+ assert.deepEqual(parseKnowledgeCommand("حذف معلومة 7"),{type:"delete",id:7});
 });
