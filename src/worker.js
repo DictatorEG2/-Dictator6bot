@@ -112,12 +112,19 @@ async function answerWithAi(env,m,prompt){
  if(!env.AI)return send(env,m.chat.id,"خدمة الذكاء الاصطناعي غير مفعّلة بعد. اربط AI Binding في إعدادات Worker.");
  await ensureAiSchema(env);
  const chatId=String(m.chat.id),userId=String(m.from.id);
- const [training,history,setting]=await Promise.all([
+ const [training,history,setting,knowledge,memories]=await Promise.all([
   env.DB.prepare("SELECT question,answer FROM ai_training ORDER BY id DESC LIMIT 10").all(),
   env.DB.prepare("SELECT role,content FROM ai_history WHERE chat_id=? AND user_id=? ORDER BY id DESC LIMIT 8").bind(chatId,userId).all(),
-  env.DB.prepare("SELECT value FROM ai_settings WHERE key='persona_extra'").first()
+  env.DB.prepare("SELECT value FROM ai_settings WHERE key='persona_extra'").first(),
+  env.DB.prepare("SELECT title,content FROM ai_knowledge ORDER BY id DESC LIMIT 150").all(),
+  (m.chat.type==="private"?Promise.resolve({results:[]}):(async()=>{await ensureMemorySchema(env);return env.DB.prepare("SELECT memory_no,title,content FROM group_memories WHERE chat_id=? ORDER BY memory_no DESC LIMIT 12").bind(chatId).all();})())
  ]);
- const messages=buildAiMessages({prompt,history:(history.results||[]).reverse(),examples:training.results||[],extraPersona:setting?.value||""});
+ const words=String(prompt||"").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2);
+ const ranked=(knowledge.results||[]).map(item=>({item,score:words.reduce((n,word)=>n+((item.title+" "+item.content).toLowerCase().includes(word)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5);
+ const knowledgeText=ranked.map(x=>x.item.title+": "+x.item.content).join("\n");
+ const memoryText=(memories.results||[]).map(x=>"#"+x.memory_no+" "+x.title+": "+x.content).join("\n");
+ const extra=[setting?.value||"",knowledgeText?"معلومات أضافها المطوّر إلى قاعدة المعرفة:\n"+knowledgeText:"",memoryText?"ذكريات هذه المجموعة (استخدمها فقط إذا كانت ذات صلة):\n"+memoryText:""].filter(Boolean).join("\n\n");
+ const messages=buildAiMessages({prompt,history:(history.results||[]).reverse(),examples:training.results||[],extraPersona:extra});
  await env.DB.prepare("INSERT INTO ai_history(chat_id,user_id,role,content) VALUES(?,?,?,?)").bind(chatId,userId,"user",prompt.slice(0,1800)).run();
  try{
   const result=await env.AI.run(AI_MODEL,{messages,max_tokens:520,temperature:0.72});
