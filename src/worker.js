@@ -8,26 +8,38 @@ const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,
 const dominoFace=tile=>{const a=Math.min(tile[0],tile[1]),b=Math.max(tile[0],tile[1]),index=6*a-(a*(a-1))/2+b;return String.fromCodePoint(0x1F032+index*2);};
 const edit=(env,chat_id,message_id,v)=>api(env,"editMessageText",{chat_id,message_id,text:v.text,reply_markup:{inline_keyboard:v.keyboard}});
 const uid=()=>crypto.randomUUID().replaceAll("-","").slice(0,12);
+let aiSchemaReady=false,aiSchemaPromise=null;
+let memorySchemaReady=false,memorySchemaPromise=null;
 async function ensureAiSchema(env){
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_training(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,answer TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_history(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL,user_id TEXT NOT NULL,role TEXT NOT NULL,content TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
- await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_ai_history_context ON ai_history(chat_id,user_id,id DESC)").run();
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_knowledge(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,content TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ if(aiSchemaReady)return;
+ if(aiSchemaPromise)return aiSchemaPromise;
+ aiSchemaPromise=(async()=>{
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_training(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,answer TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_history(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL,user_id TEXT NOT NULL,role TEXT NOT NULL,content TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_ai_history_context ON ai_history(chat_id,user_id,id DESC)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_knowledge(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,content TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ })();
+ try{await aiSchemaPromise;aiSchemaReady=true;}catch(error){aiSchemaPromise=null;throw error;}
 }
 async function ensureMemorySchema(env){
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_counters(chat_id TEXT PRIMARY KEY,next_number INTEGER NOT NULL DEFAULT 1)").run();
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memories(chat_id TEXT NOT NULL,memory_no INTEGER NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(chat_id,memory_no))").run();
- await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_group_memories_search ON group_memories(chat_id,title)").run();
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_saved_message_counters(chat_id TEXT PRIMARY KEY,next_number INTEGER NOT NULL DEFAULT 1)").run();
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_saved_messages(chat_id TEXT NOT NULL,message_no INTEGER NOT NULL,content TEXT NOT NULL,source_user TEXT,source_name TEXT,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(chat_id,message_no))").run();
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_migration(id INTEGER PRIMARY KEY CHECK(id=1),completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
- const migrated=await env.DB.prepare("SELECT id FROM group_memory_migration WHERE id=1").first();
- if(!migrated){
-  const legacy=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND lower(name) IN ('memory','memories','saved_memory','saved_memories','group_memory','group_memories_old','memory_items','bot_memories','old_memories','memories_old')").all();
-  for(const item of legacy.results||[]){const name=String(item.name||"");if(/^[A-Za-z0-9_]+$/.test(name))await env.DB.prepare('DELETE FROM "'+name+'"').run();}
-  await env.DB.prepare("INSERT OR IGNORE INTO group_memory_migration(id) VALUES(1)").run();
- }
+ if(memorySchemaReady)return;
+ if(memorySchemaPromise)return memorySchemaPromise;
+ memorySchemaPromise=(async()=>{
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_counters(chat_id TEXT PRIMARY KEY,next_number INTEGER NOT NULL DEFAULT 1)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memories(chat_id TEXT NOT NULL,memory_no INTEGER NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(chat_id,memory_no))").run();
+   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_group_memories_search ON group_memories(chat_id,title)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_saved_message_counters(chat_id TEXT PRIMARY KEY,next_number INTEGER NOT NULL DEFAULT 1)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_saved_messages(chat_id TEXT NOT NULL,message_no INTEGER NOT NULL,content TEXT NOT NULL,source_user TEXT,source_name TEXT,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(chat_id,message_no))").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_migration(id INTEGER PRIMARY KEY CHECK(id=1),completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   const migrated=await env.DB.prepare("SELECT id FROM group_memory_migration WHERE id=1").first();
+   if(!migrated){
+    const legacy=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND lower(name) IN ('memory','memories','saved_memory','saved_memories','group_memory','group_memories_old','memory_items','bot_memories','old_memories','memories_old')").all();
+    for(const item of legacy.results||[]){const name=String(item.name||"");if(/^[A-Za-z0-9_]+$/.test(name))await env.DB.prepare('DELETE FROM "'+name+'"').run();}
+    await env.DB.prepare("INSERT OR IGNORE INTO group_memory_migration(id) VALUES(1)").run();
+   }
+ })();
+ try{await memorySchemaPromise;memorySchemaReady=true;}catch(error){memorySchemaPromise=null;throw error;}
 }
 async function handleSavedMessage(env,m){
  const parsed=parseSavedMessageCommand(String(m.text||"").trim());if(!parsed)return false;
