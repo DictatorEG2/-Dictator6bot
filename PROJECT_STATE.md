@@ -60,7 +60,7 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 ## Verification
 - GitHub Actions CI passed on head commit `0549ac527ad2f796227719f6b9c79f1d5be660af`.
 - `npm run check` passed.
-- New tests cover greeting behavior, per-group memory command parsing, and creator knowledge-base commands. Full CI results for the latest head are pending.
+- GitHub Actions CI passed on head commit `1490991dbc295ef43c915adf02671cc45dbbb390`. `npm run check` passed, and `npm test`: 79 passed, 0 failed, including AI greetings, group memories, saved-message commands, knowledge-base commands, and Connect Four tactical choices.
 - Automated tests do not replace live Telegram testing. New menu callbacks, private tile popups, actual D1 writes, and animation pacing still require a test bot/group.
 
 ## Deployment and release
