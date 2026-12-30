@@ -480,7 +480,7 @@ test("computer takes an immediate XO win before blocking",()=>{
  assert.deepEqual(chooseComputerActions({type:"xo",turn:1,board}),["2"]);
 });
 test("computer returns a legal chess move from the initial position",()=>{
- const move=chooseComputerActions({type:"chess",turn:1,fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"});
+ const move=chooseComputerActions({type:"chess",turn:1,fen:"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"});
  assert.equal(move.length,2);
  assert.match(move[0],/^[a-h][1-8]$/);
  assert.match(move[1],/^[a-h][1-8]$/);
