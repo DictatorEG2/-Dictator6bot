@@ -1,7 +1,7 @@
 import {GAME_TYPES,newGame,activateGame,applyMove,renderGame,createHideSeek,joinHideSeek,startHideSeek,chooseHideBox,searchHideBox,renderHideSeek} from "./games.js";
 import {chooseComputerActions} from "./computer.js";
 import {normalizeArabic,isDictatorTrigger,isCreatorTrigger,isBotTrigger,isWarTrigger,isBragTrigger,isChallengeTrigger} from "./normalize.js";
-import {AI_MODEL,parseTrainingCommand,parseKnowledgeCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,parseMemoryCommand} from "./ai.js";
+import {AI_MODEL,parseTrainingCommand,parseKnowledgeCommand,parseSavedMessageCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,parseMemoryCommand} from "./ai.js";
 const api=(env,method,body)=>fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 const send=(env,chat_id,text,keyboard,replyToMessageId)=>api(env,"sendMessage",{chat_id,text,...(keyboard?.length?{reply_markup:{inline_keyboard:keyboard}}:{}),...(replyToMessageId?{reply_parameters:{message_id:replyToMessageId,allow_sending_without_reply:true}}:{})});
 const answer=(env,id,text)=>api(env,"answerCallbackQuery",{callback_query_id:id,text});
@@ -19,11 +19,13 @@ async function ensureMemorySchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_counters(chat_id TEXT PRIMARY KEY,next_number INTEGER NOT NULL DEFAULT 1)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memories(chat_id TEXT NOT NULL,memory_no INTEGER NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(chat_id,memory_no))").run();
  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_group_memories_search ON group_memories(chat_id,title)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_saved_message_counters(chat_id TEXT PRIMARY KEY,next_number INTEGER NOT NULL DEFAULT 1)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_saved_messages(chat_id TEXT NOT NULL,message_no INTEGER NOT NULL,content TEXT NOT NULL,source_user TEXT,source_name TEXT,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(chat_id,message_no))").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_migration(id INTEGER PRIMARY KEY CHECK(id=1),completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
  const migrated=await env.DB.prepare("SELECT id FROM group_memory_migration WHERE id=1").first();
  if(!migrated){
-  const legacy=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND (lower(name) LIKE '%memor%' OR name LIKE '%ذكر%')").all();
-  for(const item of legacy.results||[]){const name=String(item.name||"");if(/^[A-Za-z0-9_]+$/.test(name)&&!["group_memories","group_memory_counters","group_memory_migration"].includes(name))await env.DB.prepare('DELETE FROM "'+name+'"').run();}
+  const legacy=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND (lower(name) LIKE '%memor%' OR lower(name) LIKE '%saved%' OR name LIKE '%ذكر%')").all();
+  for(const item of legacy.results||[]){const name=String(item.name||"");if(/^[A-Za-z0-9_]+$/.test(name)&&!["group_memories","group_memory_counters","group_memory_migration","group_saved_messages","group_saved_message_counters"].includes(name))await env.DB.prepare('DELETE FROM "'+name+'"').run();}
   await env.DB.prepare("INSERT OR IGNORE INTO group_memory_migration(id) VALUES(1)").run();
  }
 }
