@@ -66,15 +66,15 @@ export function getGreetingReply(value) {
 
 export function parseMemoryCommand(value) {
  const text=String(value||"").trim();
- let m=text.match(/^(?:حفظ|احفظ)\\s+ذكرى\\s*[:：]?\\s*([\\s\\S]{1,1600})$/i);
- if(m){const raw=m[1].trim(),parts=raw.match(/^([^|｜]{1,100})\\s*[|｜]\\s*([\\s\\S]{1,1400})$/);return parts?{type:"save",title:parts[1].trim(),content:parts[2].trim()}:{type:"save",title:raw.slice(0,100),content:raw};}
- if(/^(?:حفظ|احفظ)\\s+ذكرى$/i.test(text))return {type:"help_save"};
+ let m=text.match(/^(?:حفظ|احفظ)\s+ذكرى\s*[:：]?\s*([\s\S]{1,1600})$/i);
+ if(m){const raw=m[1].trim(),parts=raw.match(/^([^|｜]{1,100})\s*[|｜]\s*([\s\S]{1,1400})$/);return parts?{type:"save",title:parts[1].trim(),content:parts[2].trim()}:{type:"save",title:raw.slice(0,100),content:raw};}
+ if(/^(?:حفظ|احفظ)\s+ذكرى$/i.test(text))return {type:"help_save"};
  if(/^(?:ذكرياتي|الذكريات|قائمة الذكريات)$/i.test(text))return {type:"list"};
- m=text.match(/^ذكرى\\s+#?(\\d+)$/i);if(m)return {type:"show",id:Number(m[1])};
- m=text.match(/^(?:حذف|امسح)\\s+ذكرى\\s+#?(\\d+)$/i);if(m)return {type:"delete",id:Number(m[1])};
- m=text.match(/^بحث\\s+(?:في\\s+)?الذكريات\\s+([\\s\\S]{1,100})$/i);if(m)return {type:"search",query:m[1].trim()};
- m=text.match(/^تعديل\\s+عنوان\\s+ذكرى\\s+#?(\\d+)\\s*[:：|｜]\\s*([\\s\\S]{1,100})$/i);if(m)return {type:"rename",id:Number(m[1]),title:m[2].trim()};
- m=text.match(/^تعديل\\s+ذكرى\\s+#?(\\d+)\\s*[:：|｜]\\s*([\\s\\S]{1,1400})$/i);if(m)return {type:"edit",id:Number(m[1]),content:m[2].trim()};
+ m=text.match(/^ذكرى\s+#?(\d+)$/i);if(m)return {type:"show",id:Number(m[1])};
+ m=text.match(/^(?:حذف|امسح)\s+ذكرى\s+#?(\d+)$/i);if(m)return {type:"delete",id:Number(m[1])};
+ m=text.match(/^بحث\s+(?:في\s+)?الذكريات\s+([\s\S]{1,100})$/i);if(m)return {type:"search",query:m[1].trim()};
+ m=text.match(/^تعديل\s+عنوان\s+ذكرى\s+#?(\d+)\s*[:：|｜]\s*([\s\S]{1,100})$/i);if(m)return {type:"rename",id:Number(m[1]),title:m[2].trim()};
+ m=text.match(/^تعديل\s+ذكرى\s+#?(\d+)\s*[:：|｜]\s*([\s\S]{1,1400})$/i);if(m)return {type:"edit",id:Number(m[1]),content:m[2].trim()};
  return null;
 }
 
