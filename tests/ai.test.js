@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,parseMemoryCommand,parseKnowledgeCommand} from "../src/ai.js";
+import {AI_MODEL,parseTrainingCommand,extractAiPrompt,buildAiMessages,getUnitedNationsLaw,getGreetingReply,parseMemoryCommand,parseKnowledgeCommand,parseSavedMessageCommand} from "../src/ai.js";
 
 test("Workers AI model is the active fast Llama 3.1 model",()=>{
  assert.equal(AI_MODEL,"@cf/meta/llama-3.1-8b-instruct-fast");
@@ -87,4 +87,12 @@ test("creator knowledge base commands parse add, list and delete",()=>{
  assert.deepEqual(parseKnowledgeCommand("معلومة: عاصمة مصر | القاهرة"),{type:"add",title:"عاصمة مصر",content:"القاهرة"});
  assert.deepEqual(parseKnowledgeCommand("قاعدة المعرفة"),{type:"list"});
  assert.deepEqual(parseKnowledgeCommand("حذف معلومة 7"),{type:"delete",id:7});
+});
+
+test("saved Telegram message commands parse reply-save, direct-save, list and delete",()=>{
+ assert.deepEqual(parseSavedMessageCommand("حفظ رسالة"),{type:"save_reply"});
+ assert.deepEqual(parseSavedMessageCommand("حفظ رسالة: نص مهم"),{type:"save",content:"نص مهم"});
+ assert.deepEqual(parseSavedMessageCommand("رسائلي المحفوظة"),{type:"list"});
+ assert.deepEqual(parseSavedMessageCommand("رسالة محفوظة 4"),{type:"show",id:4});
+ assert.deepEqual(parseSavedMessageCommand("حذف رسالة محفوظة 4"),{type:"delete",id:4});
 });
