@@ -24,8 +24,8 @@ async function ensureMemorySchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_migration(id INTEGER PRIMARY KEY CHECK(id=1),completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
  const migrated=await env.DB.prepare("SELECT id FROM group_memory_migration WHERE id=1").first();
  if(!migrated){
-  const legacy=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND (lower(name) LIKE '%memor%' OR lower(name) LIKE '%saved_message%' OR lower(name) LIKE '%saved_memory%' OR name LIKE '%ذكر%')").all();
-  for(const item of legacy.results||[]){const name=String(item.name||"");if(/^[\p{L}\p{N}_]+$/u.test(name)&&!["group_memories","group_memory_counters","group_memory_migration","group_saved_messages","group_saved_message_counters"].includes(name))await env.DB.prepare('DELETE FROM "'+name+'"').run();}
+  const legacy=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND lower(name) IN ('memory','memories','saved_memory','saved_memories','group_memory','group_memories_old','memory_items','bot_memories','old_memories','memories_old')").all();
+  for(const item of legacy.results||[]){const name=String(item.name||"");if(/^[A-Za-z0-9_]+$/.test(name))await env.DB.prepare('DELETE FROM "'+name+'"').run();}
   await env.DB.prepare("INSERT OR IGNORE INTO group_memory_migration(id) VALUES(1)").run();
  }
 }
@@ -155,12 +155,14 @@ async function answerWithAi(env,m,prompt){
   env.DB.prepare("SELECT role,content FROM ai_history WHERE chat_id=? AND user_id=? ORDER BY id DESC LIMIT 8").bind(chatId,userId).all(),
   env.DB.prepare("SELECT value FROM ai_settings WHERE key='persona_extra'").first(),
   env.DB.prepare("SELECT title,content FROM ai_knowledge ORDER BY id DESC LIMIT 150").all(),
-  (m.chat.type==="private"?Promise.resolve({results:[]}):(async()=>{await ensureMemorySchema(env);return env.DB.prepare("SELECT memory_no,title,content FROM group_memories WHERE chat_id=? ORDER BY memory_no DESC LIMIT 12").bind(chatId).all();})())
+  (m.chat.type==="private"?Promise.resolve({results:[]}):(async()=>{await ensureMemorySchema(env);return env.DB.prepare("SELECT memory_no,title,content FROM group_memories WHERE chat_id=? ORDER BY memory_no DESC LIMIT 60").bind(chatId).all();})())
  ]);
  const words=String(prompt||"").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2);
- const ranked=(knowledge.results||[]).map(item=>({item,score:words.reduce((n,word)=>n+((item.title+" "+item.content).toLowerCase().includes(word)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5);
+ const scoreText=value=>{const haystack=String(value||"").toLowerCase();return words.reduce((score,word)=>score+(haystack.includes(word)?1:0),0);};
+ const ranked=(knowledge.results||[]).map(item=>({item,score:scoreText(item.title+" "+item.content)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5);
+ const rankedMemories=(memories.results||[]).map(item=>({item,score:scoreText(item.title+" "+item.content)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.item.memory_no-a.item.memory_no).slice(0,5);
  const knowledgeText=ranked.map(x=>x.item.title+": "+x.item.content).join("\n");
- const memoryText=(memories.results||[]).map(x=>"#"+x.memory_no+" "+x.title+": "+x.content).join("\n");
+ const memoryText=rankedMemories.map(x=>"#"+x.item.memory_no+" "+x.item.title+": "+x.item.content).join("\n");
  const extra=[setting?.value||"",knowledgeText?"معلومات أضافها المطوّر إلى قاعدة المعرفة:\n"+knowledgeText:"",memoryText?"ذكريات هذه المجموعة (استخدمها فقط إذا كانت ذات صلة):\n"+memoryText:""].filter(Boolean).join("\n\n");
  const messages=buildAiMessages({prompt,history:(history.results||[]).reverse(),examples:training.results||[],extraPersona:extra});
  await env.DB.prepare("INSERT INTO ai_history(chat_id,user_id,role,content) VALUES(?,?,?,?)").bind(chatId,userId,"user",prompt.slice(0,1800)).run();
