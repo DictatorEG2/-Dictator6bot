@@ -42,8 +42,8 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 - Local group leaderboard, global top 10 with distinct top-three titles, and weekly group standings using ISO UTC weeks.
 - Duplicate score awards prevented by unique game/user award rows; computer and solo replays are non-rewarding.
 - Every completed game exposes replay and exit controls.
-- Existing Arabic normalization, game aliases, personality replies, and creator credit remain.
-- Dictator AI: Cloudflare Workers AI using `@cf/meta/llama-3.1-8b-instruct-fast`, triggered by direct address in groups and available to the creator in private chat.
+- Existing Arabic normalization, game aliases, and creator credit remain; fixed conversational reply pools were removed so addressed conversational triggers use Workers AI instead.
+- Dictator AI: Cloudflare Workers AI using `@cf/meta/llama-3.1-8b-instruct-fast`, triggered by direct address and conversational triggers in groups and available to the creator in private chat.\n- AI output budget increased, greeting slogan removed, and casual greetings are no longer forced into canned correction replies.\n- Creator-managed `ai_knowledge` base supports adding, listing and deleting titled facts; relevant entries are retrieved into AI context by keyword overlap.\n- Group memories use `group_memories` with a `(chat_id, memory_no)` key and an atomic per-group counter; each group starts at #1, has isolated list/search/show/edit/delete operations, and memories can be supplied as relevant AI context.\n- One-time legacy cleanup deletes rows from prior D1 tables whose table names contain `memor` or the Arabic memory marker, then records completion; the new memory tables are excluded.
 - Creator-only training controls store approved question/answer examples and extra persona instructions in D1; short conversation context is stored separately per user and group.
 - AI customization is prompt/example-based, not fine-tuning of model weights. The AI binding is declared in `wrangler.toml`; no extra API key is required.
 - Ludo remains hidden from new-game menus until its requested cross-shaped board is ready.
@@ -51,7 +51,7 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 
 ## Database
 - Existing D1 binding: `DB`.
-- AI tables (`ai_training`, `ai_history`, `ai_settings`) are created lazily by the Worker and require no additional migration.
+- AI tables (`ai_training`, `ai_history`, `ai_settings`, `ai_knowledge`) and group memory tables/counters are created lazily by the Worker and require no additional migration.
 - Existing database: `dictator-group-games`.
 - Existing schema: `migrations/0001_initial.sql`.
 - New additive schema: `migrations/0002_competitions.sql` (points, idempotent score awards, weekly scores, achievements).
@@ -60,7 +60,7 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 ## Verification
 - GitHub Actions CI passed on head commit `0549ac527ad2f796227719f6b9c79f1d5be660af`.
 - `npm run check` passed.
-- `npm test`: 72 passed, 0 failed, including AI personality/training helpers, segmented snake/ladder rendering, inspectable board cells, movement paths/transitions, Dominoes, Minesweeper, and Checkers.
+- New tests cover greeting behavior, per-group memory command parsing, and creator knowledge-base commands. Full CI results for the latest head are pending.
 - Automated tests do not replace live Telegram testing. New menu callbacks, private tile popups, actual D1 writes, and animation pacing still require a test bot/group.
 
 ## Deployment and release
@@ -74,7 +74,7 @@ Hide-and-seek is an additional group activity, not a replacement for any game.
 - Live Telegram verification of every new callback and game flow.
 - Verify D1 migration 0002 against the configured remote database before deployment.
 - Ludo cross-shaped board/home areas remain pending.
-- Review Dots and Boxes presentation and remaining edge cases during live testing.
+- Review Dots and Boxes presentation and remaining edge cases during live testing.\n- Run CI for the AI/memory/game-opponent changes and validate the one-time legacy-memory cleanup against the actual D1 schema before production deployment.
 
 ## Workflow
 SPEC → PLAN → BUILD → TEST → REVIEW → SHIP.
