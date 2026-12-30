@@ -91,11 +91,11 @@ export function parseKnowledgeCommand(value) {
 \n
 export function parseSavedMessageCommand(value) {
  const text=String(value||"").trim();
- if(/^(?:حفظ|احفظ)\\s+رسالة$/i.test(text))return {type:"save_reply"};
- let m=text.match(/^(?:حفظ|احفظ)\\s+رسالة\\s*[:：]\\s*([\\s\\S]{1,1800})$/i);if(m)return {type:"save",content:m[1].trim()};
+ if(/^(?:حفظ|احفظ)\s+رسالة$/i.test(text))return {type:"save_reply"};
+ let m=text.match(/^(?:حفظ|احفظ)\s+رسالة\s*[:：]\s*([\s\S]{1,1800})$/i);if(m)return {type:"save",content:m[1].trim()};
  if(/^(?:رسائلي المحفوظة|الرسائل المحفوظة)$/i.test(text))return {type:"list"};
- m=text.match(/^رسالة محفوظة\\s+#?(\\d+)$/i);if(m)return {type:"show",id:Number(m[1])};
- m=text.match(/^(?:حذف|امسح)\\s+رسالة محفوظة\\s+#?(\\d+)$/i);if(m)return {type:"delete",id:Number(m[1])};
+ m=text.match(/^رسالة محفوظة\s+#?(\d+)$/i);if(m)return {type:"show",id:Number(m[1])};
+ m=text.match(/^(?:حذف|امسح)\s+رسالة محفوظة\s+#?(\d+)$/i);if(m)return {type:"delete",id:Number(m[1])};
  return null;
 }
 \nexport function parseTrainingCommand(value) {
