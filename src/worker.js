@@ -162,14 +162,14 @@ async function answerWithAi(env,m,prompt){
  if(!env.AI)return send(env,m.chat.id,"خدمة الذكاء الاصطناعي غير مفعّلة بعد. اربط AI Binding في إعدادات Worker.");
  await ensureAiSchema(env);
  const chatId=String(m.chat.id),userId=String(m.from.id);
+ const words=normalizeArabic(prompt).split(" ").filter(x=>x.length>2);
  const [training,history,setting,knowledge,memories]=await Promise.all([
   env.DB.prepare("SELECT question,answer FROM ai_training ORDER BY id DESC LIMIT 10").all(),
   env.DB.prepare("SELECT role,content FROM ai_history WHERE chat_id=? AND user_id=? ORDER BY id DESC LIMIT 8").bind(chatId,userId).all(),
   env.DB.prepare("SELECT value FROM ai_settings WHERE key='persona_extra'").first(),
   env.DB.prepare("SELECT title,content FROM ai_knowledge ORDER BY id DESC LIMIT 150").all(),
-  (m.chat.type==="private"?Promise.resolve({results:[]}):(async()=>{await ensureMemorySchema(env);return env.DB.prepare("SELECT memory_no,title,content FROM group_memories WHERE chat_id=? ORDER BY memory_no DESC LIMIT 60").bind(chatId).all();})())
+  (m.chat.type==="private"?Promise.resolve({results:[]}):(async()=>{await ensureMemorySchema(env);const terms=words.slice(0,8);if(!terms.length)return {results:[]};const where=terms.map(()=>"(title LIKE ? OR content LIKE ?)").join(" OR ");const bindings=terms.flatMap(word=>{const term="%"+word+"%";return [term,term];});return env.DB.prepare("SELECT memory_no,title,content FROM group_memories WHERE chat_id=? AND ("+where+") ORDER BY memory_no DESC LIMIT 60").bind(chatId,...bindings).all();})())
  ]);
- const words=normalizeArabic(prompt).split(" ").filter(x=>x.length>2);
  const scoreText=value=>{const haystack=normalizeArabic(value);return words.reduce((score,word)=>score+(haystack.includes(word)?1:0),0);};
  const ranked=(knowledge.results||[]).map(item=>({item,score:scoreText(item.title+" "+item.content)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5);
  const rankedMemories=(memories.results||[]).map(item=>({item,score:scoreText(item.title+" "+item.content)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.item.memory_no-a.item.memory_no).slice(0,5);
