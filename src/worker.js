@@ -24,8 +24,8 @@ async function ensureMemorySchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_migration(id INTEGER PRIMARY KEY CHECK(id=1),completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
  const migrated=await env.DB.prepare("SELECT id FROM group_memory_migration WHERE id=1").first();
  if(!migrated){
-  const legacy=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND (lower(name) LIKE '%memor%' OR lower(name) LIKE '%saved%' OR name LIKE '%ذكر%')").all();
-  for(const item of legacy.results||[]){const name=String(item.name||"");if(/^[A-Za-z0-9_]+$/.test(name)&&!["group_memories","group_memory_counters","group_memory_migration","group_saved_messages","group_saved_message_counters"].includes(name))await env.DB.prepare('DELETE FROM "'+name+'"').run();}
+  const legacy=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND (lower(name) LIKE '%memor%' OR lower(name) LIKE '%saved_message%' OR lower(name) LIKE '%saved_memory%' OR name LIKE '%ذكر%')").all();
+  for(const item of legacy.results||[]){const name=String(item.name||"");if(/^[\p{L}\p{N}_]+$/u.test(name)&&!["group_memories","group_memory_counters","group_memory_migration","group_saved_messages","group_saved_message_counters"].includes(name))await env.DB.prepare('DELETE FROM "'+name+'"').run();}
   await env.DB.prepare("INSERT OR IGNORE INTO group_memory_migration(id) VALUES(1)").run();
  }
 }
