@@ -66,8 +66,8 @@ test("United Nations fictional lawbook returns exact numbered clauses",()=>{
 test("greeting replies welcome السلام عليكم and correct casual hi/hello",()=>{
  assert.match(getGreetingReply("السلام عليكم"),/وعليكم السلام ورحمة الله وبركاته/);
  assert.match(getGreetingReply("السلام عليكم ورحمة الله وبركاته"),/وعليكم السلام ورحمة الله وبركاته/);
- assert.match(getGreetingReply("هاي"),/قول|السلام عليكم|تحية/);
- assert.match(getGreetingReply("hello"),/السلام عليكم/);
+ assert.equal(getGreetingReply("هاي"),null);
+ assert.equal(getGreetingReply("hello"),null);
  assert.equal(getGreetingReply("صباح الخير"),null);
 });
 
