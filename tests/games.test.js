@@ -454,3 +454,13 @@ test("Snakes and Ladders keeps pawns visible while players make repeated moves",
   }
  }finally{Math.random=original;}
 });
+
+test("Connect Four computer takes a win and blocks an immediate loss",()=>{
+ const computer={id:"computer",name:"الديكتاتور 🤖",isBot:true};
+ const win=newGame("connect4",a,computer);win.turn=1;
+ win.board[35]="🟡";win.board[28]="🟡";win.board[21]="🟡";
+ assert.deepEqual(chooseComputerActions(win),["0"]);
+ const block=newGame("connect4",a,computer);block.turn=1;
+ block.board[41]="🔴";block.board[34]="🔴";block.board[27]="🔴";
+ assert.deepEqual(chooseComputerActions(block),["6"]);
+});
