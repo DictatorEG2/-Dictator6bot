@@ -19,6 +19,13 @@ async function ensureMemorySchema(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_counters(chat_id TEXT PRIMARY KEY,next_number INTEGER NOT NULL DEFAULT 1)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memories(chat_id TEXT NOT NULL,memory_no INTEGER NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(chat_id,memory_no))").run();
  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_group_memories_search ON group_memories(chat_id,title)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_migration(id INTEGER PRIMARY KEY CHECK(id=1),completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ const migrated=await env.DB.prepare("SELECT id FROM group_memory_migration WHERE id=1").first();
+ if(!migrated){
+  const legacy=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND (lower(name) LIKE '%memor%' OR name LIKE '%ذكر%')").all();
+  for(const item of legacy.results||[]){const name=String(item.name||"");if(/^[A-Za-z0-9_]+$/.test(name)&&!["group_memories","group_memory_counters","group_memory_migration"].includes(name))await env.DB.prepare('DELETE FROM "'+name+'"').run();}
+  await env.DB.prepare("INSERT OR IGNORE INTO group_memory_migration(id) VALUES(1)").run();
+ }
 }
 async function handleGroupMemory(env,m){
  const parsed=parseMemoryCommand(String(m.text||"").trim());if(!parsed)return false;
