@@ -88,7 +88,7 @@ export function parseKnowledgeCommand(value) {
  if(/^(?:مساعدة المعرفة|أوامر المعرفة)$/i.test(text))return {type:"help"};
  return null;
 }
-\n
+
 export function parseSavedMessageCommand(value) {
  const text=String(value||"").trim();
  if(/^(?:حفظ|احفظ)\s+رسالة$/i.test(text))return {type:"save_reply"};
