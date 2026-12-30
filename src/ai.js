@@ -81,9 +81,9 @@ export function parseMemoryCommand(value) {
 
 export function parseKnowledgeCommand(value) {
  const text=String(value||"").trim();
- let m=text.match(/^معلومة\\s*[:：]\\s*([^|｜]{1,120})\\s*[|｜]\\s*([\\s\\S]{1,1800})$/);
+ let m=text.match(/^معلومة\s*[:：]\s*([^|｜]{1,120})\s*[|｜]\s*([\s\S]{1,1800})$/);
  if(m)return {type:"add",title:m[1].trim(),content:m[2].trim()};
- m=text.match(/^حذف\\s+معلومة\\s+#?(\\d+)$/);if(m)return {type:"delete",id:Number(m[1])};
+ m=text.match(/^حذف\s+معلومة\s+#?(\d+)$/);if(m)return {type:"delete",id:Number(m[1])};
  if(/^(?:قاعدة المعرفة|معلومات البوت)$/i.test(text))return {type:"list"};
  if(/^(?:مساعدة المعرفة|أوامر المعرفة)$/i.test(text))return {type:"help"};
  return null;
