@@ -34,8 +34,8 @@ async function ensureMemorySchema(env){
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS group_memory_migration(id INTEGER PRIMARY KEY CHECK(id=1),completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
    const migrated=await env.DB.prepare("SELECT id FROM group_memory_migration WHERE id=1").first();
    if(!migrated){
-    const legacy=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND lower(name) IN ('memory','memories','saved_memory','saved_memories','group_memory','group_memories_old','memory_items','bot_memories','old_memories','memories_old')").all();
-    for(const item of legacy.results||[]){const name=String(item.name||"");if(/^[A-Za-z0-9_]+$/.test(name))await env.DB.prepare('DELETE FROM "'+name+'"').run();}
+    // Legacy memory tables are intentionally left untouched until their exact
+    // schema and ownership are verified. Never delete guessed table names here.
     await env.DB.prepare("INSERT OR IGNORE INTO group_memory_migration(id) VALUES(1)").run();
    }
  })();
