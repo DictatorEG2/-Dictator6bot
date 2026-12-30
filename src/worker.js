@@ -29,6 +29,35 @@ async function ensureMemorySchema(env){
   await env.DB.prepare("INSERT OR IGNORE INTO group_memory_migration(id) VALUES(1)").run();
  }
 }
+async function handleSavedMessage(env,m){
+ const parsed=parseSavedMessageCommand(String(m.text||"").trim());if(!parsed)return false;
+ if(m.chat.type==="private"){await send(env,m.chat.id,"حفظ الرسائل متاح داخل المجموعات فقط.");return true;}
+ await ensureMemorySchema(env);const chat=String(m.chat.id);
+ if(parsed.type==="save"||parsed.type==="save_reply"){
+  const source=parsed.type==="save_reply"?m.reply_to_message:null;
+  const content=parsed.type==="save"?parsed.content:String(source?.text||source?.caption||"").trim();
+  if(!content){await send(env,m.chat.id,"رد على الرسالة التي تريد حفظها واكتب «حفظ رسالة»، أو اكتب «حفظ رسالة: النص».",[],m.message_id);return true;}
+  const counter=await env.DB.prepare("INSERT INTO group_saved_message_counters(chat_id,next_number) VALUES(?,2) ON CONFLICT(chat_id) DO UPDATE SET next_number=next_number+1 RETURNING next_number-1 AS message_no").bind(chat).first();
+  const no=Number(counter?.message_no||1),author=source?.from;
+  await env.DB.prepare("INSERT INTO group_saved_messages(chat_id,message_no,content,source_user,source_name,created_by) VALUES(?,?,?,?,?,?)").bind(chat,no,content,author?String(author.id):null,author?uname(author):null,String(m.from.id)).run();
+  await send(env,m.chat.id,"تم حفظ الرسالة #"+no+" في أرشيف هذه المجموعة 🙂",[],m.message_id);return true;
+ }
+ if(parsed.type==="list"){
+  const rows=await env.DB.prepare("SELECT message_no,content,source_name FROM group_saved_messages WHERE chat_id=? ORDER BY message_no DESC LIMIT 25").bind(chat).all();
+  const body=(rows.results||[]).map(x=>"#"+x.message_no+" — "+String(x.content).replace(/\s+/g," ").slice(0,100)+(x.source_name?" (من "+x.source_name+")":"")).join("\n")||"لا توجد رسائل محفوظة.";
+  await send(env,m.chat.id,"📨 أرشيف الرسائل:\n"+body,[],m.message_id);return true;
+ }
+ if(parsed.type==="show"){
+  const row=await env.DB.prepare("SELECT content,source_name FROM group_saved_messages WHERE chat_id=? AND message_no=?").bind(chat,parsed.id).first();
+  await send(env,m.chat.id,row?"📨 رسالة محفوظة #"+parsed.id+(row.source_name?" — "+row.source_name:"")+"\n"+row.content:"الرسالة غير موجودة في أرشيف هذه المجموعة.",[],m.message_id);return true;
+ }
+ if(parsed.type==="delete"){
+  const result=await env.DB.prepare("DELETE FROM group_saved_messages WHERE chat_id=? AND message_no=?").bind(chat,parsed.id).run();
+  await send(env,m.chat.id,result.meta?.changes?"تم حذف الرسالة المحفوظة #"+parsed.id+".":"الرسالة غير موجودة.",[],m.message_id);return true;
+ }
+ return true;
+}
+
 async function handleGroupMemory(env,m){
  const parsed=parseMemoryCommand(String(m.text||"").trim());if(!parsed)return false;
  if(m.chat.type==="private"){await send(env,m.chat.id,"نظام الذكريات متاح داخل المجموعات فقط.");return true;}
@@ -395,6 +424,7 @@ async function message(env,m){
  }
  await env.DB.prepare("INSERT INTO groups(chat_id,title) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title").bind(String(m.chat.id),m.chat.title||"").run();
  let t=String(m.text||"").trim();if(t.startsWith("/"))t=t.slice(1);if(t.includes("@"))t=t.split("@")[0];t=normalizeArabic(t);const law=getUnitedNationsLaw(t);if(law)return send(env,m.chat.id,law,[],m.message_id);
+  if(await handleSavedMessage(env,m))return;
   if(await handleGroupMemory(env,m))return;
   const greeting=getGreetingReply(t);if(greeting)return send(env,m.chat.id,greeting,[],m.message_id);
   const aiPrompt=extractAiPrompt(m,env.BOT_USERNAME||"");
